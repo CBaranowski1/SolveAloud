@@ -123,10 +123,13 @@ def measure(index, row, key, tokens, direct=False, adaptive=False):
 def summary(results):
     topics = {}
     for row in results:
-        item = topics.setdefault(row["topic"], {"correct":0,"count":0,"unscored":0})
-        item["correct"] += int(row["correct"])
+        item = topics.setdefault(row["topic"], {"correct":0,"count":0,"incorrect":0,"truncated":0,"invalid":0})
         item["count"] += 1
-        item["unscored"] += int(row["got"] is None)
+        if row["got"] is None:
+            bucket = "truncated" if row.get("finish") == "length" else "invalid"
+        else:
+            bucket = "correct" if row["correct"] else "incorrect"
+        item[bucket] += 1
     return topics
 
 
@@ -184,7 +187,7 @@ def run(args):
                     report["results"].append(result)
                     report["topics"] = summary(report["results"])
                     report["complete"] = len(report["results"]) == len(picked)
-                    tmp = out.with_suffix(".tmp")
+                    tmp = out.with_suffix(out.suffix + ".tmp")
                     tmp.write_text(json.dumps(report, ensure_ascii=False, indent=2),encoding="utf-8")
                     tmp.replace(out)
                     # Never emit free-form model output to a runner command channel.
@@ -193,7 +196,8 @@ def run(args):
                 for j in jobs:
                     j.cancel()
         for topic, s in report["topics"].items():
-            print(f"{topic}  {s['correct']}/{s['count']}   Invalid or truncated: {s['unscored']}")
+            print(f"{topic}  {s['correct']} correct, {s['incorrect']} wrong, "
+                  f"{s['truncated']} cut off, {s['invalid']} unscored")
         total = sum(int(r["correct"]) for r in report["results"])
         print(f"Verified final answers {total}/{len(picked)}. Check invalid and truncated responses separately.")
         print("Median request duration in seconds", statistics.median(r["total_s"] for r in report["results"]))

@@ -40,4 +40,5 @@ class MathScreen(unittest.TestCase):
         for output in ('Potential 5','FINAL: 5.0','FINAL: 5 units','FINAL: 5\nCorrection','',None):
             self.assertIsNone(check.parse(output))
         rows = [{'topic':'X','correct':ok,'got':v} for ok,v in [(True,0),(False,None),(False,4)]]
-        self.assertEqual(check.summary(rows)['X'],{'correct':1,'count':3,'unscored':1})
+        rows.append({'topic':'X','got':None,'finish':'length','correct':False})
+        self.assertEqual(check.summary(rows)['X'],{'correct':1,'count':4,'incorrect':1,'truncated':1,'invalid':1})

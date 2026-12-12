@@ -25,6 +25,9 @@ jobs:
       - name: Restore verified runtime
         shell: powershell
         run: .\Get-WindowsRuntime.ps1
+      - name: Check the setup path without USB or model downloads
+        shell: cmd
+        run: call Setup-Lumen.cmd --check
       - name: Run launcher, native vault and study tests
         shell: pwsh
         run: |

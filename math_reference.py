@@ -16,6 +16,71 @@ def _card(topic, level, cues, formulas):
 
 
 _BANK = (
+    _card('Calculus III / Lagrange multipliers', 2,
+          r'lagrange multipliers?|constrained (?:extrema|optimization|maximum|minimum|critical points?);'
+          r'(?:maximi[sz]e|minimi[sz]e|extremum).{0,80}subject to',
+          'For C¹ f,g, an interior constrained extremum of f on g=c with ∇g≠0 satisfies ∇f=λ∇g and g=c. '
+          'These are necessary conditions. Also check singular points, endpoints and other boundaries. '
+          'Compare all candidates and verify existence before claiming global extrema.'),
+    _card('Calculus III / tangent planes', 2,
+          r'tangent planes?|normal line to (?:the |a )?surface;linearization of (?:a |the )?(?:surface|function of two variables)',
+          'For a C¹ level surface F(x,y,z)=c at p with ∇F(p)≠0, the tangent plane is ∇F(p)·(r−p)=0 '
+          'and the normal line is r=p+t∇F(p). For differentiable z=f(x,y) use '
+          'z=f(a,b)+f_x(a,b)(x−a)+f_y(a,b)(y−b) for the tangent plane.'),
+    _card('Calculus III / vector products', 2,
+          r'dot products?|cross products?|scalar triple products?;angle between (?:the |two )?vectors|vector projection',
+          'For nonzero Euclidean vectors, cos θ=(u·v)/(‖u‖‖v‖) and proj_v u=(u·v)v/(v·v). '
+          'In oriented ℝ³, u×v is perpendicular to both, with magnitude ‖u‖‖v‖sin θ for 0≤θ≤π. '
+          'The parallelepiped volume is |u·(v×w)|.'),
+    _card('Linear algebra / linear systems', 2,
+          r'gaussian elimination|gauss jordan|row echelon|rref|augmented matrix;'
+          r'systems? of linear equations|linear systems? of equations|(?:solve|explain) (?:the |a )?linear systems?|^linear systems?$|a\s*x\s*=\s*b',
+          'For A with n columns over a field, Ax=b is consistent iff rank(A)=rank([A|b]). '
+          'Row-reduce the augmented matrix. A consistent system has n−rank(A) free variables and a unique solution '
+          'iff rank(A)=n. All solutions are x₀+v for one solution x₀ and v in ker A.'),
+    _card('Linear algebra / least squares', 2,
+          r'least squares?|normal equations;orthogonal projection onto (?:the )?column space|linear regression coefficients?',
+          'For a real matrix A and vector b, minimizing ‖Ax−b‖₂² is equivalent to Aᵀ(Ax−b)=0. '
+          'Full column rank gives the unique solution (AᵀA)⁻¹Aᵀb. Prefer QR or SVD for numerical work. '
+          'If rank deficient, the pseudoinverse gives the minimum-norm minimizer.'),
+    _card('Linear algebra / singular value decomposition', 2,
+          r'singular values?|singular value decomposition|svd;moore penrose|matrix pseudoinverse',
+          'For real A, A=UΣVᵀ with orthogonal U,V and nonnegative diagonal entries of rectangular Σ. '
+          'Positive singular values are square roots of positive eigenvalues of AᵀA, counted with multiplicity. '
+          'For A⁺=VΣ⁺Uᵀ, transpose Σ and invert its nonzero entries.'),
+    _card('Fourier analysis / Fourier series', 2,
+          r'fourier (?:series|coefficients?|sine series|cosine series|expansion);trigonometric series',
+          'For 2π-periodic piecewise C¹ f with finite one-sided limits, a₀/2+∑_{n≥1}(a_n cos nx+b_n sin nx) '
+          'converges to the average of the two one-sided limits. On [−π,π], '
+          'a_n=∫f(x)cos(nx)dx/π and b_n=∫f(x)sin(nx)dx/π.'),
+    _card('Differential equations / Laplace transforms', 2,
+          r'(?:inverse )?laplace transforms?|laplace domain;unilateral laplace|one sided laplace',
+          "For f continuous and piecewise C¹ on [0,∞) with f,f' of exponential order, "
+          "F(s)=∫₀^∞ exp(−st)f(t)dt and L{f'}=sF(s)−f(0) for sufficiently large Re s. "
+          "Similarly L{f''}=s²F(s)−sf(0)−f'(0) if the same hypotheses hold for f'."),
+    _card('Complex analysis / residues', 3,
+          r'residue theorem|complex residues?|residue (?:at|of) (?:a |the )?(?:simple pole|z\s*=|f\(z\));'
+          r'laurent series|contour integration|simple poles? (?:at|of)',
+          'For f meromorphic on and inside a positively oriented simple closed piecewise smooth contour C '
+          'with no poles on C, ∮_C f(z)dz=2πi times the sum of residues inside. '
+          'The residue is the coefficient of (z−a)⁻¹ in the Laurent series. At a simple pole a it equals lim_{z→a}(z−a)f(z).'),
+    _card('Statistics / standard errors', 2,
+          r'standard errors? (?:of|for) (?:a |the )?(?:sample )?(?:mean|proportion)|standard error of x bar;'
+          r'confidence interval (?:for|of) (?:a |the )?(?:population |sample )?mean|one sample t (?:interval|test)|sample mean.{0,64}standard error;'
+          r"^(?:(?:what is|what are|explain|compute|find|estimate) (?:the )?)?standard errors?[?.]?$",
+          'For n independent identically distributed observations with finite variance σ², SE(x̄)=σ/√n. '
+          'Estimate it with s/√n using the n−1 sample variance. For a normal population, σ>0 and n≥2, '
+          'an exact two-sided 1−α interval for μ is x̄ ± t_(1−α/2,n−1) s/√n. For Bernoulli(p), SE(p̂)=√(p(1−p)/n).'),
+    _card('Numerical methods / root finding', 2,
+          r"newton(?:'s)? (?:method|iteration|raphson)|bisection method;root finding algorithm|bracket (?:a|the) root",
+          "Newton iteration x_{k+1}=x_k−f(x_k)/f'(x_k) requires nonzero derivative. "
+          "For C² f near a simple root, convergence is locally at least quadratic. "
+          "For continuous f with f(a)f(b)<0, bisection keeps a sign-changing bracket of width (b−a)/2^n after n halvings or finds a root earlier."),
+    _card('Numerical methods / quadrature', 2,
+          r"simpson(?:'s)? (?:one third )?rule|trapezoidal rule|composite trapezoid rule;numerical quadrature",
+          'On [a,b] with a<b, n equal panels of width h=(b−a)/n and y_i=f(a+ih), the trapezoidal estimate '
+          'is h[(y₀+y_n)/2+∑ interior y_i]. For even n, composite Simpson weights are h/3 times '
+          '1,4,2,4,…,2,4,1. Errors are O(h²) for C² and O(h⁴) for C⁴ respectively.'),
     _card('Algebra / quadratics', 1,
           r'quadratic(?:s| formula| equation)?;discriminant|complet(?:e|ing) the square;[a-z]\s*\^2\s*[+-][^=]{0,60}=\s*0',
           'For ax²+bx+c=0 with a≠0, x=(-b±√(b²-4ac))/(2a). For real coefficients, '
@@ -183,6 +248,6 @@ def select_references(question: str, context: str = '') -> list:
         return []
     # Prefer precise subtopics over broad course or vocabulary matches.
     generic = {'Calculus I / fundamental theorem', 'Probability / events',
-               'Calculus I / limits', 'Linear algebra / determinants'}
+               'Calculus I / limits', 'Linear algebra / determinants', 'Linear algebra / linear systems'}
     matches.sort(key=lambda m: (-m[0], m[2] in generic, -m[1]))
     return [dict(topic=t, formulas=f, level=l) for _, _, t, l, f in matches[:3]]

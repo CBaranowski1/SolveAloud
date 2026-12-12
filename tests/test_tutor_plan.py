@@ -38,7 +38,7 @@ class Adaptive(unittest.TestCase):
                      'Evaluate the double integral using polar coordinates.')
         system=data['messages'][0]['content']
         self.assertTrue(any('multiple integrals' in t for t in info['topics']))
-        self.assertIn('Jacobian'.lower() if 'jacobian' in system.lower() else 'det j',system.lower())
+        self.assertIn('det J',system)
         self.assertNotIn('leak a key',system)
         self.assertNotIn('Bayes',system)
         self.assertTrue(all(r in system for r in info['formulas']))

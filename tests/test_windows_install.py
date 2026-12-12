@@ -88,6 +88,18 @@ class WindowsInstaller(unittest.TestCase):
             self.assertFalse([x for x in folder.glob('Lumen-*') if x.is_dir()])
             return run, [args[2:] for args in calls[1:]], str(apk)
 
+    def test_setup_refuses_corrupt_package_before_install(self):
+        with tempfile.TemporaryDirectory(prefix="setup check ",dir=self.root) as tmp:
+            dest = Path(tmp)
+            for name in ("Setup-Lumen.cmd","SHA256SUMS.txt"):
+                shutil.copyfile(ROOT/name,dest/name)
+            (dest/"Lumen-Quest.apk").write_bytes(b"changed")
+            run = subprocess.run([str(self.system/'System32'/'cmd.exe'),'/d','/c','Setup-Lumen.cmd','--check'],
+                                 cwd=dest,stdin=subprocess.DEVNULL,capture_output=True,text=True,timeout=30)
+            self.assertEqual(run.returncode,1)
+            self.assertIn("could not be verified",run.stdout)
+            self.assertFalse((dest/"python-embed").exists())
+
     def test_install_and_launch_by_model_or_product(self):
         for mode in ('quest', 'eureka'):
             with self.subTest(mode=mode):

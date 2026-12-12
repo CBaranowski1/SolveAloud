@@ -46,6 +46,36 @@ class ReferenceTests(unittest.TestCase):
         self.assertIn('Bayes', select_references('Explain Bayes theorem', page)[0]['topic'])
         self.assertIn('series', select_references('Explain this page', page)[0]['topic'])
 
+    def test_higher_stem_tools(self):
+        examples = [
+            ('Use Lagrange multipliers for constrained extrema', 'Lagrange', '∇g≠0'),
+            ('Find the tangent plane to the level surface', 'tangent planes', '∇F(p)≠0'),
+            ('Calculate the cross product', 'vector products', 'ℝ³'),
+            ('Solve Ax = b by Gaussian elimination', 'linear systems', 'rank([A|b])'),
+            ('Find a least-squares solution to Ax=b', 'least squares', 'Full column rank'),
+            ('Explain the Moore–Penrose pseudoinverse by SVD', 'singular value', 'orthogonal'),
+            ('Which Fourier series represents this function?', 'Fourier series', 'one-sided limits'),
+            ("Laplace transform of y'' with initial conditions", 'Laplace', 'exponential order'),
+            ('Apply the residue theorem at the simple poles', 'residues', 'no poles on C'),
+            ('Compute standard error of the sample mean', 'standard errors', 'independent'),
+            ('What are standard errors?', 'standard errors', 'finite variance'),
+            ('Newton–Raphson iteration', 'root finding', 'simple root'),
+            ('Use Simpson’s rule to approximate this definite integral', 'quadrature', 'even n')]
+        for question, topic, condition in examples:
+            with self.subTest(question=question):
+                card = select_references(question)[0]
+                self.assertIn(topic, card['topic'])
+                self.assertIn(condition, card['formulas'])
+                self.assertLess(len(card['formulas']), 400)
+
+    def test_precise_stem_terms_only(self):
+        for question in ('Find the residue left on the plate', 'The plane took off near the pole',
+                         'What did Newton discover about light?', 'How do I redirect standard error to a file?',
+                         'Explain the product launch', 'Describe seasonal transformations',
+                         'Check the multiplier on the purchase order', 'How is confidence measured?',
+                         'Explain the cost of a normal flight', 'What is the average width of the panels?'):
+            self.assertEqual(select_references(question), [], question)
+
     def test_no_unrelated_matches(self):
         for q in ('What is a group of people?', 'Find average sales per row', 'Sort the table by rank',
                   'Read the conversion rate and total units', 'Debug this Python code for a derivative',

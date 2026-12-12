@@ -63,5 +63,5 @@ approval.json
 
 # Local evaluation and capture outputs
 math-report.json
-math-report.tmp
+math-report.json.tmp
 *.sqlite3-*
