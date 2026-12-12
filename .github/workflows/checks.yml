@@ -1,0 +1,35 @@
+name: Lumen desktop checks
+on:
+  push:
+    branches: [main, validation/lumen-math]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Verify the release checksums
+        shell: pwsh
+        run: |
+          Get-Content SHA256SUMS.txt | ForEach-Object {
+            $digest, $path = $_ -split '\s+', 2
+            if ((Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash -ne $digest) { throw "Checksum mismatch for $path" }
+          }
+      - name: Restore verified runtime
+        shell: powershell
+        run: .\Get-WindowsRuntime.ps1
+      - name: Run launcher, native vault and study tests
+        shell: pwsh
+        run: |
+          .\python-embed\python.exe -c "import numpy,sqlite3,harness,vault,hardware"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\python-embed\python.exe -m unittest discover -v -s tests -p 'test*.py'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node --test tests/engine.test.js

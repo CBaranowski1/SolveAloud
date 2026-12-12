@@ -38,14 +38,18 @@ def db_path():
 
 @contextlib.contextmanager
 def database():
+    import vault
     path=db_path()
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    vault.private_file(path)
     db=sqlite3.connect(str(path), timeout=12)
     try:
+        db.execute('PRAGMA trusted_schema=OFF')
         db.execute('PRAGMA foreign_keys=ON')
         db.execute('PRAGMA secure_delete=ON')
         db.execute('CREATE TABLE IF NOT EXISTS book(id TEXT PRIMARY KEY, title TEXT, updated INTEGER)')
         db.execute('CREATE TABLE IF NOT EXISTS page(id TEXT REFERENCES book(id) ON DELETE CASCADE, n INTEGER, body TEXT, PRIMARY KEY(id,n))')
+        vault.prepare(db)
         with db:
             yield db
     finally:
@@ -55,6 +59,7 @@ def valid_id(s):
     return isinstance(s,str) and re.fullmatch('[0-9a-zA-Z_-]{1,100}',s)
 
 def sync(payload):
+    import vault
     key=payload.get('id')
     if not valid_id(key): raise ValueError('Invalid identifier')
     with database() as db:
@@ -67,14 +72,15 @@ def sync(payload):
                 isinstance(pages,list) and 1<=len(pages)<=4000 and all(isinstance(p,str) for p in pages)
                 and sum(map(len,pages))<=2000000):
             raise ValueError('Invalid reading')
-        db.execute('INSERT OR REPLACE INTO book VALUES(?,?,?)',(key,title,int(time.time())))
-        db.executemany('INSERT INTO page VALUES(?,?,?)',((key,i,s) for i,s in enumerate(pages,1)))
+        db.execute('INSERT OR REPLACE INTO book VALUES(?,?,?)',(key,vault.seal(key,0,title),int(time.time())))
+        db.executemany('INSERT INTO page VALUES(?,?,?)',((key,i,vault.seal(key,i,s)) for i,s in enumerate(pages,1)))
     return 'Saved on computer.'
 
 def load(key):
+    import vault
     if not valid_id(key):return []
     with database() as db:
-        return [s for s, in db.execute('SELECT body FROM page WHERE id=? ORDER BY n',(key,))]
+        return [vault.unseal(key,n,s) for n,s in db.execute('SELECT n,body FROM page WHERE id=? ORDER BY n',(key,))]
 
 def excerpts(pages, current, task, question, budget=19000):
     """Page numbers are one-based. Long overviews rank sentences within contiguous bands."""
