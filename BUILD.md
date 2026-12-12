@@ -14,6 +14,8 @@ The [formula bank](math_reference.py), [answer planner](tutor_plan.py) and [cont
 
 The [answer review](answer_review.py) service buffers recognized math turns, sends SSE keepalives during generation and emits the result using the same signed client protocol. Install the optional Windows tools using [Get-MathRuntime.ps1](Get-MathRuntime.ps1) after restoring the runtime. Use the same script with `-CheckOnly` to check an installation without downloading. See [the checker guide](docs/VERIFICATION.md) for limits.
 
+The bundled llama.cpp release loads [Lumen’s text chat template](model/lumen-chat.jinja) for both launchers and worked evaluations. It opens the reasoning block for a request with thinking enabled and closes it before generation for a direct answer. The [number-only diagnostic](stem/quick_compare.py) supplies that closed prefix explicitly to the native completion API. It never writes an approval.
+
 ## Android build
 
 Use Linux, Bash, JDK 17 or 21, zip, OpenSSL, Android SDK platform 35 and build-tools 35.0.0. Set ANDROID_HOME. Use Python 3.11 or newer to restore the pinned third-party assets. The build runs from the repository root.

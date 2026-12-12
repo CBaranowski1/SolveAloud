@@ -214,7 +214,8 @@ def main():
     questions,questions_sha = load_questions()
     model = model_path(opt.model)
     identity = {"model_sha256":tutor.DIGEST,"adapter_sha256":digest(adapter),"heldout_sha256":questions_sha,
-                "prompt_sha256":hashlib.sha256(json.dumps(payload(""),sort_keys=True).encode()).hexdigest()}
+                "prompt_sha256":hashlib.sha256(json.dumps(payload(""),sort_keys=True).encode()).hexdigest(),
+                "template_sha256":digest(tutor.CHAT_TEMPLATE)}
     if opt.launch:
         check_approval(identity,questions)
         if model.stat().st_size!=tutor.SIZE:

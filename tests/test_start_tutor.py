@@ -144,6 +144,13 @@ class Tests(unittest.TestCase):
             self.fetch.assert_not_called()
             self.confirm.assert_not_called()
 
+    def test_chat_template_switches_off_unrequested_thinking(self):
+        args = t.server_command('server',self.path,'--jinja --chat-template-file --reasoning [on|off|auto]',adaptive=True)
+        self.assertEqual(args[args.index('--chat-template-file')+1],str(t.CHAT_TEMPLATE))
+        self.assertIn('--jinja',args)
+        self.assertIn('enable_thinking', t.CHAT_TEMPLATE.read_text())
+        self.assertEqual(args[args.index('--reasoning')+1],'auto')
+
     def test_server_command(self):
         args = t.server_command("server", self.path, "--no-webui --reasoning [on|off]")
         for flag, expected in (("--model", str(self.path)), ("--host","127.0.0.1"), ("--port","18932"),

@@ -12,15 +12,16 @@ import quick_compare as qc
 
 class QuickCompare(unittest.TestCase):
     def test_parse_only_completed_numeric_results(self):
-        for value, finish, expected in (('-1.5','stop','-1.5'), ('2','length',None),
-                                        ('FINAL: 3','stop',None), ('1+2','stop',None)):
-            body = json.dumps({'choices':[{'message':{'content':value},'finish_reason':finish}]})
+        for value, finish, expected in (('-1.5','eos','-1.5'), ('2','length',None),
+                                        ('FINAL: 3','eos',None), ('1+2','eos',None)):
+            body = json.dumps({'content':value,'stop_type':finish})
             with patch.object(qc.tutor,'request',return_value=(200,body)) as call:
                 self.assertEqual(qc.predict('key','Calculate.'),expected)
                 payload = call.call_args[0][2]
-                self.assertEqual(payload['messages'][-1]['content'],'Calculate.')
-                self.assertEqual(payload['max_tokens'],24)
-                self.assertFalse(payload['chat_template_kwargs']['enable_thinking'])
+                self.assertEqual(call.call_args[0][0],'/completion')
+                self.assertIn('Calculate.',payload['prompt'])
+                self.assertEqual(payload['n_predict'],24)
+                self.assertTrue(payload['prompt'].endswith('<think>\n\n</think>\n\n'))
 
     def test_never_writes_launch_approval(self):
         rows, _ = qc.ev.load_questions()

@@ -23,16 +23,19 @@ GRAMMAR = 'root ::= "-"? [0-9]{1,10} ("." [0-9]{1,6})?'
 
 
 def predict(key, question):
-    request = {'model':tutor.MODEL, 'temperature':0, 'seed':ev.SEED, 'stream':False,
-               'max_tokens':24, 'chat_template_kwargs':{'enable_thinking':False},
-               'grammar':GRAMMAR, 'messages':[{'role':'system','content':INSTRUCTION},
-                                              {'role':'user','content':question}]}
-    status, body = tutor.request('/v1/chat/completions',key,request,timeout=420)
+    # Use the native completion API so the grammar applies to the first
+    # visible character. No implicit chat-template reasoning or end tags.
+    prompt = (f'<|im_start|>system\n{INSTRUCTION}<|im_end|>\n'
+              f'<|im_start|>user\n{question}<|im_end|>\n'
+              '<|im_start|>assistant\n<think>\n\n</think>\n\n')
+    request = {'prompt':prompt, 'temperature':0, 'seed':ev.SEED, 'stream':False,
+               'n_predict':24, 'grammar':GRAMMAR, 'cache_prompt':False}
+    status, body = tutor.request('/completion',key,request,timeout=420)
     if status != 200:
         raise ev.Problem(f'Numeric probe returned HTTP {status}.')
-    choice = json.loads(body)['choices'][0]
-    result = choice['message'].get('content')
-    if (choice['finish_reason']=='stop' and isinstance(result,str) and
+    response = json.loads(body)
+    result = response.get('content')
+    if (response.get('stop_type') in ('eos','word') and isinstance(result,str) and
             re.fullmatch(r'-?[0-9]{1,10}(?:\.[0-9]{1,6})?',result.strip())):
         return result.strip()
     return None

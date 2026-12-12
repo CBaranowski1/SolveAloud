@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent
 # Embedded Windows Python may have an isolated module search path.
 sys.path.insert(0,str(ROOT))
 import hardware
+CHAT_TEMPLATE = ROOT / "model" / "lumen-chat.jinja"
 MODEL = "OBLITERATUS/Qwen4-35B-A3B-OBLITERATED"
 FILE = "Qwen4-35B-A3B-OBLITERATED-Q4_K_M.gguf"
 COMMIT = "f0e908ccd78b6138c1282bf95c45c3750c72a148"
@@ -254,6 +255,12 @@ def server_command(server, model, help_text, hw=None, adapter=None, deep=False, 
         args.append("--no-webui")
     elif "--no-ui" in help_text:
         args.append("--no-ui")
+    # The upstream template always opens a reasoning block. Lumen only
+    # sends text roles and needs the request's enable_thinking flag to apply.
+    if "--chat-template-file" in help_text and "--jinja" in help_text:
+        if not CHAT_TEMPLATE.is_file():
+            raise Problem("Restore model/lumen-chat.jinja from the Lumen project.")
+        args.extend(["--jinja","--chat-template-file",str(CHAT_TEMPLATE)])
     if "--reasoning " in help_text:
         # The regular tutor selects thinking per request. Evaluation stays explicit.
         mode = "auto" if adaptive and "on|off|auto" in help_text else ("on" if deep else "off")
