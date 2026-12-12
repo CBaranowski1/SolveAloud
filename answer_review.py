@@ -157,8 +157,16 @@ def decide(review, draft, second_pass):
     return 'Unverified. The second check could not be completed.\n\nDraft:\n' + draft
 
 
-def _visible(text):
-    """Reasoning fields are ignored at intake. Also drop inline tagged spans."""
+def visible(text, thinking=False, separated=False):
+    """Remove only complete tagged spans and reject ambiguous thinking output."""
+    if thinking:
+        # Some llama.cpp parsers leave the opening tag in the prompt, and
+        # others split hidden tokens into a dedicated reasoning_content field.
+        first = _THINK.search(text)
+        if first and first[1] and first[2].lower()=='think':
+            text = '<think>' + text
+        elif not separated and not text.lstrip().lower().startswith('<think>'):
+            raise ValueError('Missing reasoning boundary')
     out, stack, start = [], [], 0
     for tag in _THINK.finditer(text):
         if not stack:
@@ -179,9 +187,10 @@ def _visible(text):
     return text
 
 
-def collect(response, heartbeat):
+def collect(response, heartbeat, *, thinking=False):
     """Buffer one bounded llama-server SSE response without forwarding its draft."""
     parts, total, length, finish = [], 0, 0, None
+    separated = False
     while True:
         line = response.readline(131073)
         total += len(line)
@@ -196,7 +205,7 @@ def collect(response, heartbeat):
         if body == b'[DONE]':
             if finish is None:
                 raise ValueError('No finish reason')
-            return _visible(''.join(parts)), finish=='length'
+            return visible(''.join(parts),thinking,separated), finish=='length'
         event = json.loads(body)
         if not isinstance(event,dict) or event.get('error') is not None:
             raise ValueError('Model error')
@@ -210,6 +219,8 @@ def collect(response, heartbeat):
         delta = choice.get('delta',{})
         if not isinstance(delta,dict):
             raise ValueError('Invalid delta')
+        if isinstance(delta.get('reasoning_content'),str) and delta['reasoning_content']:
+            separated = True
         text = delta.get('content')
         if text is not None:
             if not isinstance(text,str):

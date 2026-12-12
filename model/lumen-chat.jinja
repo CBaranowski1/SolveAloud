@@ -1,5 +1,9 @@
 {%- for message in messages -%}
-{{- '<|im_start|>' + message.role + '\n' + message.content + '<|im_end|>\n' -}}
+{{- '<|im_start|>' + message.role + '\n' -}}
+{%- if message.role == 'assistant' and message.reasoning_content is defined and message.reasoning_content -%}
+{{- '<think>\n' + message.reasoning_content + '\n</think>\n\n' -}}
+{%- endif -%}
+{{- message.content + '<|im_end|>\n' -}}
 {%- endfor -%}
 {%- if add_generation_prompt -%}
 {{- '<|im_start|>assistant\n<think>\n' -}}

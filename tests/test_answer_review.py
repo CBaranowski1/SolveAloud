@@ -40,6 +40,14 @@ class Reviewer(unittest.TestCase):
             with self.subTest(prefix=broken[:45]),self.assertRaises(ValueError):
                 review.collect(BytesIO(broken),lambda:None)
 
+    def test_implicit_reasoning_tag_is_never_exposed(self):
+        self.assertEqual(review.visible('hidden</think>answer',True), 'answer')
+        self.assertEqual(review.visible('<think>hidden</think>answer',True),'answer')
+        self.assertEqual(review.visible('answer',True,True),'answer')
+        for text in ('hidden','<think>hidden','hidden</think>','hidden<think>more</think>answer'):
+            with self.assertRaises(ValueError):
+                review.visible(text,True)
+
     def test_no_review_of_summaries_or_ambiguous_formal_input(self):
         for task in ('summary','quiz','guide','translate'):
             self.assertIsNone(review.select(task,'Solve x=4','','',{'topics':['math']}))

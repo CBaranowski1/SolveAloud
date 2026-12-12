@@ -19,6 +19,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 import start_tutor as tutor
 import harness
+import answer_review
 import context_budget
 import tutor_plan
 
@@ -82,6 +83,7 @@ def measure(index, row, key, tokens, direct=False, adaptive=False):
     conn = http.client.HTTPConnection(tutor.HOST, tutor.PORT, timeout=1200 if direct or adaptive else 420)
     start = time.monotonic()
     first, finish, answer = None, None, ""
+    separated = False
     try:
         if adaptive:
             request, plan = adaptive_payload(row["question"],key)
@@ -103,12 +105,21 @@ def measure(index, row, key, tokens, direct=False, adaptive=False):
                 continue
             part = choices[0]
             finish = part.get("finish_reason") or finish
-            answer += part.get("delta",{}).get("content") or ""
+            delta = part.get("delta",{})
+            separated = separated or bool(delta.get("reasoning_content"))
+            answer += delta.get("content") or ""
             if first is None and answer.strip():
                 first = round(time.monotonic()-start, 3)
     finally:
         conn.close()
     seconds = round(time.monotonic()-start, 3)
+    thinking = request["chat_template_kwargs"]["enable_thinking"]
+    try:
+        answer = answer_review.visible(answer,thinking,separated)
+    except ValueError:
+        answer = ""
+    if thinking and not separated:
+        first = None  # Timing of a hidden prefix is not a visible response time.
     if direct:
         value = parse_direct(answer) if finish == "stop" else None
     else:

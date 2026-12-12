@@ -255,8 +255,11 @@ class Handler(BaseHTTPRequestHandler):
         partial = False
         try:
             with res:
-                draft, partial = answer_review.collect(res, heartbeat)
-            if partial:
+                draft, partial = answer_review.collect(res, heartbeat,
+                    thinking=data['chat_template_kwargs']['enable_thinking'])
+            if review is None:
+                result = draft
+            elif partial:
                 result = 'Incomplete and unverified. Use Continue answer to finish.\n\n' + draft
             else:
                 result = answer_review.decide(review, draft, second_pass)
@@ -336,7 +339,7 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.flush()
             if exact is not None:
                 return self._send_result(exact)
-            if review:
+            if review or data['chat_template_kwargs']['enable_thinking']:
                 return self._checked(res, data, review)
             while True:
                 line=res.readline(524288)

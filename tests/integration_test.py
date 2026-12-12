@@ -61,6 +61,8 @@ class Model(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
+        if request["chat_template_kwargs"]["enable_thinking"]:
+            self.wfile.write(b'data: {"choices":[{"delta":{"reasoning_content":"private fixture"}}]}\n\n')
         for text in parts:
             packet = {"choices": [{"delta": {"content": text}}]}
             self.wfile.write(("data: " + json.dumps(packet, ensure_ascii=False) + "\n\n").encode())
