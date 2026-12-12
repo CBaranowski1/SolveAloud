@@ -98,3 +98,26 @@
     });
   };
 })();
+
+// The paired PC sends only curated references. Always render remote fields as text.
+function validMathPlan(p){
+  return p&&Number.isInteger(p.limit)&&p.limit>0&&p.limit<=16384&&
+    typeof p.level==='string'&&p.level.length<=30&&Array.isArray(p.topics)&&
+    Array.isArray(p.formulas)&&p.topics.length<=3&&p.formulas.length===p.topics.length&&
+    p.topics.every(t=>typeof t==='string'&&t.length<120)&&
+    p.formulas.every(t=>typeof t==='string'&&t.length<1800);
+}
+function showMathPlan(bubble,plan){
+  if(!validMathPlan(plan))return;
+  const details=node('details','mathPlan'),title=node('summary');
+  title.textContent=(plan.topics[0]||plan.level)+' · up to '+plan.limit.toLocaleString('en-US')+' tokens';
+  details.append(title);
+  const info=node('div','mathNotes');
+  info.append(node('strong','',plan.level+' reply'),node('p','','The PC estimates difficulty from your question and reading. This limit includes any reasoning tokens. Ask for a shorter answer or a full proof to change the depth.'));
+  if(plan.topics.length){
+    info.append(node('p','','These formulas are available to the tutor. Check that the assumptions fit your problem.'));
+    plan.topics.forEach((topic,i)=>info.append(node('strong','',topic),node('p','',plan.formulas[i])));
+  }
+  details.append(info);
+  bubble.querySelector('.reply').before(details);
+}

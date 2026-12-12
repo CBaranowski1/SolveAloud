@@ -151,3 +151,9 @@ body[data-tab=reader] #tutor,body[data-tab=tutor] #reader,#focus{display:none}
 #planGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:30px}
 #planGrid>div{min-width:0}
 @media(max-width:860px){#planGrid{display:block}}
+.mathPlan{margin:0 0 10px;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.mathPlan summary{color:var(--mint);padding:10px 0;cursor:pointer;font-weight:700}
+.mathNotes{padding:14px;background:#0e242f;border-radius:12px;white-space:pre-wrap}
+.mathNotes p{margin:4px 0 13px}
+.mathNotes p:last-child{margin-bottom:0}
+.partial{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--accent);margin:12px 0;font-size:14px}

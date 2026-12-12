@@ -47,6 +47,12 @@ class Model(BaseHTTPRequestHandler):
         self.server.requests.append(request)
         instruction = request["messages"][0]["content"]
         parts = PRACTICE if harness.GUIDANCE["quiz"] in instruction else EXPLANATION
+        more = harness.GUIDANCE["continue"] in instruction
+        cut = "Find the directional derivative" in request["messages"][1]["content"] and not more
+        if cut:
+            parts = ["Start by computing the gradient."]
+        if more:
+            parts = ["Now take its dot product with the unit direction."]
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
@@ -54,6 +60,8 @@ class Model(BaseHTTPRequestHandler):
             packet = {"choices": [{"delta": {"content": text}}]}
             self.wfile.write(("data: " + json.dumps(packet, ensure_ascii=False) + "\n\n").encode())
             self.wfile.flush()
+        if cut:
+            self.wfile.write(b'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\n')
         self.wfile.write(b"data: [DONE]\n\n")
 
 
@@ -71,8 +79,9 @@ def serving(handler):
 
 class Quest:
     """Mirror Notebook and Computer request shapes. Forward each SSE delta separately."""
-    def __init__(self, port):
+    def __init__(self, port, timeout=5):
         self.port = port
+        self.timeout = timeout
         self.open_streams = {}
         self.statuses = []
         self.tasks = []
@@ -94,7 +103,7 @@ class Quest:
                     "messages": [{"role": "system", "content": q["system"]},
                                  {"role": "user", "content": q["question"]}],
                     "lumen": {"id": q["readingId"], "page": q["page"], "task": q["task"]}}
-        conn = http.client.HTTPConnection(harness.HOST, self.port, timeout=5)
+        conn = http.client.HTTPConnection(harness.HOST, self.port, timeout=self.timeout)
         try:
             conn.request("POST", path, json.dumps(body).encode(),
                          {"Authorization": "Bearer " + q["pair"], "Content-Type": "application/json"})
@@ -120,7 +129,22 @@ class Quest:
                 connection.close()
                 del self.open_streams[ticket]
                 return None
-            return json.loads(line[6:])["choices"][0]["delta"]["content"]
+            event = json.loads(line[6:])
+            assert "error" not in event, "Inference stream returned an error"
+            if "lumen_plan" in event:
+                return {"plan":event["lumen_plan"]}
+            if not event.get("choices"):
+                continue  # Usage metadata
+            choice = event["choices"][0]
+            if choice.get("finish_reason") == "length":
+                response.read()
+                connection.close()
+                del self.open_streams[ticket]
+                return {"incomplete":True}
+            assert choice.get("finish_reason") in (None, "stop"), "Incomplete model response"
+            text = (choice.get("delta") or {}).get("content")
+            if isinstance(text, str) and text:
+                return text
         raise AssertionError("Stream closed without [DONE]")
 
 
@@ -149,6 +173,8 @@ window.Quest = {async command(raw) {
   for (;;) {
     const part = await nextDelta(q.id);
     if (part === null) return emit('done', text);
+    if (part.plan) {emit('plan', JSON.stringify(part.plan));continue;}
+    if (part.incomplete) return emit('incomplete',text);
     text += part;
     emit('delta', part);
   }
@@ -163,8 +189,9 @@ def run():
         stack.enter_context(patch.dict(os.environ, {"LUMEN_HOME": folder}))
         assets = stack.enter_context(serving(partial(Assets, directory=ROOT / "app/src/main/assets")))
         model = stack.enter_context(serving(Model))
-        model.expected, model.requests = "Bearer " + code, []
-        bridge = harness.start_bridge(code, port=0, engine=model.server_port)
+        engine_key = secrets.token_hex(24)
+        model.expected, model.requests = "Bearer " + engine_key, []
+        bridge = harness.start_bridge(code, port=0, engine=model.server_port, engine_key=engine_key)
         stack.callback(bridge.shutdown)
         quest = Quest(bridge.server_port)
         stack.callback(quest.close)
@@ -279,6 +306,25 @@ def run():
         click("close")
         assert len(model.requests) == 8 and harness.load(key) == [FIRST, SECOND]
 
+        # Make the fixture hit a length stop, then resume through the real bridge.
+        page.fill("#question", "Find the directional derivative of f(x,y)=xy at (2,1) toward (5,5).")
+        click("send")
+        until("doc.chat.at(-1).partial === true")
+        assert model.requests[-1]["max_tokens"] == 4096
+        assert "∇f" in model.requests[-1]["messages"][0]["content"]
+        page.locator(".mathPlan summary").last.click()
+        assert "Calculus III" in page.locator(".mathPlan").last.inner_text()
+        assert "∇f" in page.locator(".mathNotes").last.inner_text()
+        assert "computing the gradient" in page.locator(".reply").last.inner_text()
+        click("prev")
+        page.get_by_role("button",name="Continue answer",exact=True).click()
+        until("doc.chat.at(-1).a.includes('dot product')")
+        assert model.requests[-1]["max_tokens"] >= 6144
+        assert quest.tasks[-1] == ("continue",key,2)
+        assert "Find the directional derivative" in model.requests[-1]["messages"][1]["content"]
+        assert "computing the gradient" in model.requests[-1]["messages"][1]["content"]
+        assert page.evaluate("doc.chat.at(-2).continued===true && doc.index===1")
+        assert len(model.requests)==10 and not quest.open_streams
         click("library")
         page.fill("#find", TITLE)
         page.get_by_label("Delete reading").click()
@@ -287,7 +333,7 @@ def run():
         assert not harness.load(key)
         assert all(code == 200 for code in quest.statuses[1:])
         assert not errors, errors
-        print("Passed reader, pairing rejection, SQLite sync, page retrieval, SSE, adaptive feedback, quiz, voice events, summary, guide, verification, translation, cards and deletion.")
+        print("Passed reader, pairing rejection, SQLite sync, page retrieval, SSE, adaptive feedback, quiz, voice events, summary, guide, verification, translation, cards, formula notes, partial replies, continuation and deletion.")
 
 
 if __name__ == "__main__":

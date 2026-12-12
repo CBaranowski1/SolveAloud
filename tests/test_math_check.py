@@ -22,6 +22,14 @@ class MathScreen(unittest.TestCase):
                 self.assertEqual(p['max_tokens'],16 if direct else 192)
                 self.assertFalse(p['chat_template_kwargs']['enable_thinking'])
 
+    def test_adaptive_prompts_do_not_contain_solutions(self):
+        for row in check.questions():
+            data, plan = check.adaptive_payload(row['question'],'unused')
+            self.assertEqual(plan['topics'][0].split(' / ')[0],row['topic'])
+            self.assertNotIn(row['solution'],str(data))
+            self.assertIn(row['question'],data['messages'][1]['content'])
+            self.assertEqual(data['max_tokens'],plan['limit'])
+
     def test_direct_json(self):
         self.assertEqual(check.parse_direct('{"answer": -48}'),-48)
         for output in ('{"answer": 0.3}','{"answer":"2"}','{"answer": 2, "answer":3}','{"answer":1} actually 3'):
