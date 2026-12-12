@@ -1,0 +1,49 @@
+name: Glasses Android build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - validation/lumen-math
+    paths:
+      - 'glasses/**'
+      - '.github/workflows/glasses.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Test and assemble the phone companion
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+
+      - name: Verify and unpack Gradle 8.14.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --show-error --silent --location --proto '=https' --proto-redir '=https' \
+            --retry 3 --max-time 240 --output gradle-8.14.1-bin.zip \
+            https://services.gradle.org/distributions/gradle-8.14.1-bin.zip
+          # https://gradle.org/release-checksums/
+          echo '845952a9d6afa783db70bb3b0effaae45ae5542ca2bb7929619e8af49cb634cf  gradle-8.14.1-bin.zip' | sha256sum --check --strict
+          unzip -q gradle-8.14.1-bin.zip
+
+      - name: Run unit tests and build the debug APK
+        working-directory: glasses
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export GRADLE_USER_HOME="$RUNNER_TEMP/glasses-gradle-home"
+          "$RUNNER_TEMP/gradle-8.14.1/bin/gradle" --no-daemon --no-build-cache \
+            --no-configuration-cache --console=plain testDebugUnitTest assembleDebug
+          find build/outputs/apk/debug -name '*.apk' -type f -size +0c -print -quit | grep -q .
