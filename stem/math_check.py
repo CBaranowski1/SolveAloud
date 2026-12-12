@@ -18,6 +18,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 import start_tutor as tutor
+import harness
+import context_budget
+import tutor_plan
 
 BANK = HERE / "math_levels.json"
 SYSTEM = ("You are a careful mathematics tutor. Solve this one problem independently. "
@@ -64,12 +67,27 @@ def payload(question, tokens, direct=False):
             "messages":[{"role":"system","content":SYSTEM},{"role":"user","content":question}]}
 
 
-def measure(index, row, key, tokens, direct=False):
-    conn = http.client.HTTPConnection(tutor.HOST, tutor.PORT, timeout=1200 if direct else 420)
+def adaptive_payload(question, key):
+    data, plan = harness.prepare_turn({'lumen':{'task':'ask'},'messages':[{'role':'user','content':question}]})
+    data['messages'][0]['content'] += (
+        ' For this numerical check, give a concise worked solution, then finish with a separate '
+        'line FINAL: followed only by the signed integer. No punctuation, units or LaTeX on that line.')
+    data['messages'],data['max_tokens'] = context_budget.fit(
+        data['messages'],data['max_tokens'],tutor.PORT,key,window=tutor_plan.CONTEXT)
+    data.update(temperature=0,seed=7413)
+    return data,plan
+
+
+def measure(index, row, key, tokens, direct=False, adaptive=False):
+    conn = http.client.HTTPConnection(tutor.HOST, tutor.PORT, timeout=1200 if direct or adaptive else 420)
     start = time.monotonic()
     first, finish, answer = None, None, ""
     try:
-        conn.request("POST", ROUTE, json.dumps(payload(row["question"], tokens, direct)),
+        if adaptive:
+            request, plan = adaptive_payload(row["question"],key)
+        else:
+            request, plan = payload(row["question"], tokens, direct), {}
+        conn.request("POST", ROUTE, json.dumps(request),
                      {"Content-Type":"application/json", "Authorization":"Bearer " + key})
         r = conn.getresponse()
         if r.status != 200:
@@ -97,6 +115,8 @@ def measure(index, row, key, tokens, direct=False):
         value = parse(answer) if finish == "stop" else None
     return {"id":index+1, "topic":row["topic"], "got":value, "expected":row["expected"],
             "correct":value == row["expected"], "finish":finish, "first_text_s":first,
+            "limit":request["max_tokens"], "topics_loaded":plan.get("topics",[]),
+            "thinking":request["chat_template_kwargs"]["enable_thinking"],
             "total_s":seconds, "response":answer}
 
 
@@ -113,8 +133,14 @@ def summary(results):
 def run(args):
     rows = questions()
     direct = getattr(args,"direct",False)
-    if not direct and args.parallel > 4:
-        raise ValueError("Use one, two or four slots for explanations.")
+    adaptive = not direct and args.tokens is None
+    slots = args.parallel
+    if adaptive and slots > 2:
+        raise ValueError("Use one or two slots for the full adaptive context.")
+    indices = getattr(args,"items",None) or list(range(1,len(rows)+1))
+    if len(indices)!=len(set(indices)):
+        raise ValueError("Each item can be requested only once.")
+    picked = [(i-1,rows[i-1]) for i in indices]
     model = Path(args.model or Path.home() / "Lumen" / "models" / tutor.FILE).expanduser()
     if model.is_dir():
         model = model / tutor.FILE
@@ -132,9 +158,9 @@ def run(args):
     with socket.socket() as check:
         check.bind((tutor.HOST,tutor.PORT))
         tutor.get_model(model)
-    cmd = tutor.server_command(server, model, help_text, hw)
+    cmd = tutor.server_command(server, model, help_text, hw, adaptive=adaptive)
     cmd[cmd.index("--parallel")+1] = str(args.parallel)
-    cmd[cmd.index("--ctx-size")+1] = str((512 if direct else 1536) * args.parallel)
+    cmd[cmd.index("--ctx-size")+1] = str((tutor_plan.CONTEXT if adaptive else (512 if direct else 1536)) * args.parallel)
     if "--cache-ram" in cmd:
         cmd[cmd.index("--cache-ram")+1] = "0"
     cmd += ["--no-warmup"]
@@ -143,21 +169,21 @@ def run(args):
     report = {"model":tutor.MODEL, "sha256":tutor.DIGEST, "quantization":"Q4_K_M",
               "question_sha256":hashlib.sha256(BANK.read_bytes()).hexdigest(),
               "parallel":args.parallel, "max_tokens":16 if direct else args.tokens, "backend":backend,
-              "format":"integer only" if direct else "short explanation",
-              "thinking":False, "complete":False, "results":[]}
+              "format":"adaptive tutor" if adaptive else ("integer only" if direct else "short explanation"),
+              "items":indices, "complete":False, "results":[]}
     print("Verified model. Loading for the math screen.", flush=True)
     proc, key = tutor.start_engine(cmd, env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         tutor.ready(proc,key)
         print("Warm-up complete. Scoring integer answers.", flush=True)
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.parallel) as pool:
-            jobs = [pool.submit(measure,i,r,key,args.tokens,direct) for i,r in enumerate(rows)]
+            jobs = [pool.submit(measure,i,r,key,args.tokens,direct,adaptive) for i,r in picked]
             try:
                 for future in concurrent.futures.as_completed(jobs):
                     result = future.result()
                     report["results"].append(result)
                     report["topics"] = summary(report["results"])
-                    report["complete"] = len(report["results"]) == len(rows)
+                    report["complete"] = len(report["results"]) == len(picked)
                     tmp = out.with_suffix(".tmp")
                     tmp.write_text(json.dumps(report, ensure_ascii=False, indent=2),encoding="utf-8")
                     tmp.replace(out)
@@ -169,7 +195,7 @@ def run(args):
         for topic, s in report["topics"].items():
             print(f"{topic}  {s['correct']}/{s['count']}   Invalid or truncated: {s['unscored']}")
         total = sum(int(r["correct"]) for r in report["results"])
-        print(f"Correct {total}/{len(rows)}. Each topic has only four questions.")
+        print(f"Verified final answers {total}/{len(picked)}. Check invalid and truncated responses separately.")
         print("Median request duration in seconds", statistics.median(r["total_s"] for r in report["results"]))
         print("This is an integer-only test. No proof scores are inferred." if direct else "Read the full report for derivations. No proof scores are inferred.")
     finally:
@@ -188,9 +214,11 @@ if __name__ == "__main__":
     parser.add_argument("--server",default=os.getenv("LUMEN_SERVER"))
     parser.add_argument("--output",default=str(Path.home()/"Lumen"/"math-report.json"))
     parser.add_argument("--backend",choices=["auto","cpu","vulkan","cuda","metal"],default="auto")
-    parser.add_argument("--parallel",type=int,choices=[1,2,4,8,16],default=1)
-    parser.add_argument("--direct",action="store_true",help="Test immediate integer responses without any explanation or reasoning tokens. Uses a JSON schema and a 16-token cap.")
-    parser.add_argument("--tokens",type=int,choices=[192,384,768,1024],default=384)
+    parser.add_argument("--parallel",type=int,choices=[1,2,4],default=1)
+    parser.add_argument("--items",type=int,nargs="+",choices=range(1,33),help="Selected IDs from the interleaved screen")
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument("--direct",action="store_true",help="Test immediate integer responses without any explanation or reasoning tokens. Uses a JSON schema and a 16-token cap.")
+    mode.add_argument("--tokens",type=int,choices=[192,384,768,1024],help="Force the legacy short-answer screen. Default uses adaptive tutoring.")
     try:
         run(parser.parse_args())
     except (OSError, RuntimeError, ValueError, tutor.Problem, http.client.HTTPException) as e:

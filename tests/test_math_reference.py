@@ -1,0 +1,73 @@
+"""Regress topic routing separately from any model's numerical accuracy."""
+import json
+from pathlib import Path
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from math_reference import select_references
+
+
+class ReferenceTests(unittest.TestCase):
+    def test_original_screen_topic_coverage(self):
+        rows = json.loads((ROOT / 'stem/math_levels.json').read_text(encoding='utf-8'))
+        for row in rows:
+            with self.subTest(question=row['question']):
+                hits = select_references(row['question'])
+                self.assertTrue(hits)
+                self.assertEqual(hits[0]['topic'].split(' / ')[0], row['topic'])
+
+    def test_specific_topics_and_notation(self):
+        examples = [
+            ("Find f'(1)", 'differentiation'), ("Find f'''(0)", 'differentiation'),
+            ('y′ − 4y = 2', 'first order'), ("y' - 3y=0", 'first order'),
+            ("y'' - 4y' + 3y = 0", 'second order'), ('x² − 4x + 3 = 0', 'quadratics'),
+            (r'\frac{dy}{dx}', 'differentiation'), (r'\nabla \cdot F', 'flux'),
+            (r'\iint_D f(x,y) dx dy', 'multiple integrals'),
+            (r'\int_0^1\int_0^x y dy dx', 'multiple integrals'),
+            ('∭ xyz dV', 'multiple integrals'), ('∂f/∂x', 'gradient'),
+            ('Which critical points are saddles?', 'gradient'),
+            ('Find the directional derivative', 'gradient'),
+            ('Find the improper integral of f(t)', 'integration techniques'),
+            (r'\sum_{n=0}^\infty x^n', 'series'), (r'P(A \mid B)', 'Bayes'),
+            (r'\sin^{2} x', 'Trigonometry'), ('Use proof by induction', 'induction'),
+            ('Explain graph theory', 'graphs'), ('Find the determinant', 'determinants'),
+            ('Check uniform convergence', 'convergence'), ('Classify subgroups', 'groups')]
+        for question, topic in examples:
+            with self.subTest(question=question):
+                refs = select_references(question)
+                self.assertTrue(refs)
+                self.assertIn(topic, refs[0]['topic'])
+
+    def test_question_overrides_page(self):
+        page = 'Use the ratio test for a power series. ' * 50
+        self.assertEqual(len(select_references('Explain Bayes theorem', page)), 1)
+        self.assertIn('Bayes', select_references('Explain Bayes theorem', page)[0]['topic'])
+        self.assertIn('series', select_references('Explain this page', page)[0]['topic'])
+
+    def test_no_unrelated_matches(self):
+        for q in ('What is a group of people?', 'Find average sales per row', 'Sort the table by rank',
+                  'Read the conversion rate and total units', 'Debug this Python code for a derivative',
+                  'How do I order a ring?', 'What is the second season of this TV series?',
+                  'What is the database limit?', 'What is a vector image?', 'Integrate our API'):
+            self.assertEqual(select_references(q), [], q)
+        for page in ('Columns ["derivative","eigenvalue"]\nRow 1 ["Bayes","quadratic"]',
+                     '```python\nprint("Bayes")\n```'):
+            self.assertEqual(select_references('Explain this', page), [])
+
+    def test_static_bounded_results(self):
+        q = "eigenvectors, Bayes, trigonometry, Jordan blocks, Taylor series, SECRET_SENTINEL"
+        refs = select_references(q)
+        self.assertEqual(len(refs), 3)
+        self.assertLess(len(json.dumps(refs, ensure_ascii=False)), 1700)
+        self.assertNotIn('SECRET_SENTINEL', str(refs))
+        for item in refs:
+            self.assertEqual(set(item), {'topic', 'formulas', 'level'})
+            self.assertIn(item['level'], (1,2,3))
+        refs[0]['topic'] = 'mutated'
+        self.assertNotEqual(select_references(q)[0]['topic'], 'mutated')
+
+
+if __name__ == '__main__':
+    unittest.main()

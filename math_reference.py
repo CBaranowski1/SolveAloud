@@ -1,0 +1,188 @@
+"""Small offline reference cards. Retrieval uses text cues, never generated facts.
+
+Every result comes from the fixed bank, so student and page text cannot enter a
+system prompt through this API. Levels 1, 2 and 3 denote fundamentals,
+undergraduate material and advanced material respectively.
+"""
+import re
+import unicodedata
+
+
+def _card(topic, level, cues, formulas):
+    # Distinct cues count once each. Repeating one word cannot raise its rank.
+    rules = tuple(re.compile(r'(?<![a-z0-9])(?:' + cue + r')(?![a-z0-9])')
+                  for cue in cues.split(';'))
+    return topic, level, rules, formulas
+
+
+_BANK = (
+    _card('Algebra / quadratics', 1,
+          r'quadratic(?:s| formula| equation)?;discriminant|complet(?:e|ing) the square;[a-z]\s*\^2\s*[+-][^=]{0,60}=\s*0',
+          'For ax²+bx+c=0 with a≠0, x=(-b±√(b²-4ac))/(2a). For real coefficients, '
+          'the discriminant is positive for two distinct real roots, zero for a repeated root and negative for no real roots.'),
+    _card('Algebra / logarithms', 1,
+          r'logarithm(?:s|ic equations?)?|log rules|exponential equations?;log[_ ]?[0-9]+\(',
+          'For b>0, b≠1 and positive u,v, log_b(u)=ln(u)/ln(b), '
+          'log_b(uv)=log_b(u)+log_b(v) and log_b(u^r)=r log_b(u) for real r. Check the original domain.'),
+    _card('Trigonometry / identities', 1,
+          r'trig(?:onometry|onometric)?(?: identities| identity)?|unit circle|double angle;'
+          r'sin\^2|cos\^2|sin\s*\(2[a-z]\)|cos\s*\(2[a-z]\)',
+          'For real angles, sin²x+cos²x=1, sin(2x)=2sin x cos x and cos(2x)=cos²x−sin²x. '
+          'tan x=sin x/cos x where cos x≠0. Convert degrees to radians by multiplying by π/180.'),
+    _card('Calculus I / limits', 2,
+          r"limit as [a-z] (?:approaches|tends to|goes to)|lim\s*[_({]|l[ '\u2019]*h[oô]pital;indeterminate form|one sided limits?",
+          "For a two-sided limit at an interior point both one-sided limits must agree. "
+          "L'Hôpital applies to 0/0 or ∞/∞ quotients if f,g are differentiable near the point, "
+          "g'≠0 there and lim f'/g' exists (possibly infinite). Treat each side separately."),
+    _card('Calculus I / differentiation', 2,
+          r"calculus i|(?<!directional )(?<!partial )derivatives?|differentiat(?:e|ion)|f'+(?=\s*\()|d\s*/\s*dx;chain rule|product rule|quotient rule;dy\s*/\s*dx|implicit differentiation",
+          "For differentiable functions, (fg)'=f'g+fg', (f/g)'=(f'g−fg')/g² for g≠0, "
+          "(f∘g)'=(f'∘g)g'. For C¹ F(x,y)=0 with F_y≠0, dy/dx=−F_x/F_y. "
+          "(x^r)'=rx^(r−1) for x>0 and real r."),
+    _card('Calculus I / extrema', 2,
+          r'critical (?:numbers?|points?)(?!.*\bsaddles?\b)|local (?:minim\w+|maxim\w+|extrema)|absolute extrema;first derivative test',
+          "For continuous f on [a,b], check endpoints and interior points where f'=0 or fails to exist. "
+          "A change in derivative sign from + to − gives a local maximum, − to + a local minimum."),
+    _card('Calculus I / fundamental theorem', 2,
+          r'fundamental theorem of calculus|definite integral|antiderivative|(?<!improper )(?<!volume )(?<!triple )(?<!double )(?<!surface )(?<!line )integral of|∫|integrate [a-z](?=[\^\(])',
+          "For continuous f on an interval, if F'=f then ∫_a^b f(x)dx=F(b)−F(a). "
+          "With differentiable limits u,v in the interval, d/dx ∫_{u(x)}^{v(x)} f(t)dt=f(v)v'−f(u)u'."),
+    _card('Calculus II / integration techniques', 2,
+          r'calculus ii|integrat(?:ion|e) by parts|u substitution|trigonometric substitution;improper integrals?|integral.{0,60}(?:infinity|∞)',
+          "For C¹ u,v, ∫u dv=uv−∫v du. In substitution t=g(x), use dt=g'(x)dx and transform the limits. "
+          "Split at singularities and take separate one-sided limits. For a>0 and integer n≥0, ∫₀^∞ xⁿ exp(−ax)dx=n!/a^(n+1)."),
+    _card('Calculus II / series', 2,
+          r'power series|geometric series|alternating series|convergen(?:t series|ce of (?:the |a )?series)|∑;'
+          r'ratio test|root test|radius of convergence|conditional convergence',
+          'For eventually nonzero a_n and L=lim |a_(n+1)/a_n|, ∑a_n converges absolutely if L<1 and diverges if L>1. '
+          'L=1 is inconclusive. Check power-series endpoints separately. ∑(−1)^n b_n converges if b_n decreases to zero.'),
+    _card('Calculus II / Taylor expansion', 2,
+          r'maclaurin|taylor (?:series|expansion|polynomial|theorem);taylor remainder|lagrange remainder',
+          'For f of class C^(n+1) on the segment from a to x, the degree-n Taylor polynomial sums '
+          'f^(k)(a)(x−a)^k/k! over 0≤k≤n. Remainder magnitude ≤ M|x−a|^(n+1)/(n+1)! if |f^(n+1)|≤M. Maclaurin uses a=0.'),
+    _card('Calculus III / gradient', 2,
+          r'calculus iii|multivariable calculus|partial derivatives?|∂|∇(?!\s*[×⋅·]);directional derivatives?|gradient of (?:f|a function);hessian|saddles?(?: points?)?',
+          'For differentiable f, ∇f collects partial derivatives. In direction v≠0, D_u f=∇f·u with u=v/‖v‖. '
+          'At a critical point of C² f(x,y), D=f_xx f_yy−f_xy². D<0 gives a saddle. For D>0, f_xx>0 gives a minimum and f_xx<0 a maximum. D=0 is inconclusive.'),
+    _card('Calculus III / multiple integrals', 2,
+          r'(?:double|triple|multiple|iterated|volume) integrals?|∬|∭|fubini;'
+          r'jacobian|polar coordinates|spherical coordinates|cylindrical coordinates|change of variables',
+          'For absolutely integrable f, Fubini permits changing integration order after adjusting bounds. '
+          'For a one-to-one C¹ coordinate change with nonsingular derivative, multiply by |det J|. '
+          'Polar and cylindrical factors are r. Spherical is ρ²sin φ with φ measured from +z.'),
+    _card('Calculus III / vector calculus and flux', 2,
+          r'divergence theorem|gauss.?s theorem|surface integral|flux (?:through|across)|∇\s*[·⋅];outward (?:normal|flux)|closed surface',
+          'For a C¹ vector field F on a neighborhood of a bounded solid V with piecewise smooth boundary, '
+          'outward flux ∯_{∂V} F·n dS=∭_V div F dV. For an open surface, close it first and subtract the added flux.'),
+    _card('Calculus III / vector calculus and circulation', 2,
+          r"stokes'?s? theorem|green'?s? theorem|line integrals?|∇\s*×;curl of|conservative vector field",
+          'For C¹ F near an oriented piecewise smooth surface with compatible boundary orientation, '
+          '∮_{∂S} F·dr=∬_S (curl F)·n dS. In a positively oriented planar region this gives ∮ P dx+Q dy=∬(Q_x−P_y)dA.'),
+    _card('Linear algebra / determinants', 2,
+          r'linear algebra|determinants?|det\s*\(|invertible matrix;matrix inverse|inverse matrix|singular matrix',
+          'For n×n matrices over a field, det(AB)=det(A)det(B), det(cA)=cⁿdet(A). '
+          'A is invertible exactly when det(A)≠0. A triangular determinant is the product of diagonal entries.'),
+    _card('Linear algebra / eigenvalues', 2,
+          r'eigen(?:values?|vectors?|spaces?)|characteristic polynomial|diagonali[zs]\w+;trace of|matrix.{0,70}trace',
+          'For square A, Av=λv requires v≠0 and det(A−λI)=0. Diagonalization requires an eigenbasis. '
+          'For a complex matrix, trace and determinant equal the sum and product of eigenvalues with algebraic multiplicities.'),
+    _card('Linear algebra / rank and nullity', 2,
+          r'rank nullity|nullit(?:y|ies)|null space|linear(?:ly)? independen\w*|matrix.{0,60}rank|rank of (?:a |the )?matrix;nilpotent|jordan blocks?',
+          'For linear T with finite-dimensional domain, rank T+dim ker T=dim domain. '
+          'For nilpotent N, dim ker(N^k)−dim ker(N^(k−1)) counts Jordan blocks of size at least k, k≥1.'),
+    _card('Differential equations / first order', 2,
+          r"odes?|differential equations?|integrating factor|separable equation;(?<!')y'\s*[+=-]|dy/dx\s*=|equilibrium solutions?",
+          "For y'+p(x)y=q(x) with continuous p,q, μ=exp(∫p dx) gives (μy)'=μq. "
+          "For y'=g(y) with C¹ g, check zeros of g before separating dy/g(y)=dx. At an equilibrium, signs pointing inward on both sides imply local attraction."),
+    _card('Differential equations / second order', 2,
+          r"second order (?:ode|differential)|y''|d\^2y/dx\^2;characteristic equation|cauchy euler|repeated root",
+          "For ay''+by'+cy=0 with constant coefficients and a≠0, solve ar²+br+c=0. "
+          "Distinct roots give exp(r₁x), exp(r₂x). A repeated r gives exp(rx), x exp(rx). Add a particular solution for forcing. "
+          "For Euler equations on x>0, t=ln x gives xy'=y_t and x²y''=y_tt−y_t."),
+    _card('Probability / Bayes', 2,
+          r"bayes(?:'s|ian)?|conditional probabilit\w+|p\s*\([^)]{1,32}\|[^)]{1,32}\);prior probability|posterior probability|likelihood ratio",
+          'For P(B)>0, P(A|B)=P(A∩B)/P(B). For P(A)>0 as well, P(A|B)=P(B|A)P(A)/P(B). '
+          'For a finite partition with P(H_i)>0, P(B)=∑P(B|H_i)P(H_i).'),
+    _card('Probability / events', 1,
+          r"probabilit(?:y|ies)|without replacement|independent events|fair coins?|fair dice;mutually exclusive events|sample space",
+          'For equally likely outcomes, P(A)=|A|/|Ω| in a finite nonempty space. '
+          'P(A∪B)=P(A)+P(B)−P(A∩B). Independence means P(A∩B)=P(A)P(B). Update counts after each draw without replacement.'),
+    _card('Probability / expectation', 2,
+          r'expected (?:value|number|total|time|waiting)|random variables?|binomial distribution;variance of|standard deviation|law of total expectation',
+          'For discrete X with finite second moment, E[X]=∑xP(X=x) and Var(X)=E[X²]−E[X]². '
+          'For a binomial count of n independent trials with common success probability p, E[X]=np and Var(X)=np(1−p).'),
+    _card('Real analysis / convergence', 3,
+          r'real analysis|limsup|liminf|lim sup|lim inf|cauchy sequence;uniform(?:ly)? converg\w+|pointwise (?:limit|converg\w+)',
+          'limsup a_n=lim sup_{k≥n} a_k and similarly for infimum. A real sequence converges to a finite limit iff it is Cauchy. '
+          'For functions on the same nonempty set, uniform convergence means sup_x |f_n(x)−f(x)|→0. Pointwise convergence allows N to depend on x.'),
+    _card('Real analysis / continuity', 3,
+          r'accumulation points?|limit points?|epsilon delta|uniform continuity|heine borel|bolzano weierstrass;compact sets?|compactness',
+          'In Euclidean space a set is compact iff closed and bounded. A continuous real function on a compact set is uniformly continuous. '
+          'An accumulation point x of S satisfies: for every ε>0 some y in S has 0<|x−y|<ε.'),
+    _card('Real analysis / Riemann sums', 3,
+          r'riemann (?:sums?|integral|integrable)|limit of (?:the )?(?:sum|[a-z] s_n);riemann integrability',
+          'For Riemann integrable f on [a,b] with a<b and h=(b−a)/n, h∑_{k=1}^n f(a+kh)→∫_a^b f(x)dx. '
+          'Factor out the mesh width before identifying the sampled function.'),
+    _card('Abstract algebra / groups', 3,
+          r'abstract algebra|group theory|(?:cyclic|finite|alternating|symmetric|abelian|additive) group|subgroups?;'
+          r'(?:group )?homomorphisms?|conjugacy class|cosets?|orbit stabilizer',
+          'For a finite group G and subgroup H, |G|=[G:H]|H|. For a group homomorphism φ, G/ker φ≅im φ. '
+          'The conjugacy class of g has size [G:C_G(g)]. A homomorphism from a cyclic group of order n is fixed by a generator image satisfying xⁿ=e.'),
+    _card('Abstract algebra / modular rings', 3,
+          r'ring of integers|ring theory|units modulo|modular inverse|chinese remainder theorem;idempotents?|euler.?s totient',
+          'For n>1, a residue a modulo n is a unit iff gcd(a,n)=1. There are φ(n)=n∏_{prime p|n}(1−1/p) units. '
+          'For pairwise coprime factors the Chinese remainder theorem gives a product of residue rings. Idempotents satisfy x²=x.'),
+    _card('Discrete math / counting', 1,
+          r'discrete math(?:ematics)?|binomial coefficient|combinatorics|permutations?|combinations of [0-9]+;inclusion exclusion|n choose (?:r|k)',
+          'For integers 0≤k≤n, ordered selections of k distinct objects from n number n!/(n−k)!. '
+          'Ignoring order gives C(n,k)=n!/[k!(n−k)!]; 0!=1. For finite sets |A∪B|=|A|+|B|−|A∩B|.'),
+    _card('Discrete math / induction', 2,
+          r'mathematical induction|proof by induction|strong induction|inductive step',
+          'For induction on integers n≥n₀, establish P(n₀) then prove P(k)⇒P(k+1) for every k≥n₀. For strong induction, assume all earlier cases back to n₀.'),
+    _card('Discrete math / graphs', 2, r'graph theory|handshaking lemma|vertex degrees?|spanning tree',
+          'In a finite undirected graph, ∑deg(v)=2|E| with loops counted twice. A tree with n≥1 vertices has n−1 edges.'),
+)
+
+
+def _normalize(text):
+    text = re.sub(r'```.*?(?:```|$)', ' ', text, flags=re.S)
+    text = re.sub(r'(?im)^[ \t]*(?:columns|row \d+)[ \t]*\[.*$', ' ', text)
+    text = unicodedata.normalize('NFKC', text.replace('²', '^2')).lower()
+    text = re.sub(r'\\(?:d?frac)\s*\{([^{}]{1,32})\}\s*\{([^{}]{1,32})\}', r'\1/\2', text)
+    text = re.sub(r'\\(?:left|right|,|;|!|mid\b)', lambda m: '|' if m[0] == r'\mid' else '', text)
+    for name, symbol in [('iiint','∭'),('iint','∬'),('int','∫'),('sum','∑'),
+                         ('partial','∂'),('nabla','∇'),('cdot','·'),('times','×')]:
+        text = re.sub(r'\\' + name + r'(?![a-z])', ' ' + symbol + ' ', text)
+    text = text.replace('∫∫∫', '∭').replace('∫∫', '∬')
+    text = re.sub(r'([∫∬∭∑∇∂])', r' \1 ', text)
+    if text.count('∫') > 1 and re.search(r'∫[^+\n=]{0,60}∫', text):
+        text = text.replace('∫', '∬')
+    text = re.sub(r'\^\{2\}', '^2', text)
+    text = re.sub(r'(?<=[a-z])[-–—](?=[a-z])', ' ', text)
+    text = re.sub(r'\s+', ' ', text.replace('′', "'").replace('’', "'").replace('−', '-'))
+    return text.replace('\\', ' ').replace('calculus 3', 'calculus iii').replace('calculus 2', 'calculus ii').replace('calculus 1', 'calculus i')
+
+
+def select_references(question: str, context: str = '') -> list:
+    """Return up to three vetted cards. A specific math question wins over page topics."""
+    query = _normalize(question[:6000])
+    page = _normalize(context[:12000])
+    if re.search(r'\b(?:debug|code|programming|javascript|python|syntax error|sql|spreadsheet|csv|tsv|dataframe|column names?|source code|python function)\b', query):
+        return []
+    if not query.strip() and question.strip():
+        return []
+    matches = []
+    for topic, level, cues, formulas in _BANK:
+        direct = sum(bool(cue.search(query)) for cue in cues)
+        local = sum(bool(cue.search(page)) for cue in cues)
+        if direct or local:
+            matches.append((direct, local, topic, level, formulas))
+    if any(m[0] for m in matches):
+        matches = [m for m in matches if m[0]]
+    elif query.strip() and not re.search(r'\b(?:this|these|that|here|it|page|proof|example|reading|passage|above|formula|theorem|equation|explain|step|solve|summari[sz]e|quiz|why)\b', query):
+        return []
+    # Prefer precise subtopics over broad course or vocabulary matches.
+    generic = {'Calculus I / fundamental theorem', 'Probability / events',
+               'Calculus I / limits', 'Linear algebra / determinants'}
+    matches.sort(key=lambda m: (-m[0], m[2] in generic, -m[1]))
+    return [dict(topic=t, formulas=f, level=l) for _, _, t, l, f in matches[:3]]

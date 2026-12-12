@@ -1,4 +1,4 @@
-name: Lumen Qwen4 direct math screen
+name: Lumen Qwen4 adaptive math pilot
 on:
   workflow_dispatch:
   push:
@@ -10,7 +10,7 @@ permissions:
 jobs:
   screen:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 36
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -27,9 +27,9 @@ jobs:
           echo "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b  server.tar.gz" | sha256sum -c -
           tar -xzf server.tar.gz
           python3 start_tutor.py --download-only --model "$RUNNER_TEMP/lumen.gguf" <<< y
-      - name: Score 32 integer-only answers across eight math topics
+      - name: Retry two cut-off problems with topic-specific formulas and budgets
         shell: bash
         run: |
           set -euo pipefail
           export LD_LIBRARY_PATH="$PWD/llama-b13171"
-          python3 -u stem/math_check.py --server "$PWD/llama-b13171/llama-server" --model "$RUNNER_TEMP/lumen.gguf" --parallel 16 --backend cpu --direct --output "$RUNNER_TEMP/math-report.json"
+          python3 -u stem/math_check.py --server "$PWD/llama-b13171/llama-server" --model "$RUNNER_TEMP/lumen.gguf" --parallel 2 --backend cpu --items 3 7 --output "$RUNNER_TEMP/math-report.json"

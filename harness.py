@@ -14,6 +14,9 @@ import threading
 import time
 import sys
 
+import tutor_plan
+import context_budget
+
 HOST = '127.0.0.1'
 MODEL = 'OBLITERATUS/Qwen4-35B-A3B-OBLITERATED'
 ROUTE = '/v1/chat/completions'
@@ -27,6 +30,7 @@ GUIDANCE = {
     "verify": "Check the student's claim or the most recent answer. Try an independent derivation and a counterexample. Test units, signs, domain, asymptotic behavior and boundary values where relevant. In a proof, identify any logical gaps. Give a corrected solution and a compact check. Do not imply you ran code.",
     "quiz": "Ask one precise question testing a prerequisite or a common misconception on the current page. Withhold the answer until the student responds.",
     "explain": "Explain the material step by step. Start from intuition and definitions, identify prerequisites, then give a rigorous derivation with a worked example and a short check.",
+    "continue": "Continue the incomplete answer from its last visible step. Use the original problem and supplied partial answer as context. Check any prior result before relying on it. Finish with the conclusion and avoid repeating completed steps.",
     "ask": "Answer the actual question, referring to the current page or prior discussion when helpful."
 }
 STEM = """You are Lumen, a rigorous, approachable STEM tutor. Match the student's level and requested teaching style. Use the teaching preference immediately before the student request to adjust pacing, terminology and examples.
@@ -144,7 +148,7 @@ def _bounded(text, limit):
     return text[:left] + cut + text[-right:]
 
 
-def build(payload):
+def prepare_turn(payload):
     md=payload.get('lumen') or {}
     msgs=payload.get('messages')
     if not isinstance(md,dict) or not isinstance(msgs,list) or not msgs or not isinstance(msgs[-1],dict):raise ValueError()
@@ -169,12 +173,21 @@ def build(payload):
     else:
         context = fallback
     prompt = (heading + _bounded(context, remaining) + '\n\n' + request).strip()
-    depth=task in ('verify','guide')
-    return {'model':MODEL, 'stream':True, 'max_tokens':4096 if depth else 2048,
+    local=pages[page-1] if 1<=page<=len(pages) else fallback
+    discussion, _, selected=history.partition('Selected passage:\n')
+    selected=selected.rpartition('Teaching preference:')[0] if 'Teaching preference:' in selected else selected
+    # A selection describes the actual question better than a page of unrelated examples.
+    result=tutor_plan.plan(task, q, local, selected, discussion)
+    thinking=task=='verify' or result['limit']>=6144 or ('--deep' in sys.argv and result['limit']>=2048)
+    return {'model':MODEL, 'stream':True, 'max_tokens':result['limit'],
             'temperature':.28 if task in ('verify','translate') else .5, 'top_p':.88, 'top_k':20,
-            'chat_template_kwargs':{'enable_thinking':'--deep' in sys.argv or task=='verify'},
-            'messages':[{'role':'system','content':STEM+'\n'+GUIDANCE[task]},
-                        {'role':'user','content':safe_text(prompt)}]}
+            'chat_template_kwargs':{'enable_thinking':thinking},
+            'messages':[{'role':'system','content':STEM+'\n'+GUIDANCE[task]+tutor_plan.guidance(result)},
+                        {'role':'user','content':safe_text(prompt)}]}, result
+
+
+def build(payload):
+    return prepare_turn(payload)[0]
 
 class Handler(BaseHTTPRequestHandler):
     server_version='Lumen'
@@ -221,7 +234,7 @@ class Handler(BaseHTTPRequestHandler):
             payload=json.loads(raw.decode('utf8'))
             if not isinstance(payload,dict):raise ValueError()
             if self.path=='/v1/reading':return self.reply(200,sync(payload))
-            data=build(payload)
+            data,plan=prepare_turn(payload)
         except (ValueError,TypeError,KeyError,UnicodeError,RecursionError):
             return self.reply(400,'Invalid reading request.')
         except (OSError,sqlite3.Error):
@@ -230,6 +243,13 @@ class Handler(BaseHTTPRequestHandler):
         conn=http.client.HTTPConnection(HOST,self.server.engine,timeout=300)
         begun=False
         try:
+            try:
+                data['messages'],data['max_tokens']=context_budget.fit(
+                    data['messages'],data['max_tokens'],self.server.engine,self.server.engine_auth[7:],
+                    window=tutor_plan.CONTEXT)
+            except ValueError:
+                return self.reply(413,'Please shorten the selected passage.')
+            plan['limit']=data['max_tokens']
             conn.request('POST',ROUTE,body=json.dumps(data).encode(),
                          headers={'Authorization':self.server.engine_auth,'Content-Type':'application/json'})
             res=conn.getresponse()
@@ -240,6 +260,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header('Connection','close')
             self.end_headers()
             begun=True
+            # The UI can show the local topic estimate before the first answer token.
+            # Model output is never parsed as trusted instructions by the PC.
+            self.wfile.write(b'data: '+json.dumps({'lumen_plan':plan},ensure_ascii=False).encode()+b'\n\n')
+            self.wfile.flush()
             while True:
                 line=res.readline(524288)
                 if not line:break

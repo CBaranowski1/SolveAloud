@@ -232,7 +232,7 @@ def ready(proc, engine_key):
         raise Problem("The local chat endpoint failed its test (HTTP {}). Update llama.cpp.".format(status))
 
 
-def server_command(server, model, help_text, hw=None, adapter=None, deep=False):
+def server_command(server, model, help_text, hw=None, adapter=None, deep=False, *, adaptive=False):
     args = [server, "--model", str(model), "--host", HOST, "--port", str(PORT),
             "--alias", MODEL, "--ctx-size", "16384", "--parallel", "1",
             "--n-gpu-layers", "auto"]
@@ -255,9 +255,11 @@ def server_command(server, model, help_text, hw=None, adapter=None, deep=False):
     elif "--no-ui" in help_text:
         args.append("--no-ui")
     if "--reasoning " in help_text:
-        args.extend(["--reasoning", "on" if deep else "off"])
-        if deep and "--reasoning-budget " in help_text:
-            args.extend(["--reasoning-budget","768"])
+        # The regular tutor selects thinking per request. Evaluation stays explicit.
+        mode = "auto" if adaptive and "on|off|auto" in help_text else ("on" if deep else "off")
+        args.extend(["--reasoning", mode])
+        if (deep or adaptive) and "--reasoning-budget " in help_text:
+            args.extend(["--reasoning-budget","1536" if adaptive else "768"])
     return args
 
 
@@ -429,7 +431,7 @@ def main():
             raise Problem("Local port 18932 is busy. Stop any earlier Lumen session first.") from e
         get_model(path)
     code = str(10**11 + secrets.randbelow(9 * 10**11))
-    args = server_command(server, path.absolute(), help_text, hw, adapter, opt.deep)
+    args = server_command(server, path.absolute(), help_text, hw, adapter, opt.deep, adaptive=True)
     run_session(adb, target, args, env, code)
 
 
