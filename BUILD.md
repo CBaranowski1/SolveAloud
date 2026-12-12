@@ -22,7 +22,19 @@ bash build.sh
 sha256sum build/Lumen-Quest.apk
 ```
 
-To install your own build, save the bundled APK elsewhere and copy `build/Lumen-Quest.apk` into the project root beside the installer. The script uses aapt2, javac, D8, zipalign and apksigner. To use the Eclipse Java compiler instead of javac, set ECJ_JAR to the absolute path of ECJ 3.40.0. With no supplied keystore, the script generates a private local signing key and password under build. Keep these files private and back them up for future local builds. The original build key is excluded. A different signing key cannot update the same installed package in place. Export app data before changing signatures.
+The build script uses aapt2, javac, D8, zipalign and apksigner. To use the Eclipse Java compiler instead of javac, set ECJ_JAR to the absolute path of ECJ 3.40.0. With no supplied keystore, the script generates a private local signing key and password under build. Keep these files private and back them up for future local builds. The original build key is excluded. A different signing key cannot update the same installed package in place. Export app data before changing signatures.
+
+### Install a build you signed
+
+Keep the bundled release and its checksums together. `Setup-Lumen.cmd` verifies that specific APK and rejects a replacement. For a build you compiled yourself, verify its signature, check that the connected USB device is your authorized Quest, then install directly from the build folder. For example, on the build machine with Android Platform-Tools on your path, run the following from the repository root.
+
+```sh
+"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs build/Lumen-Quest.apk
+adb devices
+adb -d install -r build/Lumen-Quest.apk
+```
+
+If the signing certificate differs from the installed app, stop and check your signing key. Uninstalling an app can erase its local readings and cards. Once you have your build installed, connect the headset to the Windows PC, prepare the [runtime](Get-WindowsRuntime.ps1) and Platform-Tools as described in the [setup guide](README.md), and run `Start-Qwen-on-Windows.cmd` directly.
 
 ## Reproduce tests
 
