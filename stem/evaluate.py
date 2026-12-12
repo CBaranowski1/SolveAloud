@@ -10,7 +10,6 @@ import math
 import os
 from pathlib import Path
 import re
-import secrets
 import signal
 import socket
 import subprocess
@@ -113,9 +112,8 @@ def verify_lora(code,adapter):
 def measure(questions,server,model,help_text,hw,env,adapter=None):
     label = "Candidate" if adapter else "Baseline"
     print("\n{} pass. Loading a fresh server on this computer...".format(label),flush=True)
-    key = secrets.token_hex(24)
-    args = tutor.server_command(server,model,key,help_text,hw,adapter)
-    proc = subprocess.Popen(args,env=env,stdin=subprocess.DEVNULL)
+    args = tutor.server_command(server,model,help_text,hw,adapter)
+    proc, key = tutor.start_engine(args,env)
     values = []
     try:
         tutor.ready(proc,key)

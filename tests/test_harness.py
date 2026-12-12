@@ -13,6 +13,7 @@ import harness as h
 
 class Fake(BaseHTTPRequestHandler):
     def do_POST(self):
+        self.server.auth=self.headers.get('Authorization')
         self.server.last=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         self.send_response(200)
         self.end_headers()
@@ -48,7 +49,8 @@ class Desktop(unittest.TestCase):
         fake=ThreadingHTTPServer(('127.0.0.1',0),Fake)
         threading.Thread(target=fake.serve_forever,daemon=True).start()
         self.addCleanup(fake.server_close);self.addCleanup(fake.shutdown)
-        b=h.start_bridge('123456781234',0,fake.server_port)
+        engine_key='ab'*24
+        b=h.start_bridge('123456781234',0,fake.server_port,engine_key=engine_key)
         self.addCleanup(b.shutdown)
         def send(url,body,auth=True):
             conn=http.client.HTTPConnection('127.0.0.1',b.server_port,timeout=3)
@@ -65,10 +67,17 @@ class Desktop(unittest.TestCase):
         status,body=send(h.ROUTE,payload)
         self.assertEqual(status,200)
         self.assertIn(b'Example',body)
+        self.assertEqual(fake.auth,'Bearer '+engine_key)
+        self.assertNotIn(engine_key.encode(),body)
         prompt=fake.last['messages'][1]['content']
         self.assertNotIn('SECRET',prompt)
         self.assertIn('beta',prompt)
         self.assertNotIn('alpha',prompt)
         self.assertNotIn('gamma',prompt)
+
+    def test_invalid_engine_key_never_falls_back_to_pairing_code(self):
+        for key in ('','123456781234','a'*47,'b'*49,'z'*48):
+            with self.assertRaises(ValueError):
+                h.start_bridge('123456781234',port=0,engine_key=key)
 
 if __name__=='__main__':unittest.main()

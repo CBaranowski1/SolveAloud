@@ -80,6 +80,8 @@ def inspect_server(server, env):
         raise Problem("{}\n{}".format(e, SERVER_HELP)) from e
     if not all(flag in help_text for flag in ("--api-key", "--alias", "--n-gpu-layers", "--parallel")):
         raise Problem(SERVER_HELP)
+    if not re.search(r"\bLLAMA_API_KEY\b", help_text):
+        raise Problem("Server lacks LLAMA_API_KEY environment support. Use the pinned llama.cpp runtime.")
     print("Using", server, next((s for s in version.splitlines() if "version:" in s.lower()), ""))
     return help_text
 
@@ -206,7 +208,7 @@ def request(path, key=None, data=None, timeout=4):
         connection.close()
 
 
-def ready(proc, code):
+def ready(proc, engine_key):
     deadline = time.monotonic() + 900
     while time.monotonic() < deadline:
         if proc.poll() is not None:
@@ -225,15 +227,15 @@ def ready(proc, code):
              "max_tokens": 1, "stream": False, "chat_template_kwargs": {"enable_thinking": False}}
     if request(route, data=probe)[0] not in (401, 403):
         raise Problem("Server authentication could not be verified. No USB connection opened.")
-    status, body = request(route, code, probe, timeout=180)
+    status, body = request(route, engine_key, probe, timeout=180)
     if status != 200 or not json.loads(body).get("choices"):
         raise Problem("The local chat endpoint failed its test (HTTP {}). Update llama.cpp.".format(status))
 
 
-def server_command(server, model, code, help_text, hw=None, adapter=None, deep=False):
+def server_command(server, model, help_text, hw=None, adapter=None, deep=False):
     args = [server, "--model", str(model), "--host", HOST, "--port", str(PORT),
             "--alias", MODEL, "--ctx-size", "16384", "--parallel", "1",
-            "--n-gpu-layers", "auto", "--api-key", code]
+            "--n-gpu-layers", "auto"]
     if hw:
         args.extend(["--threads",str(hw["threads"]), "--threads-batch",str(min(16,hw["logical"]))])
         if hw.get("device"):
@@ -259,6 +261,15 @@ def server_command(server, model, code, help_text, hw=None, adapter=None, deep=F
     return args
 
 
+def start_engine(args, env, **streams):
+    """Launch a server checked by inspect_server. Never export credentials to ADB."""
+    engine_key = secrets.token_hex(24)
+    child_env = {k: v for k, v in env.items() if not k.upper().startswith("LLAMA_")}
+    child_env["LLAMA_API_KEY"] = engine_key
+    proc = subprocess.Popen(args, env=child_env, stdin=subprocess.DEVNULL, **streams)
+    return proc, engine_key
+
+
 def enter_to_stop(event):
     try:
         input()
@@ -272,11 +283,10 @@ def run_session(adb, target, args, env, code):
     bridge = None
     connected = False
     print("Loading Qwen on this computer. The first warm-up can take several minutes.", flush=True)
-    # Do not echo command arguments. The session key is visible to local process inspectors.
-    proc = subprocess.Popen(args, env=env, stdin=subprocess.DEVNULL)
+    proc, engine_key = start_engine(args, env)
     try:
-        ready(proc, code)
-        bridge = start_bridge(code)
+        ready(proc, engine_key)
+        bridge = start_bridge(code, engine_key=engine_key)
         if quest(adb) != target:
             raise Problem("The connected headset changed. Reconnect the original Quest 3 and restart.")
         try:
@@ -419,7 +429,7 @@ def main():
             raise Problem("Local port 18932 is busy. Stop any earlier Lumen session first.") from e
         get_model(path)
     code = str(10**11 + secrets.randbelow(9 * 10**11))
-    args = server_command(server, path.absolute(), code, help_text, hw, adapter, opt.deep)
+    args = server_command(server, path.absolute(), help_text, hw, adapter, opt.deep)
     run_session(adb, target, args, env, code)
 
 

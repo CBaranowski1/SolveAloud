@@ -8,7 +8,6 @@ import json
 import os
 from pathlib import Path
 import re
-import secrets
 import socket
 import statistics
 import subprocess
@@ -47,18 +46,30 @@ def parse(answer):
     return int(m[1]) if m else None
 
 
-def payload(question, tokens):
+def parse_direct(answer):
+    m = re.fullmatch(r'\s*\{\s*"answer"\s*:\s*(-?(?:0|[1-9][0-9]{0,11}))\s*\}\s*', answer)
+    return int(m[1]) if m else None
+
+
+def payload(question, tokens, direct=False):
+    if direct:
+        return {"model": tutor.MODEL, "temperature": 0, "seed": 7413, "max_tokens": 16,
+                "stream": True, "chat_template_kwargs":{"enable_thinking": False},
+                "json_schema":{"type":"object", "properties":{"answer":{"type":"integer"}},
+                               "required":["answer"], "additionalProperties":False},
+                "messages":[{"role":"system","content":"Solve this problem. Return only a JSON object with one integer field named answer."},
+                            {"role":"user","content":question}]}
     return {"model": tutor.MODEL, "temperature": 0, "seed": 7413, "max_tokens": tokens,
             "stream": True, "chat_template_kwargs":{"enable_thinking": False},
             "messages":[{"role":"system","content":SYSTEM},{"role":"user","content":question}]}
 
 
-def measure(index, row, key, tokens):
-    conn = http.client.HTTPConnection(tutor.HOST, tutor.PORT, timeout=420)
+def measure(index, row, key, tokens, direct=False):
+    conn = http.client.HTTPConnection(tutor.HOST, tutor.PORT, timeout=1200 if direct else 420)
     start = time.monotonic()
     first, finish, answer = None, None, ""
     try:
-        conn.request("POST", ROUTE, json.dumps(payload(row["question"], tokens)),
+        conn.request("POST", ROUTE, json.dumps(payload(row["question"], tokens, direct)),
                      {"Content-Type":"application/json", "Authorization":"Bearer " + key})
         r = conn.getresponse()
         if r.status != 200:
@@ -80,7 +91,10 @@ def measure(index, row, key, tokens):
     finally:
         conn.close()
     seconds = round(time.monotonic()-start, 3)
-    value = parse(answer) if finish == "stop" else None
+    if direct:
+        value = parse_direct(answer) if finish == "stop" else None
+    else:
+        value = parse(answer) if finish == "stop" else None
     return {"id":index+1, "topic":row["topic"], "got":value, "expected":row["expected"],
             "correct":value == row["expected"], "finish":finish, "first_text_s":first,
             "total_s":seconds, "response":answer}
@@ -98,6 +112,9 @@ def summary(results):
 
 def run(args):
     rows = questions()
+    direct = getattr(args,"direct",False)
+    if not direct and args.parallel > 4:
+        raise ValueError("Use one, two or four slots for explanations.")
     model = Path(args.model or Path.home() / "Lumen" / "models" / tutor.FILE).expanduser()
     if model.is_dir():
         model = model / tutor.FILE
@@ -115,10 +132,9 @@ def run(args):
     with socket.socket() as check:
         check.bind((tutor.HOST,tutor.PORT))
         tutor.get_model(model)
-    key = secrets.token_hex(24)
-    cmd = tutor.server_command(server, model, key, help_text, hw)
+    cmd = tutor.server_command(server, model, help_text, hw)
     cmd[cmd.index("--parallel")+1] = str(args.parallel)
-    cmd[cmd.index("--ctx-size")+1] = str(1536 * args.parallel)
+    cmd[cmd.index("--ctx-size")+1] = str((512 if direct else 1536) * args.parallel)
     if "--cache-ram" in cmd:
         cmd[cmd.index("--cache-ram")+1] = "0"
     cmd += ["--no-warmup"]
@@ -126,16 +142,16 @@ def run(args):
     out.parent.mkdir(parents=True, exist_ok=True)
     report = {"model":tutor.MODEL, "sha256":tutor.DIGEST, "quantization":"Q4_K_M",
               "question_sha256":hashlib.sha256(BANK.read_bytes()).hexdigest(),
-              "parallel":args.parallel, "max_tokens":args.tokens, "backend":backend,
+              "parallel":args.parallel, "max_tokens":16 if direct else args.tokens, "backend":backend,
+              "format":"integer only" if direct else "short explanation",
               "thinking":False, "complete":False, "results":[]}
     print("Verified model. Loading for the math screen.", flush=True)
-    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL, env=env)
+    proc, key = tutor.start_engine(cmd, env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         tutor.ready(proc,key)
         print("Warm-up complete. Scoring integer answers.", flush=True)
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.parallel) as pool:
-            jobs = [pool.submit(measure,i,r,key,args.tokens) for i,r in enumerate(rows)]
+            jobs = [pool.submit(measure,i,r,key,args.tokens,direct) for i,r in enumerate(rows)]
             try:
                 for future in concurrent.futures.as_completed(jobs):
                     result = future.result()
@@ -155,7 +171,7 @@ def run(args):
         total = sum(int(r["correct"]) for r in report["results"])
         print(f"Correct {total}/{len(rows)}. Each topic has only four questions.")
         print("Median request duration in seconds", statistics.median(r["total_s"] for r in report["results"]))
-        print("Read the full report for derivations. No proof scores are inferred.")
+        print("This is an integer-only test. No proof scores are inferred." if direct else "Read the full report for derivations. No proof scores are inferred.")
     finally:
         if proc.poll() is None:
             proc.terminate()
@@ -172,7 +188,8 @@ if __name__ == "__main__":
     parser.add_argument("--server",default=os.getenv("LUMEN_SERVER"))
     parser.add_argument("--output",default=str(Path.home()/"Lumen"/"math-report.json"))
     parser.add_argument("--backend",choices=["auto","cpu","vulkan","cuda","metal"],default="auto")
-    parser.add_argument("--parallel",type=int,choices=[1,2,4],default=1)
+    parser.add_argument("--parallel",type=int,choices=[1,2,4,8,16],default=1)
+    parser.add_argument("--direct",action="store_true",help="Test immediate integer responses without any explanation or reasoning tokens. Uses a JSON schema and a 16-token cap.")
     parser.add_argument("--tokens",type=int,choices=[192,384,768,1024],default=384)
     try:
         run(parser.parse_args())
