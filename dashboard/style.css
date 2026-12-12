@@ -312,3 +312,4 @@ dialog::backdrop,#veil{background:#040511b8;backdrop-filter:blur(5px)}
 .panel.graph+.panel.graph{margin-top:var(--gap)}
 #search::-webkit-search-cancel-button{cursor:pointer}
 .keys div.quiet{display:flex;gap:8px;align-items:center}
+.barRight .changed{color:var(--teal);background:#64d9c517}

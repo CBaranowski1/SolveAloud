@@ -723,13 +723,39 @@ window.addEventListener('pagehide',()=>{LumenVoice.stop();releaseImages();});
 async function boot() {
   updateData(await api('overview'));
   await render();
+  let polling=false;
   setInterval(async()=>{
-    if(!state.glasses?.enabled||document.hidden||captureModal.open) return;
+    if(polling||document.hidden||captureModal.open||modal.open) return;
+    polling=true;
     try {
-      const g=await api('devices');
+      const {stamp,glasses:g}=await api('updates');
       if(g.pending!==state.glasses.pending) announceCapture(g);
+      if($('.deviceStatus')?.textContent==='Disconnected') shell();
       state.glasses=g;
-    } catch { announceCapture(null); }
+      if(stamp!==state.stamp && !pending && !$('dialog[open]')) {
+        // Pull in new Quest activity without replacing an active editor, answer or search.
+        const idle=()=>['overview','progress','vault','summaries','images'].includes(view) &&
+          !['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement.tagName) &&
+          !document.body.classList.contains('menu') && !$('dialog[open]');
+        if (idle()) {
+          const current=renderId, data=await api('overview');
+          if(current===renderId && idle()) {
+            updateData(data);
+            await render({keep:true});
+          }
+        } else {
+          const button=$('#bar [data-action="refresh"]');
+          if(button) {
+            button.classList.add('changed');
+            button.title='New activity available. Refresh the vault.';
+          }
+        }
+      }
+    } catch {
+      announceCapture(null);
+      const status=$('.deviceStatus');
+      if(status) status.textContent='Disconnected';
+    } finally { polling=false; }
   },3000);
 }
 boot().catch(e=>{main.innerHTML=blank('Could not open the vault',e.message,action('refresh','Try again','secondary'),'shield-check');});

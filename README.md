@@ -1,6 +1,30 @@
 # Lumen Technologies
 
-A free study companion for Meta Quest 3. Scan a textbook page, correct the transcription and ask a question about a specific line. The headset handles the camera, reading interface and speech. A Windows PC runs Qwen4 locally and streams answers back over USB.
+A free study companion for Windows, macOS, Linux and Meta Quest 3. Scan a page, check the transcription, listen to the text and practice what you read. Add a local Qwen4 tutor for explanations, translation and summaries across a reading. Use the desktop on its own, with a Quest over USB, or with a compatible camera and audio glasses.
+
+[Desktop guide](docs/DASHBOARD.md) · [Setup options](docs/PLATFORMS.md) · [Camera and imports](docs/CAPTURE.md) · [Glasses adapter](docs/GLASSES-PORT.md) · [Benchmark dashboard](docs/BENCHMARKS.md)
+
+![Lumen study overview showing illustrative activity and example readings](docs/dashboard.png)
+
+*Example vault for the screenshot. Your own dashboard starts with your saved material.*
+
+## Start on your computer
+
+Download and extract the [entire project](https://github.com/CBaranowski1/Lumen-Technologies/archive/refs/heads/main.zip). Keep the signed APK in the folder. The desktop uses its verified OCR, PDF and speech assets even without a headset. Run the commands in the project folder with Python 3.9 or later.
+
+| System | Prepare the offline dashboard | Launch |
+| --- | --- | --- |
+| Windows | `Setup-Desktop.cmd` | `Start-Dashboard.cmd` |
+| macOS | `bash Setup-Mac.command` | `bash Start-Dashboard.command` |
+| Linux | `bash Setup-Linux.sh` | `bash Start-Dashboard.sh` |
+
+**For local Qwen tutoring**, add `--tutor` to the setup command and launch `Start-Desktop` with the same extension. On Linux use `--vulkan` for compatible AMD GPUs. The first launch asks before fetching the separate 35.52 GB model. Follow the [platform guide](docs/PLATFORMS.md) for installation, existing models and the optional math tools.
+
+**Already using Quest over USB?** Back up your local vault before upgrading. Keep your signed Quest app. Add `--dashboard` to the USB launcher, for example `Start-Qwen-on-Windows.cmd --dashboard`. Open a reading on Quest to sync it. Keep the launcher open and the session link private.
+
+**Other glasses** can use an exposed webcam, image export or an approved vendor SDK connected to the [reference adapter](examples/glasses_client.py). Select the glasses in system sound settings. Bluetooth audio alone does not provide camera access.
+
+## Quest 3 reader
 
 [Study tools](docs/STUDY.md) · [Answer checks](docs/VERIFICATION.md) · [Math test results](docs/MATH-CHECK.md) · [Adapter comparison](docs/STEM-RESULTS.md) · [Project announcement](docs/POST.md) · [Security](SECURITY.md)
 
@@ -18,7 +42,7 @@ A free study companion for Meta Quest 3. Scan a textbook page, correct the trans
 - **Inspect the formulas.** For a math question, the PC can add relevant formulas, assumptions and definitions from 85 local reference entries. Expand the topic above the reply to see what was selected. Answer budgets range from 768 to 8,192 tokens inside a 16,384-token context window. Choose **Continue answer** to resume a cut-off solution.
 - **Try compatible Meta smart glasses.** The optional [Android phone companion](glasses/README.md) can request one still image for review and export. Transfer the selected file to Windows and use `Send-Photo-to-Quest.cmd`. This developer workflow requires manual transfer and still needs a physical-device test.
 
-## Get started on Windows x64
+## Set up Quest USB on Windows x64
 
 Use a Quest 3, a USB data cable, a 64-bit Windows computer and 40 GB free for the model and runtime, plus 6 GB for the optional math tools. A 64 GB RAM desktop is a reasonable starting point. The launcher selects a supported GPU through Vulkan or falls back to the CPU. Actual speed depends on the graphics card, memory and drivers.
 

@@ -67,7 +67,7 @@ def stop(proc):
             proc.wait()
 
 
-def launch(stack, opts, path):
+def launch(stack, opts, path, *, desktop_key=None):
     exe = tutor.executable("llama-server.exe" if os.name == "nt" else "llama-server",
                            opts.server, [ROOT / "llama.cpp", ROOT], tutor.SERVER_HELP)
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("LLAMA_", "HF_TOKEN"))}
@@ -87,9 +87,59 @@ def launch(stack, opts, path):
     stack.callback(stop, proc)
     tutor.ready(proc, engine_key)
     code = str(10**11 + secrets.randbelow(9 * 10**11))
-    bridge = harness.start_bridge(code, port=0, engine=port, engine_key=engine_key)
+    bridge = harness.start_bridge(code, port=0, engine=port, engine_key=engine_key, desktop_key=desktop_key)
     stack.callback(bridge.shutdown)
     return code, bridge.server_port
+
+
+def run_dashboard(opts):
+    """Verify one real generated summary survives refresh and remains rateable."""
+    import dashboard_server
+    import dashboard_store
+    from playwright.sync_api import expect
+    from threading import Thread
+    path = weights(opts)
+    with ExitStack() as stack:
+        folder = stack.enter_context(TemporaryDirectory())
+        stack.enter_context(patch.dict(os.environ, {"LUMEN_HOME": folder}))
+        key = secrets.token_hex(24)
+        _, bridge = launch(stack, opts, path, desktop_key=key)
+        server = dashboard_server.Dashboard(bridge=bridge, key=key)
+        Thread(target=server.serve_forever, daemon=True).start()
+        stack.callback(server.shutdown)
+        pw = stack.enter_context(sync_playwright())
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_EXECUTABLE"))
+        stack.callback(browser.close)
+        page = browser.new_page(viewport={"width": 1200, "height": 800})
+        errors = []
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        page.goto(server.url)
+        page.locator('#bar [data-action="capture"]').click()
+        editor = page.locator("#captureModal")
+        editor.locator('[data-lc="title"]').fill("Conservation of energy")
+        editor.locator("textarea").fill("Energy can be transferred but cannot be created or destroyed.")
+        editor.locator('[data-lc="add"]').click()
+        editor.locator("textarea").fill("When a ball falls, gravitational potential energy becomes kinetic energy.")
+        editor.locator('[data-lc="save"]').click()
+        page.locator('[data-action="summarize"]').click()
+        result = page.locator("#answerText")
+        expect(result).to_be_visible(timeout=600000)
+        summary = result.text_content()
+        assert summary and "<think>" not in summary
+        page.locator('[data-action="rate"][data-value="4"]').click()
+        expect(page.locator(".stars .lit")).to_have_count(4)
+        page.reload()
+        expect(page.locator(".summaryCard")).to_contain_text("4/5")
+        page.locator(".summaryCard").click()
+        expect(result).to_have_text(summary, use_inner_text=False)
+        overview = dashboard_store.overview()
+        assert overview["eventCount"] == 1
+        row = overview["events"][0]
+        assert (row["origin"], row["task"], row["rating"]) == ("desktop", "summary", 4)
+        saved = dashboard_store.book(row["book"])["summaries"][0]["text"]
+        assert saved and overview['books'][0]['latestSummary'] == saved[:240]
+        assert not errors, errors
+        print("Desktop capture, model summary, rating and SQLite round trip passed.")
 
 
 def run(opts):
@@ -173,10 +223,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--server", default=os.getenv("LUMEN_SERVER"), help="Local llama-server binary")
     parser.add_argument("--backend", choices=["auto", "cpu", "vulkan", "cuda", "metal"], default="auto")
+    parser.add_argument("--dashboard", action="store_true", help="Exercise the desktop UI instead of the Quest reader")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--model", help="Existing pinned Q4_K_M GGUF")
     group.add_argument("--test-model", help="Explicitly use a different trusted local GGUF for a smoke test")
     try:
-        run(parser.parse_args())
+        options = parser.parse_args()
+        (run_dashboard if options.dashboard else run)(options)
     except (tutor.Problem, OSError, ValueError) as exc:
         sys.exit(str(exc))

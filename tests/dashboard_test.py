@@ -112,6 +112,8 @@ def reading_workflow(page):
 
 
 def check_insights(page):
+    # An in-page accessibility fragment must not replace the private key on reload.
+    page.evaluate("location.hash = 'main'")
     # Reload to verify persisted summaries, ratings and scores, with no key in the URL.
     page.reload()
     expect(page.locator('.donut strong')).to_have_text('1')
@@ -122,6 +124,16 @@ def check_insights(page):
     expect(page.locator('.plot .point')).to_have_count(7)
     page.locator('.plot .point').last.focus()
     expect(page.locator('#tip')).to_contain_text('Practice answers 4')
+    expect(page.locator('.plot .point[tabindex="0"]')).to_have_count(1)
+    page.keyboard.press('ArrowLeft')
+    expect(page.locator('#tip')).to_contain_text('Practice answers 0')
+    page.set_viewport_size({'width': 390, 'height': 844})
+    assert page.evaluate('document.body.scrollWidth <= innerWidth')
+    page.get_by_label('Open menu').click()
+    expect(page.locator('#sidebar')).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(page.locator('#sidebar')).to_be_hidden()
+    page.set_viewport_size({'width': 1440, 'height': 950})
     check_markup(page)
 
     go(page, 'progress')

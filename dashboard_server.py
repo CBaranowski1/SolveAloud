@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import re
 import secrets
+import socket
 import sqlite3
 import threading
 import webbrowser
@@ -95,6 +96,14 @@ def ask(bridge, key, data):
         raise Problem(502, "The answer was interrupted. Check the tutor window and try again.") from error
 
 
+def change_stamp():
+    """A hint to refresh, never a substitute for the reading revision check."""
+    try:
+        return str(harness.db_path().stat().st_mtime_ns)
+    except FileNotFoundError:
+        return ""
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "Lumen"
     sys_version = ""
@@ -139,7 +148,11 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path[5:]
         if not post:
             if path == "overview":
-                return self.send_data(dict(store.overview(), tutor=bool(server.bridge), glasses=server.port.status()))
+                stamp = change_stamp()
+                return self.send_data(dict(store.overview(), tutor=bool(server.bridge),
+                                           stamp=stamp, glasses=server.port.status()))
+            if path == "updates":
+                return self.send_data({"stamp": change_stamp(), "glasses": server.port.status()})
             if path == "benchmarks":
                 return self.send_data(dashboard_benchmarks.snapshot())
             if path == "devices":
@@ -193,6 +206,25 @@ class Handler(BaseHTTPRequestHandler):
 
 class Dashboard(ThreadingHTTPServer):
     daemon_threads = True
+    allow_reuse_address = False
+    allow_reuse_port = False
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        self.slots = threading.BoundedSemaphore(20)
+        super().server_bind()
+
+    def process_request(self, request, client_address):
+        if not self.slots.acquire(False):
+            return self.shutdown_request(request)
+        super().process_request(request, client_address)
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.slots.release()
 
     def __init__(self, port=0, *, bridge=None, key=None):
         self.files = assets()

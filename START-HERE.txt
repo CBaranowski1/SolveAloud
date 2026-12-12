@@ -1,3 +1,18 @@
+LUMEN   |   Desktop dashboard on Windows, macOS and Linux
+
+Extract the full project and keep the APK beside the launchers.
+Use the commands for your platform in the project folder.
+
+Windows    Setup-Desktop.cmd         then  Start-Dashboard.cmd
+macOS      bash Setup-Mac.command    then  bash Start-Dashboard.command
+Linux      bash Setup-Linux.sh       then  bash Start-Dashboard.sh
+
+To include the Qwen runtime, add --tutor to setup and launch Start-Desktop
+using the same extension. For a paired Quest and the dashboard together,
+add --dashboard to the USB tutor launcher after setting up your headset.
+Read docs/PLATFORMS.md and docs/GLASSES-PORT.md for details.
+Before updating, close Lumen and back up your private Lumen folder.
+
 LUMEN   |   Quest 3 + Windows x64
 Version 1.1    |    Read README.md for the repository setup steps.
 
