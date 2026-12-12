@@ -35,3 +35,28 @@ The subsequent chat-format diagnostic in that run failed. None of the first 45 r
 ## Comparing generated answers
 
 The [paired test](../stem/quick_compare.py) loads fresh servers, checks the active adapter and asks for one number per problem. It uses the same 45 questions, fixed seed, temperature zero, eight parallel slots, a decimal grammar and a 24-token output cap for each version. A missing or incomplete result counts as incorrect. The test has no access to a grader during generation. The [normal launch comparison](../stem/evaluate.py) uses a different prompt, allows short worked steps and requires at least two additional correct answers with no regressions. Only that comparison can issue a local launch approval.
+
+### Results on December 12, 2026
+
+**Keep the original model as the default.** The [completed paired run](https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/49036867655) produced 90 scorable answers on a temporary Linux CPU runner. The original gave 38 correct answers and the adapter gave 39. The net gain was one question. One previously correct answer became incorrect. This result falls short of both release criteria. No local launch approval was issued.
+
+| Subject | Original | Adapter |
+| --- | ---: | ---: |
+| Math | 5/9 | 6/9 |
+| Programming questions with numeric answers | 7/9 | 8/9 |
+| Reasoning | 8/9 | 7/9 |
+| Science | 9/9 | 9/9 |
+| Engineering | 9/9 | 9/9 |
+| **Total** | **38/45 (84.4%)** | **39/45 (86.7%)** |
+
+The [raw result](paired-numeric.json) lists the two prediction arrays in the order of the [45 questions](../stem/heldout.jsonl). Both runs used the base model listed above. Only the candidate used the adapter. The following table covers every change from correct to incorrect or vice versa. IDs start at 1.
+
+| ID | Problem | Original | Adapter | Independent check |
+| ---: | --- | ---: | ---: | --- |
+| 14 | Determinant of a triangular matrix | 2 | −30 | Multiply the diagonal entries, 2 × (−3) × 5 = −30. |
+| 33 | Second pop from a stack | 3 | 5 | The final stack is [8, 5, 7]. Pop 7, then 5. |
+| 38 | Digits in page numbers 1 through 25 | 41 | 39 | Nine single digits and 16 pairs give 9 + 32 = 41. |
+
+Both versions missed five questions. They involved a chain-rule derivative, a rabbit count, splitting a string with empty fields, a dot product and counting integers in an inequality. For example, both gave 36 for the derivative of (3x + 1)³ at x = 1. The chain rule gives 9(3x + 1)² = 144 there.
+
+The paired measurement took 624.27 seconds including file verification and server startup. It does not measure time to a spoken response. These are short numerical exercises. The study did not grade explanations, run student code or establish a graduate math ceiling. A one-question change in this small set provides little evidence about future questions. The separate worked comparison has not been run on this candidate.
