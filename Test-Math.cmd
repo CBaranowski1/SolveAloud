@@ -10,6 +10,5 @@ if not exist "%~dp0python-embed\python.exe" (
 )
 "%~dp0python-embed\python.exe" "%~dp0stem\math_check.py" %*
 set "status=%errorlevel%"
-if "%status%"=="0" echo Report saved to "%USERPROFILE%\Lumen\math-report.json" unless a custom output was selected.
 pause
 exit /b %status%

@@ -2,6 +2,8 @@
 
 This optional developer app takes a single still photo from compatible Meta smart glasses. It runs on the **paired Android phone**. The Quest reader and Windows tutor run independently. The phone app never connects to the tutor server. You decide which photo to export and transfer.
 
+For desktop capture, copy the exported JPEG to your computer and open it on the dashboard. The [camera and audio glasses guide](../docs/GLASSES-PORT.md) also covers other glasses, local speech and the optional SDK adapter.
+
 ## Prerequisites
 
 - An Android 12 or newer phone, the Meta AI app, a compatible pair of glasses, Bluetooth and an internet connection for registration. Pair the glasses with Meta AI first. Enable **Developer Mode for glasses in Meta AI**. Quest Developer Mode is a separate setting.

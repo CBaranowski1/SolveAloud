@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lumen's local, single-headset Qwen launcher. Python 3.8+, no pip dependencies."""
+"""Local Qwen launcher for desktop or Quest 3 over USB. Use Python 3.9+ for desktop."""
 import argparse
 import hashlib
 import http.client
@@ -287,26 +287,37 @@ def enter_to_stop(event):
         pass
 
 
-def run_session(adb, target, args, env, code):
+def run_session(adb, target, args, env, code, *, dashboard=False, open_browser=True):
     from harness import start_bridge
-    bridge = None
+    bridge = view = None
+    desktop = target is None
     connected = False
     print("Loading Qwen on this computer. The first warm-up can take several minutes.", flush=True)
     proc, engine_key = start_engine(args, env)
     try:
         ready(proc, engine_key)
-        bridge = start_bridge(code, engine_key=engine_key)
-        if quest(adb) != target:
-            raise Problem("The connected headset changed. Reconnect the original Quest 3 and restart.")
-        try:
-            command(target + ["reverse", "--no-rebind", TUNNEL, TUNNEL])
-        except Problem as e:
-            raise Problem("{}\nUSB port 18931 could not be reserved. Close other sessions and reconnect USB.".format(e)) from e
-        connected = True
-        print("\nQwen is ready. Keep this window open and the USB cable connected.")
-        print("On Quest, open Lumen > Tutor settings > Computer via USB.")
-        print("Enter this temporary code: " + code)
-        print("Press Enter or Ctrl+C here to stop. Restart after reconnecting USB.", flush=True)
+        if dashboard or desktop:
+            from dashboard_server import Dashboard
+            desktop_key = secrets.token_hex(24)
+            bridge = start_bridge(code, port=0 if desktop else 18931,
+                                  engine_key=engine_key, desktop_key=desktop_key)
+            view = Dashboard(bridge=bridge.server_port, key=desktop_key)
+        else:
+            bridge = start_bridge(code, engine_key=engine_key)
+        if not desktop:
+            if quest(adb) != target:
+                raise Problem("The connected headset changed. Reconnect the original Quest 3 and restart.")
+            try:
+                command(target + ["reverse", "--no-rebind", TUNNEL, TUNNEL])
+            except Problem as e:
+                raise Problem("{}\nUSB port 18931 could not be reserved. Close other sessions and reconnect USB.".format(e)) from e
+            connected = True
+            print("\nQwen is ready. Keep this window open and the USB cable connected.")
+            print("On Quest, open Lumen > Tutor settings > Computer via USB.")
+            print("Enter this temporary code: " + code)
+        if view:
+            view.start(open_browser)
+        print("Press Enter or Ctrl+C here to stop.", flush=True)
         stop = threading.Event()
         if sys.stdin.isatty():
             threading.Thread(target=enter_to_stop, args=(stop,), daemon=True).start()
@@ -315,7 +326,7 @@ def run_session(adb, target, args, env, code):
             if proc.poll() is not None:
                 raise Problem("The local model server stopped. Check available memory.")
             ticks += 1
-            if ticks % 10 == 0:
+            if not desktop and ticks % 10 == 0:
                 try:
                     state = command(target + ["get-state"])
                 except (Problem, OSError, subprocess.TimeoutExpired):
@@ -328,6 +339,11 @@ def run_session(adb, target, args, env, code):
                 command(target + ["reverse", "--remove", TUNNEL])
             except (Problem, OSError, subprocess.TimeoutExpired):
                 print("Could not confirm USB cleanup. Disconnect and reconnect the USB cable.")
+        if view is not None:
+            if not desktop and not connected:
+                view.server_close()
+            else:
+                view.shutdown()
         if bridge is not None:
             try:
                 bridge.shutdown()
@@ -353,8 +369,11 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--download-only", action="store_true", help="Fetch or verify the pinned model without a headset or inference runtime")
     modes.add_argument("--diagnose",action="store_true",help="Save local system and USB status without loading or downloading a model")
+    modes.add_argument("--desktop", action="store_true", help="Use Qwen from this computer without a headset")
+    parser.add_argument("--dashboard", action="store_true", help="Open the study dashboard alongside Quest USB")
+    parser.add_argument("--no-open", action="store_true", help="Print a private dashboard link instead of opening it")
     opt = parser.parse_args()
-    print("Lumen | Qwen on your computer over USB\n" + MODEL)
+    print(("Lumen | Qwen desktop\n" if opt.desktop else "Lumen | Qwen on your computer over USB\n") + MODEL)
     print("The model file is 35.52 GB (33.08 GiB). Allow extra memory for context, the OS and other apps.")
     print("Speed depends on hardware and GPU support. Use a private computer. A new code is generated each session.")
     suffix = ".exe" if os.name == "nt" else ""
@@ -394,16 +413,18 @@ def main():
                home / "AppData/Local/Android/Sdk/platform-tools", Path("/opt/homebrew/bin"), Path("/usr/local/bin")]
     android.extend(Path(os.environ[key]) / "platform-tools" for key in ("ANDROID_HOME", "ANDROID_SDK_ROOT") if os.getenv(key))
     android.append(home / "Android/Sdk/platform-tools")
-    try:
-        adb = executable("adb" + suffix, opt.adb, android, "Install Google SDK Platform-Tools. "
-                         "https://developer.android.com/tools/releases/platform-tools/")
-        status.append("Android platform-tools: found")
-        target = quest(adb)
-        status.append("USB: one authorized Quest 3 detected")
-    except (Problem,OSError,subprocess.TimeoutExpired):
-        if not opt.diagnose:
-            raise
-        status.append("USB: check ADB, data cable, Developer Mode and debugging authorization")
+    adb = target = None
+    if not opt.desktop:
+        try:
+            adb = executable("adb" + suffix, opt.adb, android, "Install Google SDK Platform-Tools. "
+                             "https://developer.android.com/tools/releases/platform-tools/")
+            status.append("Android platform-tools: found")
+            target = quest(adb)
+            status.append("USB: one authorized Quest 3 detected")
+        except (Problem,OSError,subprocess.TimeoutExpired):
+            if not opt.diagnose:
+                raise
+            status.append("USB: check ADB, data cable, Developer Mode and debugging authorization")
     if opt.diagnose:
         folder = home / "Lumen"
         folder.mkdir(exist_ok=True)
@@ -439,7 +460,7 @@ def main():
         get_model(path)
     code = str(10**11 + secrets.randbelow(9 * 10**11))
     args = server_command(server, path.absolute(), help_text, hw, adapter, opt.deep, adaptive=True)
-    run_session(adb, target, args, env, code)
+    run_session(adb, target, args, env, code, dashboard=opt.dashboard, open_browser=not opt.no_open)
 
 
 def stop_signal(*_):

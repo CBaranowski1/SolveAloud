@@ -66,3 +66,6 @@ approval.json
 math-report.json
 math-report.json.tmp
 *.sqlite3-*
+
+# Desktop dashboard
+benchmark-history-v1.json

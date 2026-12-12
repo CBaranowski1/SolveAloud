@@ -24,6 +24,7 @@ import context_budget
 import tutor_plan
 
 BANK = HERE / "math_levels.json"
+REPORT = Path(os.getenv("LUMEN_HOME") or Path.home() / "Lumen") / "math-report.json"
 SYSTEM = ("You are a careful mathematics tutor. Solve this one problem independently. "
           "Use up to three short calculation steps, under 80 words. "
           "The answer is an integer. End with a separate line FINAL: followed by "
@@ -213,6 +214,10 @@ def run(args):
         print(f"Verified final answers {total}/{len(picked)}. Check invalid and truncated responses separately.")
         print("Median request duration in seconds", statistics.median(r["total_s"] for r in report["results"]))
         print("This is an integer-only test. No proof scores are inferred." if direct else "Read the full report for derivations. No proof scores are inferred.")
+        print("Report saved to", out)
+        if out == REPORT:
+            from dashboard_benchmarks import record_completed
+            record_completed(out)
     finally:
         if proc.poll() is None:
             proc.terminate()
@@ -227,7 +232,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model",default=os.getenv("LUMEN_MODEL"))
     parser.add_argument("--server",default=os.getenv("LUMEN_SERVER"))
-    parser.add_argument("--output",default=str(Path.home()/"Lumen"/"math-report.json"))
+    parser.add_argument("--output",default=str(REPORT))
     parser.add_argument("--backend",choices=["auto","cpu","vulkan","cuda","metal"],default="auto")
     parser.add_argument("--parallel",type=int,choices=[1,2,4],default=1)
     parser.add_argument("--items",type=int,nargs="+",choices=range(1,33),help="Selected IDs from the interleaved screen")

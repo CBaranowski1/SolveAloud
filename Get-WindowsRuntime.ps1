@@ -77,8 +77,15 @@ try {
     }
 
     [IO.Directory]::Move($python, $pythonDir)
-    [IO.Directory]::Move($server, $serverDir)
-    Write-Host 'Windows x64 runtime ready. Place Lumen-Quest.apk beside Setup-Lumen.cmd before launching it.'
+    try {
+        [IO.Directory]::Move($server, $serverDir)
+    }
+    catch {
+        # Keep the two installations together if publication of the server fails.
+        [IO.Directory]::Move($pythonDir, $python)
+        throw
+    }
+    Write-Host 'Windows x64 runtime ready. Run Start-Desktop.cmd, or use Setup-Lumen.cmd for Quest.'
 }
 finally {
     [Net.ServicePointManager]::SecurityProtocol = $oldProtocol

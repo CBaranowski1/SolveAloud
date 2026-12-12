@@ -23,7 +23,8 @@ sys.path.insert(0, str(ROOT))
 import hardware
 import start_tutor as tutor
 
-STORE = Path.home() / "Lumen" / "stem"
+TRAINED = Path.home() / "Lumen" / "stem"
+STORE = Path(os.getenv("LUMEN_HOME") or Path.home() / "Lumen") / "stem"
 REPORT = STORE / "report.json"
 APPROVAL = STORE / "approval.json"
 DATA = HERE / "heldout.jsonl"
@@ -200,7 +201,7 @@ def model_path(selected):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--launch",action="store_true",help="Launch a previously approved candidate on Quest")
-    parser.add_argument("--adapter",type=Path,default=STORE/"reader-head.gguf")
+    parser.add_argument("--adapter",type=Path,default=TRAINED/"reader-head.gguf")
     parser.add_argument("--model",default=os.getenv("LUMEN_MODEL"))
     parser.add_argument("--server",default=os.getenv("LUMEN_SERVER"))
     parser.add_argument("--backend",choices=["auto","cpu","vulkan","metal","cuda"],default="auto")
@@ -278,6 +279,8 @@ def main():
         print("This candidate passed. Start-Tested-STEM will use the verified candidate.")
     else:
         print("The candidate did not meet the threshold. Use the standard tutor.")
+    from dashboard_benchmarks import record_completed
+    record_completed(REPORT)
     return 0
 
 

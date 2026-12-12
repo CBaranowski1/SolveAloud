@@ -1,13 +1,42 @@
 name: Lumen app and desktop checks
 on:
   push:
-    branches: [main, validation/lumen-math, feature/verified-stem]
+    branches: [main, validation/lumen-math, feature/verified-stem, feature/desktop-observatory]
   pull_request:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  portable:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Install and verify the local desktop without a model
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            bash Setup-Mac.command --tutor
+            bash Setup-Mac.command --tutor --check
+            bash Start-Dashboard.command --help
+            bash Start-Desktop.command --help
+          else
+            bash Setup-Linux.sh --tutor
+            bash Setup-Linux.sh --tutor --check
+            bash Start-Dashboard.sh --help
+            bash Start-Desktop.sh --help
+          fi
+          python3 -m unittest discover -s tests -p 'test_dashboard*.py'
+          python3 -m unittest discover -s tests -p 'test_platforms.py'
+          python3 -m unittest discover -s tests -p 'test_glasses_port.py'
   desktop:
     runs-on: windows-2025
     timeout-minutes: 20
@@ -25,6 +54,12 @@ jobs:
       - name: Restore verified runtime
         shell: powershell
         run: .\Get-WindowsRuntime.ps1
+      - name: Check desktop launchers without USB
+        shell: cmd
+        run: |
+          call Setup-Desktop.cmd --tutor --check || exit /b 1
+          call Start-Dashboard.cmd --help || exit /b 1
+          call Start-Desktop.cmd --help || exit /b 1
       - name: Install and test the two optional math tools
         shell: powershell
         run: |
@@ -79,6 +114,6 @@ jobs:
           python tests/computer_smoke.py "$RUNNER_TEMP/android-json.jar"
           python -m unittest discover -s tests -p 'test*.py'
           python tests/check_math_key.py
-          for suite in tests/{scan,ingest,ui,cards,dataset,study,integration}_test.py speech-source/test_speech.py; do
+          for suite in tests/{capture,dashboard,scan,ingest,ui,cards,dataset,study,integration}_test.py speech-source/test_speech.py; do
             python "$suite"
           done

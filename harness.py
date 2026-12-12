@@ -4,6 +4,7 @@ import contextlib
 import hmac
 import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import io
 import json
 import math
 import os
@@ -17,11 +18,14 @@ import sys
 import answer_review
 import tutor_plan
 import context_budget
+import dashboard_store
 
 HOST = '127.0.0.1'
 MODEL = 'OBLITERATUS/Qwen4-35B-A3B-OBLITERATED'
 ROUTE = '/v1/chat/completions'
 PORT, ENGINE = 18931, 18932
+MAX_SSE_LINE = 131072
+MAX_SSE = 8388608
 WORD = re.compile(r"[^\W_]{3,}", re.UNICODE)
 STOP = set("your for the and which that this from with page step explain please what where this whole reading how are solution give show".split())
 GUIDANCE = {
@@ -58,6 +62,7 @@ def database():
         db.execute('CREATE TABLE IF NOT EXISTS book(id TEXT PRIMARY KEY, title TEXT, updated INTEGER)')
         db.execute('CREATE TABLE IF NOT EXISTS page(id TEXT REFERENCES book(id) ON DELETE CASCADE, n INTEGER, body TEXT, PRIMARY KEY(id,n))')
         vault.prepare(db)
+        dashboard_store.prepare(db)
         with db:
             yield db
     finally:
@@ -67,21 +72,18 @@ def valid_id(s):
     return isinstance(s,str) and re.fullmatch('[0-9a-zA-Z_-]{1,100}',s)
 
 def sync(payload):
-    import vault
     key=payload.get('id')
     if not valid_id(key): raise ValueError('Invalid identifier')
     with database() as db:
         if set(payload)=={'id','deleted'} and payload['deleted'] is True:
-            db.execute('DELETE FROM book WHERE id=?',(key,))
+            dashboard_store.sync_quest(db, key)
             return 'Computer copy removed.'
         pages=payload.get('pages')
         title=payload.get('title')
-        if not (set(payload)=={'id','pages','title'} and isinstance(title,str) and len(title)<=256 and
-                isinstance(pages,list) and 1<=len(pages)<=4000 and all(isinstance(p,str) for p in pages)
-                and sum(map(len,pages))<=2000000):
+        if set(payload)!={'id','pages','title'}:
             raise ValueError('Invalid reading')
-        db.execute('INSERT OR REPLACE INTO book VALUES(?,?,?)',(key,vault.seal(key,0,title),int(time.time())))
-        db.executemany('INSERT INTO page VALUES(?,?,?)',((key,i,vault.seal(key,i,s)) for i,s in enumerate(pages,1)))
+        dashboard_store.validate_reading(title, pages)
+        dashboard_store.sync_quest(db, key, title, pages)
     return 'Saved on computer.'
 
 def load(key):
@@ -149,7 +151,7 @@ def _bounded(text, limit):
     return text[:left] + cut + text[-right:]
 
 
-def _prepare_turn(payload):
+def _prepare_turn(payload, turn=None):
     md=payload.get('lumen') or {}
     msgs=payload.get('messages')
     if not isinstance(md,dict) or not isinstance(msgs,list) or not msgs or not isinstance(msgs[-1],dict):raise ValueError()
@@ -159,7 +161,10 @@ def _prepare_turn(payload):
     if type(page) is not int or not 1<=page<=4000:raise ValueError()
     task=md.get('task','ask')
     if task not in GUIDANCE:raise ValueError()
-    pages=load(md.get('id'))
+    if turn is None:
+        pages = load(md.get('id'))
+    else:
+        pages = turn.read(md.get('id'), task, md.get('revision') if turn.desktop else None)
     # Reserve space for the request and the adjacent teaching preference before
     # fitting excerpts. Neither device prompts nor history become system text.
     fallback, _, request = question.rpartition('[[LUMEN_REQUEST]]')
@@ -199,6 +204,25 @@ def prepare_turn(payload):
 def build(payload):
     return prepare_turn(payload)[0]
 
+
+def _review_outcome(result):
+    """Only classify the harness-written envelope returned by answer_review.decide."""
+    header = result.partition('\n')[0]
+    if header.startswith(('SymPy caught an error', 'Lean 4 caught an error')):
+        return 'corrected'
+    if header.startswith(('SymPy calculated the answer.', 'Lean 4 checked the statement.',
+                          'Independent table calculation.')):
+        return 'exact'
+    if header.startswith('Speed confirmed.') or (
+            header.startswith(('SymPy ', 'Lean 4 ')) and header.endswith('The written steps were not certified.')):
+        return 'verified'
+    if header.startswith('Qwen’s second pass agreed.'):
+        return 'agreed'
+    if header.startswith(('Qwen flagged', 'The local checks disagree.')):
+        return 'flagged'
+    return 'unverified'
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version='Lumen'
     timeout=35
@@ -223,6 +247,13 @@ class Handler(BaseHTTPRequestHandler):
         conn.request('POST', ROUTE, body=json.dumps(data).encode(),
                      headers={'Authorization':self.server.engine_auth,'Content-Type':'application/json'})
         return conn.getresponse()
+
+    def _record(self, answer, outcome='none'):
+        try:
+            self.turn.save(answer, self.plan, outcome)
+        except (OSError, sqlite3.Error, ValueError):
+            # Do not drop an answer or print prompts, filenames or database details.
+            print('Lumen could not save this study activity. Check archive access.', file=sys.stderr)
 
     def _checked(self, res, data, review):
         last = time.monotonic()
@@ -264,7 +295,14 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 result = answer_review.decide(review, draft, second_pass)
         except (ValueError, RecursionError, OverflowError, http.client.HTTPException):
+            if self.turn.desktop:
+                self.wfile.write(b'data: {"error":"Incomplete model answer"}\n\ndata: [DONE]\n\n')
+                self.wfile.flush()
+                return
             result = 'Lumen could not read a complete visible answer. Please retry or shorten the problem.'
+        else:
+            if not partial:
+                self._record(result, _review_outcome(result) if review else 'none')
         self._send_result(result, partial)
 
     def _send_result(self, result, partial=False):
@@ -274,14 +312,45 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(b'data: '+json.dumps(event).encode()+b'\n\n')
         if partial:
             self.wfile.write(b'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\n')
+        elif self.turn.desktop:
+            self.wfile.write(b'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n')
         self.wfile.write(b'data: [DONE]\n\n')
         self.wfile.flush()
+
+    def _stream(self, response):
+        # Forward tokens immediately, preserving the existing Quest transport.
+        # A truncated, oversized or malformed result must not become a study record.
+        stream = io.BytesIO() if self.turn.revision else None
+        remaining = MAX_SSE
+        while True:
+            line = response.readline(MAX_SSE_LINE + 1)
+            remaining -= len(line)
+            if not line or len(line) > MAX_SSE_LINE or remaining < 0:
+                return
+            done = line.strip() == b'data: [DONE]'
+            if stream is not None:
+                stream.write(line)
+                if done:
+                    stream.seek(0)
+                    with contextlib.suppress(ValueError, RecursionError, OverflowError):
+                        answer, partial = answer_review.collect(stream, lambda: None)
+                        if not partial:
+                            self._record(answer)
+            self.wfile.write(line)
+            if done:
+                self.wfile.write(b'\n')
+                self.wfile.flush()
+                return
+            self.wfile.flush()
 
     def do_POST(self):
         self.close_connection=True
         auth = self.headers.get_all('Authorization', [])
-        if ('Origin' in self.headers or len(auth) != 1 or
-                not hmac.compare_digest(auth[0].encode('utf-8'), self.server.access)):
+        if 'Origin' in self.headers or len(auth) != 1:
+            return self.reply(401,'Pairing required.')
+        credential = auth[0].encode('utf-8')
+        desktop = self.server.desktop is not None and hmac.compare_digest(credential, self.server.desktop)
+        if not (desktop and self.path == ROUTE) and not hmac.compare_digest(credential, self.server.access):
             return self.reply(401,'Pairing required.')
         if self.path not in (ROUTE,'/v1/reading'):return self.reply(404,'Unknown request.')
         # Both Quest clients use a single fixed-length, uncompressed JSON body.
@@ -307,7 +376,10 @@ class Handler(BaseHTTPRequestHandler):
             payload=json.loads(raw.decode('utf8'))
             if not isinstance(payload,dict):raise ValueError()
             if self.path=='/v1/reading':return self.reply(200,sync(payload))
-            data,plan,review=_prepare_turn(payload)
+            # The caller cannot upgrade a headset credential by claiming a desktop origin.
+            self.turn = dashboard_store.Turn(desktop)
+            data,plan,review=_prepare_turn(payload, self.turn)
+            self.plan = plan
         except (ValueError,TypeError,KeyError,UnicodeError,RecursionError):
             return self.reply(400,'Invalid reading request.')
         except (OSError,sqlite3.Error):
@@ -338,17 +410,12 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(b'data: '+json.dumps({'lumen_plan':plan},ensure_ascii=False).encode()+b'\n\n')
             self.wfile.flush()
             if exact is not None:
+                self._record(exact, 'exact')
                 return self._send_result(exact)
             if review or data['chat_template_kwargs']['enable_thinking']:
                 return self._checked(res, data, review)
-            while True:
-                line=res.readline(524288)
-                if not line:break
-                self.wfile.write(line)
-                self.wfile.flush()
-                if line.strip()==b'data: [DONE]':
-                    self.wfile.write(b'\n')
-                    break
+            with res:
+                self._stream(res)
         except (OSError,http.client.HTTPException):
             if not begun:
                 with contextlib.suppress(OSError):self.reply(503,'Check the model server.')
@@ -362,13 +429,16 @@ class Bridge(ThreadingHTTPServer):
         super().shutdown()
         self.server_close()
 
-def start_bridge(code,port=PORT,engine=ENGINE,*,engine_key=None):
+def start_bridge(code,port=PORT,engine=ENGINE,*,engine_key=None,desktop_key=None):
     if not re.fullmatch('[0-9]{12}',code):raise ValueError('Invalid session code')
     if engine_key is not None and not re.fullmatch('[a-f0-9]{48}',engine_key):
         raise ValueError('Invalid engine key')
+    if desktop_key is not None and (not re.fullmatch('[a-f0-9]{48}',desktop_key) or desktop_key == engine_key):
+        raise ValueError('Invalid desktop key')
     with database():pass
     srv=Bridge((HOST,port),Handler)
     srv.access=('Bearer '+code).encode()
+    srv.desktop=('Bearer '+desktop_key).encode() if desktop_key else None
     # Existing standalone bridge clients may share one credential. The launcher
     # always supplies an independent key generated solely for the model process.
     srv.engine_auth='Bearer '+(code if engine_key is None else engine_key)
