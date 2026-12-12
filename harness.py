@@ -179,7 +179,7 @@ def _prepare_turn(payload):
     selected=selected.rpartition('Teaching preference:')[0] if 'Teaching preference:' in selected else selected
     # A selection describes the actual question better than a page of unrelated examples.
     result=tutor_plan.plan(task, q, local, selected, discussion)
-    review = answer_review.select(task, q, selected, local, result, prior=discussion,
+    review = answer_review.select(task, q, selected, local, result, prior=discussion, pages=pages,
         ambiguous=(question.count('[[LUMEN_REQUEST]]') > 1 or request.count('Student request:') > 1
                    or history.count('Selected passage:') > 1 or len(q) > 12000))
     ending = review.guidance if review else ''

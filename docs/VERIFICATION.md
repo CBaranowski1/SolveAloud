@@ -35,6 +35,12 @@ Lumen sends the topic estimate first. It holds recognized math drafts and **Chec
 
 The topic matcher can miss questions. If the answer has no check label, treat it as unverified. Separate the problem from your proposed solution and give the domain explicitly. Fix exponents, negative signs and integral limits before asking for a check. A correct final line cannot certify OCR, prior steps or safe use of an answer.
 
+## A check for imported tables
+
+For an imported CSV or TSV, try “Using the cart row, calculate its average speed in m/s.” Use exactly three columns with one name column and two columns such as **Distance (meters)** and **Time (seconds)**. Column order can vary. The [table checker](../table_rate.py) looks for a unique row, converts units with exact fractions and divides distance by positive elapsed time. It returns the calculation and a page citation. Missing units, duplicate names, ambiguous conditions and extra columns disable this check.
+
+An end-to-end development run on Linux with Qwen3-0.6B reported 36 m/s for a 36 m trip lasting 9 s. The same model agreed on a second pass. After adding the independent table calculation, the [reader test](../tests/live_tutor.py) displayed 4 m/s and the correct source page. That small test model is separate from the Qwen4 training experiment.
+
 ## Scope of testing
 
 The [reader integration test](../tests/integration_test.py) exercises the real bridge with a simulated Quest transport and model. The [review tests](../tests/test_answer_review.py) feed deliberately wrong, incomplete and malformed responses through that bridge. Installed checkers run against real SymPy and Lean. The [original numerical screen](MATH-CHECK.md) bypasses the display checks. The [training comparison](STEM-RESULTS.md) isolates the optional adapter.

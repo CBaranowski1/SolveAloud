@@ -3,9 +3,11 @@ from dataclasses import dataclass
 import http.client
 import json
 import re
+from typing import Optional
 
 import lean_check
 import sympy_check
+import table_rate
 
 # This is a second opinion from the same weights. Only the two local tools
 # below can certify a result. Never parse a model-written 'verified' label.
@@ -29,6 +31,7 @@ class Review:
     problem: str
     tools: tuple
     direct: bool = False
+    rate: Optional[table_rate.Speed] = None
 
     @property
     def guidance(self):
@@ -42,7 +45,7 @@ class Review:
         return FINAL + 'Give only the exact mathematical expression after the label. Use * for multiplication and ^ for powers.'
 
 
-def select(task, question, selected, page, plan, *, ambiguous=False, prior=''):
+def select(task, question, selected, page, plan, *, ambiguous=False, prior='', pages=()):
     if task not in ('ask','explain','verify','continue'):
         return None
     q = question.strip()
@@ -78,6 +81,10 @@ def select(task, question, selected, page, plan, *, ambiguous=False, prior=''):
             checks += (sympy_check,)
         if lean_check.supports(problem):
             checks += (lean_check,)
+    if task=='ask' and not ambiguous and not selected.strip():
+        rate = table_rate.speed(q,pages)
+        if rate:
+            return Review(q,(),direct,rate)
     if checks or plan['topics'] or task == 'verify' or _MATH.search(problem[:12000]):
         return Review(problem, checks, direct)
     return None
@@ -86,6 +93,8 @@ def select(task, question, selected, page, plan, *, ambiguous=False, prior=''):
 def fast_result(review):
     """Explicit short requests can bypass both model calls when an exact method succeeds."""
     if review and review.direct:
+        if review.rate:
+            return review.rate.calculation
         for tool in review.tools:
             result = tool.compute(review.problem)
             if result['status']=='computed':
@@ -103,6 +112,8 @@ def review_request(model, request, draft, limit):
 
 def decide(review, draft, second_pass):
     """Never forward a rejected draft, even when its conclusion looks plausible."""
+    if review.rate:
+        return review.rate.review(draft)
     outcomes = []
     for tool in review.tools:
         result = tool.check(review.problem,draft)
