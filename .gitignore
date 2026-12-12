@@ -60,3 +60,8 @@ approval.json
 /app/src/main/assets/fallback.js
 /speech-source/mespeak/
 .lumen-assets-*/
+
+# Local evaluation and capture outputs
+math-report.json
+math-report.json.tmp
+*.sqlite3-*

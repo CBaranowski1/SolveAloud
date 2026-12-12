@@ -97,8 +97,9 @@ public final class Computer {
         JSONArray messages = new JSONArray()
                 .put(new JSONObject().put("role", "system").put("content", system))
                 .put(new JSONObject().put("role", "user").put("content", user));
+        // Only the computer knows the selected model's context and the retrieved page count.
         JSONObject body = new JSONObject().put("model", MODEL).put("messages", messages)
-                .put("stream", true).put("max_tokens", "verify".equals(task) ? 4096 : 2048)
+                .put("stream", true)
                 .put("chat_template_kwargs", new JSONObject().put("enable_thinking", false));
         if ((readingId != null && !readingId.isEmpty()) || (task != null && !task.isEmpty())) {
             body.put("lumen", new JSONObject().put("id", readingId == null ? "" : readingId)
@@ -112,7 +113,7 @@ public final class Computer {
         final Answer answer = new Answer();
         volatile HttpURLConnection connection;
         Future<?> task;
-        boolean complete, truncated;
+        boolean complete, truncated, planSent;
         int emitted;
         long lastUpdate;
 
@@ -123,7 +124,7 @@ public final class Computer {
             String detail = "{\"id\":" + JSONObject.quote(id) + ",\"text\":" + JSONObject.quote(text) + "}";
             activity.runOnUiThread(() -> {
                 if (current != this) return;
-                if (!"delta".equals(type)) current = null;
+                if (!"delta".equals(type) && !"plan".equals(type)) current = null;
                 events.event(type, detail);
             });
         }
@@ -142,7 +143,8 @@ public final class Computer {
                 conn.setUseCaches(false);
                 boolean verify = "verify".equals(task);
                 conn.setConnectTimeout(verify ? 10000 : 5000);
-                conn.setReadTimeout(verify ? 300000 : 90000);
+                // Any task can become a deep problem after the PC retrieves the reading.
+                conn.setReadTimeout(300000);
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
                 conn.setFixedLengthStreamingMode(body.length);
@@ -163,18 +165,14 @@ public final class Computer {
                     readEvents(input);
                 }
                 if (current != this) return;
-                if (truncated) {
-                    error("The answer reached the model's limit. Ask for one step or a shorter explanation.");
-                    return;
-                }
-                if (!complete) { error(INTERRUPTED); return; }
-                answer.finish();
-                if (answer.text.toString().trim().isEmpty()) {
+                if (!complete && !truncated) { error(INTERRUPTED); return; }
+                answer.finish(truncated);
+                if (!answer.hasVisibleText()) {
                     error("The model returned no answer. Try a more specific question.");
                     return;
                 }
                 flush(true);
-                send("done", answer.text.toString());
+                send(truncated ? "incomplete" : "done", answer.text.toString());
             } catch (HttpRetryException e) { error(statusMessage(e.responseCode())); }
             catch (SocketTimeoutException e) { error("The computer took too long. Check the model and try a shorter passage."); }
             catch (JSONException | RuntimeException e) { error(BAD_REPLY); }
@@ -219,6 +217,16 @@ public final class Computer {
             if ("[DONE]".equals(data)) { complete = true; return true; }
             JSONObject event = new JSONObject(data);
             if (!event.isNull("error")) throw new JSONException("Error from model");
+            // A standalone, bounded planning record describes the turn and never ends it.
+            if (!planSent && event.length() == 1 && data.length() <= 6000
+                    && event.optJSONObject("lumen_plan") != null) {
+                String plan = event.getJSONObject("lumen_plan").toString();
+                if (plan != null && plan.length() <= 6000) {
+                    planSent = true;
+                    send("plan", plan);
+                }
+                return false;
+            }
             JSONArray choices = event.optJSONArray("choices");
             if (choices == null || choices.length() == 0) return false; // Usage metadata.
             JSONObject first = choices.getJSONObject(0);
@@ -279,11 +287,27 @@ public final class Computer {
             }
         }
 
-        void finish() throws JSONException {
-            if (hidden != 0) throw new JSONException("Unclosed tag");
-            text.append(prefix);
-            if (text.length() > 0 && Character.isHighSurrogate(text.charAt(text.length() - 1)))
-                throw new JSONException("Split character");
+        void finish(boolean truncated) throws JSONException {
+            // A length limit can bisect a hidden block, a tag or a Unicode character.
+            // In that case keep only the visible text that was safe to stream.
+            if (!truncated) {
+                if (hidden != 0) throw new JSONException("Unclosed tag");
+                text.append(prefix);
+            }
+            if (text.length() > 0 && Character.isHighSurrogate(text.charAt(text.length() - 1))) {
+                if (!truncated) throw new JSONException("Split character");
+                text.setLength(text.length() - 1);
+            }
+        }
+
+        boolean hasVisibleText() {
+            for (int i = 0; i < text.length(); i++) {
+                char c = text.charAt(i);
+                if (!Character.isWhitespace(c) && !Character.isSpaceChar(c)
+                        && !Character.isISOControl(c) && Character.getType(c) != Character.FORMAT)
+                    return true;
+            }
+            return false;
         }
     }
 }

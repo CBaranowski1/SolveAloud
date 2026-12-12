@@ -7,6 +7,24 @@ const path = require('node:path');
 const asset = path.join(__dirname, '../app/src/main/assets/engine.js');
 const E = require(asset);
 
+test('Exact on-device arithmetic, fractions, voice commands and zero denominators', () => {
+  for (const [question, expected] of [
+    ['7+3', '10'], ['What is 5 minus 8?', '-3'], ['Calculate -5 × -3', '15'],
+    ['18 divided by −24', '-3/4'], ['0 / -2', '0'], ['5 ÷ 2', '5/2'],
+    ['-6/-3', '2'], ['9007199254740993 * 2', '18014398509481986'],
+    ['What is 8 multiplied by 0?', '0'], ['1 plus 2', '3']
+  ]) assert.ok(E.arithmetic(question).includes(' = '+expected+'.'), question);
+  assert.match(E.arithmetic('0/0'), /no unique quotient/);
+  assert.match(E.arithmetic('10 / 0'), /No number times zero/);
+});
+
+test('Everything beyond a two-integer calculation stays with the normal tutor', () => {
+  for (const q of ['=2+2', '2+2!', '1/2 + 4/5', '2 * (3+4)', '3.14 * 2', '2+3 meters',
+                   'Explain why 2+2', 'x+2', '2^3', '2+3;alert(1)', '7'.repeat(50)+'+1']) {
+    assert.equal(E.arithmetic(q), null);
+  }
+});
+
 const reading = [
   'Bayes’ theorem updates prior probabilities based on evidence. The likelihood describes how probable the evidence is under each hypothesis. For example, a test result helps update a prior.',
   'If a function is differentiable at x, then it is continuous at x. A derivative is a limit of difference quotients.',

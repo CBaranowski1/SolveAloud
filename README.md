@@ -1,30 +1,35 @@
 # Lumen Technologies
 
-A reading companion for Meta Quest 3. Scan a textbook page, correct the transcription and ask a question about a specific line. The headset handles the camera, reading interface and speech. A Windows PC runs Qwen4 locally and streams answers back over USB.
+A free study companion for Meta Quest 3. Scan a textbook page, correct the transcription and ask a question about a specific line. The headset handles the camera, reading interface and speech. A Windows PC runs Qwen4 locally and streams answers back over USB.
+
+[Study tools](docs/STUDY.md) · [Math test results](docs/MATH-CHECK.md) · [Project announcement](docs/POST.md) · [Security](SECURITY.md)
 
 ![Lumen showing an interactive Bayes’ theorem lesson with a worked example and reading controls](docs/reader.png)
 
 ## What you can do
 
-- **Read and listen.** Open a PDF, image, Markdown file or pasted text. Use English OCR on a printed page, adjust its corners and contrast, then append it to a reading.
+- **Read and listen.** Open PDFs, images, TXT, Markdown, CSV or TSV files, or paste text. Use English OCR on a printed page, adjust its corners and contrast, then append it to a reading.
 - **Study a whole reading.** Summarize across pages, request an explanation of a passage, translate it or turn it into a quiz. Longer readings use sampled excerpts. Check cited pages against the original.
 - **Ask follow-up questions.** Type or tap the microphone. Try “Why is the answer 15.4% when the scanner catches 90% of defects?” in the included Bayes’ theorem lesson.
 - **Work through STEM problems.** Ask for assumptions, a derivation, a counterexample or a code review. Check the results independently. OCR may drop exponents and minus signs.
+- **Get a quick calculation.** Ask “What is 18 divided by 24?” The reader reduces it to 3/4 and shows how to check it without waiting for the PC. Ask a follow-up for a fuller explanation.
+- **Personalize a lesson.** Choose a 10-, 20- or 30-minute study plan. Set a level and style or have the tutor adapt to your ratings. Generate, edit and listen to flashcards with spaced review.
+- **Inspect the formulas.** For a math question, the PC can add relevant formulas, assumptions and definitions from 49 local reference entries. Expand the topic above the reply to see what was selected. Answer budgets range from 768 to 8,192 tokens inside a 16,384-token context window. Choose **Continue answer** to resume a cut-off solution.
+- **Try compatible Meta smart glasses.** The optional [Android phone companion](glasses/README.md) can request one still image for review and export. Transfer the selected file to Windows and use `Send-Photo-to-Quest.cmd`. This developer workflow requires manual transfer and still needs a physical-device test.
 
 ## Get started on Windows x64
 
 Use a Quest 3, a USB data cable, a 64-bit Windows computer and at least 40 GB free for the model. A 64 GB RAM desktop is a reasonable starting point. The launcher selects a supported GPU through Vulkan or falls back to the CPU. Actual speed depends on the graphics card, memory and drivers.
 
 1. Clone or extract the whole project. Keep the included [signed APK](Lumen-Quest.apk) beside `Setup-Lumen.cmd`. You can also [build from source](BUILD.md) with your own signing key.
-2. Review [Get-WindowsRuntime.ps1](Get-WindowsRuntime.ps1) and run the following in PowerShell from the project folder. It checks each download before unpacking Python, NumPy and llama.cpp.
-
-   ```powershell
-   powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Get-WindowsRuntime.ps1
-   ```
-
+2. Review [Get-WindowsRuntime.ps1](Get-WindowsRuntime.ps1). First setup offers to restore Python, NumPy and llama.cpp in the project folder and checks each download. If Windows blocks a downloaded script, inspect the files and use a trusted Git clone. Keep your system execution policy in place.
 3. Enable [Quest Developer Mode](https://developers.meta.com/vr/documentation/android-apps/enable-developer-mode/), connect the headset, and approve USB debugging on your own computer. Get [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) and extract the `platform-tools` folder into this directory.
-4. Run `Setup-Lumen.cmd` and accept the model download when ready. To download ahead of time, use `Download-Model.cmd`. The pinned [Qwen4 Q4_K_M weights](model/README.md) are 35.52 GB and come directly from Hugging Face. The launcher verifies their SHA-256.
+4. Run `Setup-Lumen.cmd` and approve the runtime and model downloads when ready. To download ahead of time, use `Download-Model.cmd`. The pinned [Qwen4 Q4_K_M weights](model/README.md) are 35.52 GB and come directly from Hugging Face. The launcher verifies their SHA-256.
 5. In Lumen, choose **Connect PC → Computer via USB**, enter the temporary 12-digit code and tap **Apply**. Keep the PC awake and connected. Press Enter in the server window to stop. Use `Start-Qwen-on-Windows.cmd` to reconnect later.
+
+For a quick test, open the sample Bayes lesson, choose **More → My study plan** and select **Adapt to ratings**. Then ask “Why does a positive test still mean only a 15.4% chance of a defect?” Mark the reply **Still stuck** and ask for another example. Choose **More → Flashcards** to practice offline.
+
+To test math on your PC, stop the tutor, then run [Test-Math.cmd](Test-Math.cmd). It works without a headset. The [math guide](docs/MATH-CHECK.md) explains the score and how to run a shorter check.
 
 See [first launch and troubleshooting](START-HERE.txt) for permissions, voice packs, alternative launchers and recovery.
 
@@ -35,17 +40,19 @@ See [first launch and troubleshooting](START-HERE.txt) for permissions, voice pa
 | [Quest app](app/src/main) | Camera2 page capture, sharp-frame selection, cropping, local OCR, reading library, speech and USB client |
 | [PC launcher](start_tutor.py) and [hardware detection](hardware.py) | Verify weights, select compute resources, start llama.cpp and set up the ADB USB tunnel |
 | [Study service](harness.py) | Store reading text in SQLite, select source passages, guide the tutor and stream responses |
+| [Math planning](tutor_plan.py) and [reference bank](math_reference.py) | Estimate problem difficulty, supply applicable formulas and [fit the prompt](context_budget.py) to the available context |
+| [Glasses companion](glasses/) | Optional single-photo capture and export through a paired Android phone |
 | [Model manifest](model/manifest.json) | Exact model revision, file size, checksums and download location |
 | [STEM training](STEM-TUNING.txt) | Optional adapter training with 385 worked examples and evaluation on 45 separate questions |
 | [Build and tests](BUILD.md) | Restore pinned dependencies, build the Android app and run the test suite |
 
 ## Privacy and limitations
 
-The camera is active during scanning. The microphone is used one question at a time. The app runs in its own panel and cannot read other apps. It sends the recognized text and recent conversation to the paired PC. Windows saves book titles and page text in an unencrypted `%USERPROFILE%\Lumen\readings.sqlite3` file. Deleting a book while disconnected leaves its PC copy in place.
+The Quest camera operates during scans. Voice questions use one microphone turn at a time. Lumen cannot read other apps. When paired, the headset sends recognized text, the reading title, recent discussion and questions to the PC. The PC retrieves passages by page and keyword. It does not need a separate vector database.
 
-Both PC services listen on loopback. Pair only on trusted hardware. A user with access to local processes can see the session key. Downloads require internet access. Reading and inference run locally once the dependencies are installed. Keep signing keys, session codes, books, training outputs and diagnostics private.
+The Windows launcher automatically protects titles and text in `%USERPROFILE%\Lumen\readings.sqlite3` with Windows user-scoped DPAPI. A first launch migrates older archives. IDs, timestamps, handset and headset copies, exports and older backups have separate privacy considerations. Stay connected when deleting a reading and look for the PC receipt. Read the [security notes](SECURITY.md) before using personal material.
 
-This is an experimental build. Tests cover software behavior and simulated headset communication. Physical Quest camera quality, Windows driver compatibility, full-model throughput and any accuracy gain from training still need hardware validation.
+The signed Quest build and Android companion have software tests. Real camera quality, Meta registration, USB behavior, speech support and speed on your GPU need hardware testing. [The math report](docs/MATH-CHECK.md) separates topic recognition, numerical answers and incomplete responses. Training is optional. The default model uses the original publisher weights.
 
 ## License
 

@@ -1,4 +1,4 @@
-Lumen Technologies 1.0
+Lumen Technologies 1.1
 
 The Android app and its corresponding source are supplied under the GNU
 General Public License version 3. See speech-source/COPYING.txt. The
@@ -42,3 +42,10 @@ Camera API information
 https://developers.meta.com/vr/documentation/android-apps/spatial-sdk/spatial-sdk-pca-overview/
 Speech requirements
 https://developers.meta.com/vr/documentation/android-apps/speech-recognition/
+
+Optional Android phone companion
+
+The glasses/ project uses Meta Wearables Device Access Toolkit 1.1.1
+under Meta's developer terms. No third-party Meta library, credentials or
+compiled companion is included. See glasses/README.md for details.
+https://wearables.developer.meta.com/terms

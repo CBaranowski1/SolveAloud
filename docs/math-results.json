@@ -1,0 +1,287 @@
+{
+  "date": "2026-12-12",
+  "model": "OBLITERATUS/Qwen4-35B-A3B-OBLITERATED",
+  "quantization": "Q4_K_M",
+  "model_sha256": "e5af2a09952a692de0b534f4bbc9569f5a60efb4cf0928aa0d745f43c01081fa",
+  "questions_sha256": "4a00f9b72a823a6415a0cc16add660d17fc70bf3300c8c9b142a9ce7ed946f98",
+  "short_run": {
+    "url": "https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/48992128328",
+    "items": [
+      {
+        "id": 1,
+        "topic": "Calculus I",
+        "got": 5,
+        "expected": 5,
+        "correct": true,
+        "finish": "stop",
+        "first_text_s": 129.538,
+        "total_s": 222.364
+      },
+      {
+        "id": 2,
+        "topic": "Calculus II",
+        "got": null,
+        "expected": -1,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": 176.39,
+        "total_s": 252.358
+      },
+      {
+        "id": 3,
+        "topic": "Calculus III",
+        "got": null,
+        "expected": 40,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": 186.748,
+        "total_s": 253.247
+      },
+      {
+        "id": 4,
+        "topic": "Linear algebra",
+        "got": -48,
+        "expected": -48,
+        "correct": true,
+        "finish": "stop",
+        "first_text_s": 65.43,
+        "total_s": 128.447
+      },
+      {
+        "id": 5,
+        "topic": "Differential equations",
+        "got": null,
+        "expected": 5,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": 124.757,
+        "total_s": 219.785
+      },
+      {
+        "id": 6,
+        "topic": "Probability",
+        "got": 10,
+        "expected": 10,
+        "correct": true,
+        "finish": "stop",
+        "first_text_s": 109.226,
+        "total_s": 203.359
+      },
+      {
+        "id": 7,
+        "topic": "Real analysis",
+        "got": null,
+        "expected": 7,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": null,
+        "total_s": 219.602
+      },
+      {
+        "id": 8,
+        "topic": "Abstract algebra",
+        "got": null,
+        "expected": 24,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": 118.587,
+        "total_s": 219.28
+      },
+      {
+        "id": 9,
+        "topic": "Calculus I",
+        "got": null,
+        "expected": -4,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": 153.225,
+        "total_s": 225.115
+      },
+      {
+        "id": 10,
+        "topic": "Calculus II",
+        "got": null,
+        "expected": 1,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": 144.39,
+        "total_s": 223.808
+      },
+      {
+        "id": 11,
+        "topic": "Calculus III",
+        "got": null,
+        "expected": 1,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": null,
+        "total_s": 225.303
+      },
+      {
+        "id": 12,
+        "topic": "Linear algebra",
+        "got": null,
+        "expected": 1,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": 160.025,
+        "total_s": 225.816
+      },
+      {
+        "id": 13,
+        "topic": "Differential equations",
+        "got": null,
+        "expected": 1,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": null,
+        "total_s": 217.08
+      },
+      {
+        "id": 14,
+        "topic": "Probability",
+        "got": null,
+        "expected": 3,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": null,
+        "total_s": 214.961
+      },
+      {
+        "id": 15,
+        "topic": "Real analysis",
+        "got": null,
+        "expected": 1,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": 176.183,
+        "total_s": 208.092
+      },
+      {
+        "id": 16,
+        "topic": "Abstract algebra",
+        "got": null,
+        "expected": 6,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": null,
+        "total_s": 207.408
+      },
+      {
+        "id": 17,
+        "topic": "Calculus I",
+        "got": null,
+        "expected": 1,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": null,
+        "total_s": 207.665
+      },
+      {
+        "id": 18,
+        "topic": "Calculus II",
+        "got": null,
+        "expected": 3,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": 118.485,
+        "total_s": 210.503
+      },
+      {
+        "id": 19,
+        "topic": "Calculus III",
+        "got": null,
+        "expected": 4,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": null,
+        "total_s": 222.123
+      },
+      {
+        "id": 20,
+        "topic": "Linear algebra",
+        "got": null,
+        "expected": -123,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": 200.359,
+        "total_s": 222.08
+      },
+      {
+        "id": 21,
+        "topic": "Differential equations",
+        "got": null,
+        "expected": 16,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": null,
+        "total_s": 225.178
+      },
+      {
+        "id": 22,
+        "topic": "Probability",
+        "got": null,
+        "expected": 49,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": null,
+        "total_s": 222.076
+      },
+      {
+        "id": 23,
+        "topic": "Real analysis",
+        "got": null,
+        "expected": 5,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": null,
+        "total_s": 208.092
+      },
+      {
+        "id": 24,
+        "topic": "Abstract algebra",
+        "got": null,
+        "expected": 24,
+        "correct": false,
+        "finish": "length",
+        "first_text_s": null,
+        "total_s": 208.25
+      }
+    ]
+  },
+  "adaptive_pilot": {
+    "url": "https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/48994290346",
+    "items": [
+      {
+        "id": 3,
+        "topic": "Calculus III",
+        "got": 40,
+        "expected": 40,
+        "correct": true,
+        "finish": "stop",
+        "first_text_s": 271.62,
+        "limit": 4096,
+        "topics_loaded": [
+          "Calculus III / gradient"
+        ],
+        "thinking": false,
+        "total_s": 614.944
+      },
+      {
+        "id": 7,
+        "topic": "Real analysis",
+        "got": 7,
+        "expected": 7,
+        "correct": true,
+        "finish": "stop",
+        "first_text_s": 770.568,
+        "limit": 6144,
+        "topics_loaded": [
+          "Real analysis / convergence"
+        ],
+        "thinking": true,
+        "total_s": 933.66
+      }
+    ]
+  }
+}

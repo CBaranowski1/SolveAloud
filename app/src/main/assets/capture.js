@@ -6,7 +6,7 @@ function destinations(){
 function addReading(){
   quiet();
   modal('Add reading','<div class="files"><button class="border" id="pick"><i data-i="file-up"></i>Open file</button><button class="border" id="take"><i data-i="scan-line"></i>Scan page</button></div>'+
-    '<p>Open a PDF, image, TXT or Markdown file, or paste text below. Text extraction and storage happen on this headset.</p>'+
+    '<p>Open a PDF, image, CSV, TSV, TXT or Markdown file, or paste text below. Text extraction and storage happen on this headset.</p>'+
     '<label>Title<input id="name" maxlength="160" placeholder="Optional"></label><label>Reading<textarea id="paste" rows="5" maxlength="2000000" placeholder="Paste a chapter, article or theorem…"></textarea></label>'+
     destinations()+'<div class="row bottom"><button class="primary" id="savePaste">Save text</button></div>');
   $('pick').onclick=()=>{appendNext=!!$('append')?.checked;$('file').value='';$('file').click()};
@@ -19,7 +19,9 @@ function addReading(){
 }
 async function storePages(pages,title,source,append){
   if(!pages.some(p=>p.trim()))return warn('No readable text found. Check the page or try another file.');
-  if(append&&doc.pages.join('').length+pages.join('').length>2000000)return warn('This would exceed 2 million characters. Save as a new reading.');
+  if(pages.length+(append?doc.pages.length:0)>4000)return warn('Split this reading into files of at most 4,000 pages.');
+  const count=ps=>ps.reduce((n,s)=>n+s.length,0);
+  if(count(pages)+(append?count(doc.pages):0)>2000000)return warn('Keep each reading under 2 million characters.');
   const before=doc;
   const book=append?{...doc,index:doc.pages.length,pages:doc.pages.concat(pages)}:{id:crypto.randomUUID(),title:title||'Untitled reading',source,pages,chat:[],index:0};
   book.time=Date.now();
@@ -29,7 +31,7 @@ async function storePages(pages,title,source,append){
   notify('Saved '+pages.length+(pages.length===1?' page.':' pages.'));
 }
 function editPage(){
-  quiet();modal('Edit page','<label>Reading title<input id="name" maxlength="160"></label><label>Page text<textarea id="content" rows="12"></textarea></label><p>Editing clears prior replies so they don’t cite outdated text. Editing the sample creates a separate reading.</p><div class="row bottom"><button class="primary" id="saveEdit">Save changes</button></div>');
+  quiet();modal('Edit page','<label>Reading title<input id="name" maxlength="160"></label><label>Page text<textarea id="content" rows="12"></textarea></label><p>Editing clears earlier replies, their ratings and any generated cards whose source text changed. Editing the sample creates a separate reading.</p><div class="row bottom"><button class="primary" id="saveEdit">Save changes</button></div>');
   $('name').value=doc.title;$('content').value=doc.pages[doc.index];
   $('saveEdit').onclick=async()=>{
     const t=$('content').value.trim();
@@ -37,6 +39,7 @@ function editPage(){
     const pages=doc.pages.slice();pages[doc.index]=t;
     if(pages.join('').length>2000000)return warn('Keep this reading below 2 million characters.');
     const updated={...doc,pages,blank:false,chat:[],example:false,time:Date.now(),id:doc.example?crypto.randomUUID():doc.id,title:$('name').value.trim()||doc.title};
+    if(doc.cards)updated.cards=doc.cards.filter(c=>!c.quote||pages[c.page-1]?.includes(c.quote));
     try{await data('put',updated)}catch(e){return warn('Could not save this edit. Check free space.')}
     closeDialog();selectBook(updated);notify('Saved changes.');
   };
@@ -134,7 +137,7 @@ $('file').onchange=()=>{
   if(/^image\/(jpeg|png|webp)$/i.test(f.type)||/\.(jpe?g|png|webp)$/i.test(f.name))return receivePhoto(f);
   working('Import reading',(progress,sig)=>Ingest.read(f,progress,sig),res=>{
     const title=f.name.replace(/\.[^.]+$/,'').slice(0,160);
-    const save=()=>storePages(res.pages,title,/\.pdf$/i.test(f.name)?'PDF':'Text file',appendNext);
+    const save=()=>storePages(res.pages,title,res.source||(/\.pdf$/i.test(f.name)?'PDF':'Text file'),appendNext);
     if(!res.warnings.length)return save();
     modal('Review the import','<p id="details"></p><div class="row bottom"><button class="primary" id="continue">Save reading</button></div>');
     $('details').textContent=res.warnings.join(' ');$('continue').onclick=save;

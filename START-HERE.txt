@@ -1,9 +1,9 @@
 LUMEN   |   Quest 3 + Windows x64
-Version 1.0    |    Read README.md for the repository setup steps.
+Version 1.1    |    Read README.md for the repository setup steps.
 
 First launch
 
-1. Prepare the APK and Windows runtime as shown in README.md. Use a folder such as
+1. Extract or clone the full project as shown in README.md. Use a folder such as
    C:\LumenApp. Keep its files together. Allow 40 GB free on the drive
    that holds your Windows user profile. An SSD is preferable.
 
@@ -15,8 +15,8 @@ First launch
    Meta's directions
    https://developers.meta.com/vr/documentation/android-apps/enable-developer-mode/
 
-3. Double-click Setup-Lumen.cmd. It checks the Microsoft runtime and runs
-   the installer. If Google Platform-Tools are missing, it offers to open
+3. Double-click Setup-Lumen.cmd. It checks the APK and offers to restore
+   the verified Windows runtime. It then runs the installer. If Google Platform-Tools are missing, it offers to open
    Google's download page. Review the terms, get the Windows ZIP, and put
    its extracted platform-tools folder beside Setup-Lumen.cmd. Check that
    platform-tools\adb.exe exists. Return to the setup window and continue.
@@ -47,7 +47,7 @@ Keep one well-lit page large and steady in view. Capture, adjust the four
 corners, choose a filter and tap Read text. Correct the transcription,
 especially subscripts, exponents, fractions and minus signs. Save the page.
 Use Append to combine pages into one reading. For a digital document,
-choose Add reading and open a PDF, a JPG/PNG/WebP, TXT or Markdown, or
+choose Add reading and open a PDF, image, CSV, TSV, TXT or Markdown file, or
 paste text. If your headset has no file picker, use paste or Scan page.
 
 Tap the microphone for one question. Allow microphone access when asked.
@@ -61,18 +61,35 @@ checker and translation. For Check my work, type your solution in the
 question field first, then choose More and Check my work. For longer
 documents, the PC selects representative passages across the reading.
 
+Choose More, then My study plan or Flashcards. Use Adapt to ratings
+to let Still stuck and Got it adjust the next explanation. The study plan
+and cards work offline. In PC mode, expand a topic above an answer to
+inspect the estimated difficulty, formula notes and token allowance.
+If a visible solution reaches its limit, tap Continue answer or say
+"Continue" to resume the last incomplete answer.
+
+Run Test-Math.cmd with the normal tutor stopped to try all 32 arithmetic
+and higher math questions. This can take a long time. It checks the pinned
+model, uses the adaptive tutor and saves a report under your Windows
+profile in Lumen. This test does not need a headset.
+
+The optional glasses workflow is described in glasses/README.md. It
+requires an Android phone, separate setup and manual photo transfer.
+
 Privacy and storage
 
 The camera operates during a scan. The microphone listens one turn at a time.
 There is no continuous screen recording or access to other apps. Physical
 camera improvements apply inside Lumen. Lumen saves recognized text, the
 last page and up to 80 question/answer turns per reading on the headset.
-Camera images and recordings are not saved by Lumen.
+Quest scans keep the corrected text. A manually transferred photo remains
+in shared Downloads until you delete it.
 
 Computer mode copies readings you open or save to the paired computer.
 Recent turns accompany each question. The PC stores page text and titles in
-%USERPROFILE%\Lumen\readings.sqlite3. This is a local, unencrypted SQLite
-file. Protect your Windows account. The tutor uses loopback addresses only.
+%USERPROFILE%\Lumen\readings.sqlite3. Windows binds title and page text
+to your account with DPAPI. Protect your account and back up material before
+changing computers. The tutor uses loopback addresses only.
 It needs internet for initial downloads. There is no paid AI service or
 cloud inference. Use the USB link only with your own computer and headset.
 
@@ -107,9 +124,7 @@ Troubleshooting
 
 Validation
 
-The signed APK was assembled and verified. Desktop tests covered reading,
-OCR, voice fallback, camera processing, USB protocol, storage and retrieval.
-A smaller test model exercised real server generation and adapter fitting.
-The Qwen 4 file header and adapter dimensions were checked. The full Qwen 4
-weights, physical Quest, Windows drivers and real GPU speed were unavailable
-for testing. The PC setup runs on your own machine when you start it.
+The signed APK was assembled and verified. See BUILD.md for the app,
+Windows and Linux checks, and docs/MATH-CHECK.md for the full-model tests.
+The USB installer was tested with simulated devices. Run on real hardware
+to confirm headset permissions, camera quality and your GPU performance.

@@ -423,7 +423,40 @@
     return {question: 'Fill in the blank.\n\n' + masked, answer: best.token + '\n\n' + quoted(r)};
   }
 
-  const api = Object.freeze({split, summary, context, answer, quiz, clear: () => { last = null; }});
+  // Answer only a complete two-integer question. Never evaluate code or run
+  // calculations on a reading, a selected passage or an imported table cell.
+  function arithmetic(question) {
+    if (typeof question !== 'string' || question.length > 100 || typeof BigInt !== 'function') return null;
+    const match = /^(?:(?:what is|what's|compute|calculate|evaluate)\s+)?([+-]?\d{1,18})\s*([+*/×÷-]|plus|minus|times|divided by|multiplied by)\s*([+-]?\d{1,18})\s*[?.]?$/i.exec(
+      question.trim().replace(/−/g, '-')
+    );
+    if (!match) return null;
+    const a = BigInt(match[1]), b = BigInt(match[3]);
+    const group = x => x < 0n ? '(' + x + ')' : String(x);
+    const x = group(a), y = group(b);
+    switch (match[2].toLowerCase()) {
+      case '+': case 'plus':
+        return x+' + '+y+' = '+(a+b)+'. Check by subtracting '+y+' from '+(a+b)+' to get '+a+'.';
+      case '-': case 'minus':
+        return x+' − '+y+' = '+(a-b)+'. Check by adding '+y+' to '+(a-b)+' to get '+a+'.';
+      case '*': case '×': case 'times': case 'multiplied by':
+        return x+' × '+y+' = '+(a*b)+'. '+(b === 0n ? 'Any integer times zero is zero.' :
+          'Check by dividing '+(a*b)+' by '+y+' to get '+a+'.');
+      case '/': case '÷': case 'divided by': {
+        if (b === 0n) return 'Division by zero is undefined. '+(a === 0n ?
+          'Every number times zero equals zero, so there is no unique quotient.' :
+          'No number times zero equals '+a+'.');
+        let n = a < 0n ? -a : a, d = b < 0n ? -b : b;
+        while (d) [n,d] = [d,n%d];
+        const factor = b < 0n ? -n : n;
+        const value = b === factor ? String(a/factor) : (a/factor)+'/'+(b/factor);
+        return x+' ÷ '+y+' = '+value+'. Check by multiplying '+value+' by '+y+' to get '+a+'.';
+      }
+    }
+    return null;
+  }
+
+  const api = Object.freeze({split, summary, context, answer, quiz, arithmetic, clear: () => { last = null; }});
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -1,0 +1,135 @@
+"""Run the actual Windows batch installer against a harmless local stand-in.
+
+cmd.exe chains into another batch file instead of returning from it, so the
+fixture must be a real executable. Windows' included .NET Framework compiler
+builds it in a temporary folder. No Android tools, USB access or APK are used.
+"""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+INSTALLER = 'Install-on-Windows.cmd'
+SERIAL = 'LUMEN123'
+FAKE = r"""
+using System;
+using System.IO;
+
+class TestDevice {
+    static int Main(string[] args) {
+        File.AppendAllText("commands.txt", String.Join("\t", args) + Environment.NewLine);
+        string command = String.Join(" ", args);
+        string mode = Environment.GetEnvironmentVariable("LUMEN_TEST_DEVICE");
+        if (command == "-d get-serialno") {
+            Console.WriteLine("LUMEN123");
+        } else if (command == "-s LUMEN123 get-state") {
+            Console.WriteLine(mode == "denied" ? "unauthorized" : "device");
+        } else if (command == "-s LUMEN123 shell getprop ro.product.model") {
+            Console.WriteLine(mode == "quest" ? "Quest 3" : "Other device");
+        } else if (command == "-s LUMEN123 shell getprop ro.product.device") {
+            Console.WriteLine(mode == "wrong" ? "other" : "eureka");
+        } else if (args.Length == 5 && args[2] == "install" && args[3] == "-r") {
+            Console.WriteLine(mode == "failed" ? "Failure [TEST]" : "Success");
+        } else if (command == "-s LUMEN123 shell am start -W -n study.lumen.quest/.MainActivity") {
+            Console.WriteLine("Status: ok");
+        } else {
+            return 2;
+        }
+        return 0;
+    }
+}
+"""
+
+
+@unittest.skipUnless(os.name == 'nt', 'Requires Windows cmd.exe and .NET Framework')
+class WindowsInstaller(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temp.cleanup)
+        cls.root = Path(temp.name)
+        cls.system = Path(os.environ['SystemRoot'])
+        paths = [cls.system / 'Microsoft.NET' / arch / 'v4.0.30319' / 'csc.exe'
+                 for arch in ('Framework64', 'Framework')]
+        compiler = next((p for p in paths if p.is_file()), None)
+        if compiler is None:
+            raise RuntimeError('Windows .NET Framework compiler missing from test runner.')
+        (cls.root / 'fixture.cs').write_text(FAKE, encoding='ascii')
+        subprocess.run([str(compiler), '/nologo', '/target:exe', '/out:fixture.exe', 'fixture.cs'],
+                       cwd=cls.root, check=True, timeout=45)
+
+    def run_installer(self, mode):
+        with tempfile.TemporaryDirectory(prefix='Quest setup ', dir=self.root) as tmp:
+            folder = Path(tmp)
+            shutil.copyfile(ROOT / INSTALLER, folder / INSTALLER)
+            apk = folder / 'Lumen-Quest.apk'
+            apk.write_bytes(b'Empty test fixture')
+            fake = folder / 'adb.exe'
+            shutil.copyfile(self.root / 'fixture.exe', fake)
+            # Restrict discovery to this fixture even if the runner has an Android SDK.
+            system32 = self.system / 'System32'
+            env = dict(os.environ)
+            env.update(PATH=str(system32), ANDROID_HOME=tmp, ANDROID_SDK_ROOT=tmp,
+                       LOCALAPPDATA=tmp, TEMP=tmp, TMP=tmp, LUMEN_ADB=str(fake),
+                       LUMEN_FROM_PS='1', LUMEN_TEST_DEVICE=mode)
+            run = subprocess.run([str(system32 / 'cmd.exe'), '/d', '/v:off', '/c', INSTALLER],
+                                 cwd=folder, env=env, stdin=subprocess.DEVNULL,
+                                 capture_output=True, text=True, errors='replace', timeout=30)
+            log = folder / 'commands.txt'
+            self.assertTrue(log.exists(), run.stdout + run.stderr)
+            calls = [line.split('\t') for line in log.read_text(encoding='utf-8-sig').splitlines()]
+            self.assertEqual(calls[0], ['-d', 'get-serialno'])
+            for call in calls[1:]:
+                self.assertEqual(call[:2], ['-s', SERIAL])
+            self.assertFalse([x for x in folder.glob('Lumen-*') if x.is_dir()])
+            return run, [args[2:] for args in calls[1:]], str(apk)
+
+    def test_setup_refuses_corrupt_package_before_install(self):
+        with tempfile.TemporaryDirectory(prefix="setup check ",dir=self.root) as tmp:
+            dest = Path(tmp)
+            for name in ("Setup-Lumen.cmd","SHA256SUMS.txt"):
+                shutil.copyfile(ROOT/name,dest/name)
+            (dest/"Lumen-Quest.apk").write_bytes(b"changed")
+            run = subprocess.run([str(self.system/'System32'/'cmd.exe'),'/d','/c','Setup-Lumen.cmd','--check'],
+                                 cwd=dest,stdin=subprocess.DEVNULL,capture_output=True,text=True,timeout=30)
+            self.assertEqual(run.returncode,1)
+            self.assertIn("could not be verified",run.stdout)
+            self.assertFalse((dest/"python-embed").exists())
+
+    def test_install_and_launch_by_model_or_product(self):
+        for mode in ('quest', 'eureka'):
+            with self.subTest(mode=mode):
+                result, commands, apk = self.run_installer(mode)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                expected = [['get-state'], ['shell', 'getprop', 'ro.product.model']]
+                if mode == 'eureka':
+                    expected.append(['shell', 'getprop', 'ro.product.device'])
+                self.assertEqual(commands, expected + [
+                    ['install', '-r', apk],
+                    ['shell', 'am', 'start', '-W', '-n', 'study.lumen.quest/.MainActivity']])
+
+    def test_wrong_or_unauthorized_device_never_installs(self):
+        for mode in ('wrong', 'denied'):
+            with self.subTest(mode=mode):
+                result, commands, _ = self.run_installer(mode)
+                self.assertNotEqual(result.returncode, 0)
+                expected = [['get-state']]
+                if mode == 'wrong':
+                    expected.extend([['shell', 'getprop', 'ro.product.model'],
+                                     ['shell', 'getprop', 'ro.product.device']])
+                    self.assertIn('Nothing installed', result.stdout)
+                self.assertEqual(commands, expected)
+
+    def test_install_failure_never_launches(self):
+        result, commands, apk = self.run_installer('failed')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(commands[-1], ['install', '-r', apk])
+        self.assertIn('Installation failed', result.stdout)
+
+
+if __name__ == '__main__':
+    unittest.main()

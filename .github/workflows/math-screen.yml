@@ -1,0 +1,35 @@
+name: Lumen Qwen4 adaptive math pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [validation/lumen-math]
+    paths:
+      - .github/workflows/math-screen.yml
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 36
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Check capacity on the temporary runner
+        run: |
+          df -h .
+          python3 -c 'import shutil,sys; sys.exit("Need 38 GB free for the pinned model") if shutil.disk_usage(".").free < 38_000_000_000 else None'
+      - name: Verify llama.cpp and the exact Lumen Q4 model
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 -o server.tar.gz https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-ubuntu-x64.tar.gz
+          echo "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b  server.tar.gz" | sha256sum -c -
+          tar -xzf server.tar.gz
+          python3 start_tutor.py --download-only --model "$RUNNER_TEMP/lumen.gguf" <<< y
+      - name: Retry two cut-off problems with topic-specific formulas and budgets
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LD_LIBRARY_PATH="$PWD/llama-b13171"
+          python3 -u stem/math_check.py --server "$PWD/llama-b13171/llama-server" --model "$RUNNER_TEMP/lumen.gguf" --parallel 2 --backend cpu --items 3 7 --output "$RUNNER_TEMP/math-report.json"

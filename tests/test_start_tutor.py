@@ -109,13 +109,13 @@ class Tests(unittest.TestCase):
         self.assertEqual(t.hardware.choose(hw,listing),"vulkan")
         self.assertEqual(hw["device"],"Vulkan1")
         self.assertIn("Likely to fit"," ".join(t.hardware.report(hw,"vulkan")))
-        args=t.server_command("server",self.path,KEY,"--device --fit-target --reasoning [on|off] --reasoning-budget N",hw,"proof.gguf",True)
+        args=t.server_command("server",self.path,"--device --fit-target --reasoning [on|off] --reasoning-budget N",hw,"proof.gguf",True)
         for flag,value in [("--device","Vulkan1"),("--threads","12"),("--threads-batch","16"),("--fit-target","2048"),
                            ("--lora","proof.gguf"),("--reasoning","on"),("--reasoning-budget","768")]:
             self.assertEqual(args[args.index(flag)+1],value)
         self.assertEqual(t.hardware.choose(hw,listing,"cpu"),"cpu")
         self.assertEqual(t.hardware.choose(hw,listing.splitlines()[0]),"cpu")
-        args=t.server_command("server",self.path,KEY,"--device --reasoning [on|off]",hw)
+        args=t.server_command("server",self.path,"--device --reasoning [on|off]",hw)
         self.assertEqual(args[args.index("--n-gpu-layers")+1],"0")
         self.assertEqual(args[args.index("--reasoning")+1],"off")
 
@@ -145,12 +145,37 @@ class Tests(unittest.TestCase):
             self.confirm.assert_not_called()
 
     def test_server_command(self):
-        args = t.server_command("server", self.path, KEY, "--no-webui --reasoning [on|off]")
+        args = t.server_command("server", self.path, "--no-webui --reasoning [on|off]")
         for flag, expected in (("--model", str(self.path)), ("--host","127.0.0.1"), ("--port","18932"),
                                ("--alias", t.MODEL), ("--ctx-size","16384"), ("--parallel","1"),
-                               ("--n-gpu-layers","auto"), ("--api-key", KEY), ("--reasoning","off")):
+                               ("--n-gpu-layers","auto"), ("--reasoning","off")):
             self.assertEqual(args[args.index(flag)+1], expected)
         self.assertIn("--no-webui",args)
+        self.assertNotIn("--api-key",args)
+        self.assertNotIn(KEY,args)
+
+    def test_require_engine_environment_support(self):
+        flags = "--api-key --alias --n-gpu-layers --parallel"
+        for suffix in ["", " (env: LLAMA_API_KEY_FILE)"]:
+            with patch.object(t, "command", side_effect=["server", flags + suffix]):
+                with self.assertRaisesRegex(t.Problem, "LLAMA_API_KEY"):
+                    t.inspect_server("server", {})
+        help_text = flags + " (env: LLAMA_API_KEY)"
+        with patch.object(t, "command", side_effect=["server", help_text]):
+            self.assertEqual(t.inspect_server("server", {}), help_text)
+
+    def test_engine_key_is_fresh_and_child_only(self):
+        env = {"PATH":"example", "llama_api_key":"old", "LLAMA_ARG_API_KEY_FILE":"old-file"}
+        before = env.copy()
+        with patch("subprocess.Popen") as start:
+            keys = [t.start_engine(["server"], env)[1] for _ in range(2)]
+        self.assertNotEqual(keys[0], keys[1])
+        self.assertEqual(env, before)
+        for key, call in zip(keys, start.call_args_list):
+            self.assertRegex(key, r"^[0-9a-f]{48}$")
+            self.assertEqual(call.args[0], ["server"])
+            self.assertEqual(call.kwargs["env"], {"PATH":"example", "LLAMA_API_KEY":key})
+            self.assertNotEqual(t.os.environ.get("LLAMA_API_KEY"), key)
 
     def test_local_chat_probe(self):
         seen = []
@@ -194,10 +219,11 @@ class Tests(unittest.TestCase):
         with contextlib.ExitStack() as stack:
             harness = Mock()
             stack.enter_context(patch.dict("sys.modules", {"harness":harness}))
-            stack.enter_context(patch.object(t, "ready"))
+            ready = stack.enter_context(patch.object(t, "ready"))
             stack.enter_context(patch.object(t, "quest", return_value=target))
             stack.enter_context(patch.object(t.sys.stdin,"isatty",return_value=False))
-            proc = stack.enter_context(patch("subprocess.Popen")).return_value
+            start = stack.enter_context(patch("subprocess.Popen"))
+            proc = start.return_value
             proc.poll.return_value = None
             bridge = stack.enter_context(patch.object(t,"command"))
             stack.enter_context(patch("threading.Event.wait",side_effect=KeyboardInterrupt))
@@ -206,7 +232,14 @@ class Tests(unittest.TestCase):
             self.assertEqual([call.args[0] for call in bridge.call_args_list],[
                 target + ["reverse","--no-rebind","tcp:18931","tcp:18931"],
                 target + ["reverse","--remove","tcp:18931"]])
-            harness.start_bridge.assert_called_once_with(KEY)
+            engine_key = start.call_args.kwargs["env"]["LLAMA_API_KEY"]
+            self.assertNotEqual(engine_key, KEY)
+            self.assertNotIn(KEY, start.call_args.args[0])
+            self.assertNotIn(KEY, start.call_args.kwargs["env"].values())
+            self.assertIn(KEY, sys.stdout.getvalue())
+            self.assertNotIn(engine_key, sys.stdout.getvalue())
+            ready.assert_called_once_with(proc, engine_key)
+            harness.start_bridge.assert_called_once_with(KEY, engine_key=engine_key)
             harness.start_bridge.return_value.shutdown.assert_called_once()
             proc.terminate.assert_called_once()
 

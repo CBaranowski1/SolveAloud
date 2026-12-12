@@ -47,10 +47,14 @@ public class MockTurn {
             String value = json.getString("text");
             if (ui.main != Thread.currentThread() || !slot.equals(json.getString("id"))
                 || value.contains("HIDDEN") || done) throw new AssertionError(data);
-            if (type.equals("delta")) text.append(value);
+            if (type.equals("plan")) {
+                if (text.length() != 0 || !slot.equals("planning")) throw new AssertionError("Unexpected plan");
+                new JSONObject(value);
+            } else if (type.equals("delta")) text.append(value);
             else {
                 done = true;
-                if (type.equals("done") && !text.toString().equals(value)) throw new AssertionError("Deltas: " + text);
+                if ((type.equals("done") || type.equals("incomplete")) && !text.toString().equals(value))
+                    throw new AssertionError("Deltas: " + text);
             }
             System.out.println(type + " " + data);
         } catch (Exception e) { throw new AssertionError(e); }
@@ -59,7 +63,7 @@ public class MockTurn {
         done = false;
         slot = name;
         text.setLength(0);
-        if (name.equals("verify") || name.equals("summary"))
+        if (name.equals("verify") || name.equals("summary") || name.equals("continue"))
             model.ask(name, key, "Study \u03b2", question, "bayes", 2, name);
         else model.ask(name, key, "Study \u03b2", question);
         while (!done) {
@@ -97,7 +101,9 @@ public class MockTurn {
         try {
             ask("badCode", "01234567890\uff11", "Should never reach server");
             ask("big", code, new String(new char[100001]).replace('\0', 'X'));
-            for (String key : new String[]{"normal","finished","auth","redirect","missing","bad","length","empty","overflow"})
+            for (String key : new String[]{"normal","finished","auth","redirect","missing","bad","length","empty","overflow",
+                    "lengthOpen","lengthTag","lengthEmpty","lengthSpace","lengthHidden","filtered","lengthError",
+                    "continue","planning","lengthSplit"})
                 ask(key, code, key);
             slot = "cancel";
             done = false;
@@ -119,6 +125,13 @@ public class MockTurn {
 def frame(text, finish=None):
     choice = {'delta': {'reasoning_content': 'HIDDEN', 'content': text}, 'finish_reason': finish}
     return 'data: ' + json.dumps({'choices': [choice]}, ensure_ascii=False) + '\r\n\r\n'
+
+
+PLAN = {'level': 'Advanced', 'limit': 6144, 'topics': ['Calculus III / flux'], 'formulas': ['example']}
+
+
+def packet(payload):
+    return 'data: ' + json.dumps(payload) + '\n\n'
 
 
 class Server(BaseHTTPRequestHandler):
@@ -156,8 +169,8 @@ class Server(BaseHTTPRequestHandler):
             assert req['messages'][0] == {'role': 'system', 'content': 'Study β'}
             assert req['messages'][1]['role'] == 'user'
             mode = req['messages'][1]['content']
-            assert req['max_tokens'] == (4096 if mode == 'verify' else 2048)
-            if mode in ('verify', 'summary'):
+            assert 'max_tokens' not in req and 'max_completion_tokens' not in req
+            if mode in ('verify', 'summary', 'continue'):
                 assert req['lumen'] == {'id': 'bayes', 'page': 2, 'task': mode}
             else:
                 assert 'lumen' not in req
@@ -182,10 +195,26 @@ class Server(BaseHTTPRequestHandler):
                 time.sleep(.25)
                 self.wfile.write(frame('late', 'stop').encode())
                 return
+            if mode == 'planning':
+                data = (packet({'lumen_plan': {'level': 'x' * 6100}})
+                        + packet({'lumen_plan': {'level': 'HIDDEN'}, 'choices': []})
+                        + packet({'lumen_plan': PLAN})
+                        + packet({'lumen_plan': {'level': 'HIDDEN'}})
+                        + frame('Visible ') + frame('answer.', 'stop'))
+                self.wfile.write(data.encode())
+                return
             data = {
                 'missing': frame('unfinished'),
                 'bad': 'data: {broken\n\n',
-                'length': frame('incomplete', 'length'),
+                'length': frame('A < B: <th') + frame('ink>HIDDEN</thi') + frame('nk>β 🧠', 'length'),
+                'lengthOpen': frame('Visible') + frame('<think>HIDDEN', 'length'),
+                'lengthTag': frame('Visible<th', 'length'),
+                'lengthEmpty': frame(None, 'length'),
+                'lengthSpace': frame(' \n\t\u00a0\u200b', 'length'),
+                'lengthHidden': frame('<think>HIDDEN</think>', 'length'),
+                'filtered': frame('Unfinished', 'content_filter'),
+                'lengthError': frame('Unfinished') + packet({'error': 'failed', 'choices': [{'finish_reason': 'length'}]}),
+                'lengthSplit': packet({'choices': [{'delta': {'content': 'Visible\ud83e'}, 'finish_reason': 'length'}]}),
                 'empty': frame('<think>HIDDEN</think>', 'stop'),
                 'overflow': 'data: ' + 'x' * 140000 + '\n\n',
             }.get(mode, frame('ok', 'stop'))
@@ -221,28 +250,39 @@ def main():
                 server.shutdown()
     assert not ERRORS, ERRORS
     assert SEEN == ['normal', 'finished', 'auth', 'redirect', 'missing', 'bad', 'length', 'empty',
-                    'overflow', 'cancel', 'after', 'verify', 'summary', 'save-book', 'delete',
+                    'overflow', 'lengthOpen', 'lengthTag', 'lengthEmpty', 'lengthSpace', 'lengthHidden',
+                    'filtered', 'lengthError', 'continue', 'planning', 'lengthSplit',
+                    'cancel', 'after', 'verify', 'summary', 'save-book', 'delete',
                     'save-auth', 'save-redirect', 'save-missing'], SEEN
     terminal = {}
+    plans = []
     for line in result.stdout.splitlines():
         kind, data = line.split(' ', 1)
         record = json.loads(data)
-        if kind != 'delta':
+        if kind == 'plan':
+            plans.append((record['id'], json.loads(record['text'])))
+        elif kind != 'delta':
             terminal[record['id']] = (kind, record['text'])
     assert terminal['normal'] == ('done', 'A < B\nβ 🧠 → x'), terminal
     assert terminal['finished'] == terminal['after'] == ('done', 'ok')
     assert 'pairing' in terminal['auth'][1].lower()
     assert 'redirect' in terminal['redirect'][1].lower()
     assert 'cancel' not in terminal
-    for mode in ('badCode', 'big', 'auth', 'redirect', 'missing', 'bad', 'length', 'empty', 'overflow'):
+    assert terminal['length'] == ('incomplete', 'A < B: β 🧠')
+    for mode in ('lengthOpen', 'lengthTag', 'lengthSplit'):
+        assert terminal[mode] == ('incomplete', 'Visible'), mode
+    assert plans == [('planning', PLAN)]
+    assert terminal['planning'] == ('done', 'Visible answer.')
+    for mode in ('badCode', 'big', 'auth', 'redirect', 'missing', 'bad', 'empty', 'overflow',
+                 'lengthEmpty', 'lengthSpace', 'lengthHidden', 'filtered', 'lengthError'):
         assert terminal[mode][0] == 'aiError', mode
-    assert terminal['verify'] == terminal['summary'] == ('done', 'ok')
+    assert terminal['verify'] == terminal['summary'] == terminal['continue'] == ('done', 'ok')
     assert terminal['bookSave'] == ('synced', 'Saved on computer.')
     assert terminal['bookDelete'] == ('synced', 'Deleted.')
     assert '16 MiB' in terminal['bookLarge'][1]
     for mode in ('bookCode', 'bookExtra', 'bookFalse', 'bookLarge', 'bookAuth', 'bookRedirect', 'bookNoReceipt'):
         assert terminal[mode][0] == 'syncError', mode
-    print('Passed 15 computer-mode checks and 9 ordered notebook checks.')
+    print('Passed 25 computer-mode checks and 9 ordered notebook checks.')
 
 
 if __name__ == '__main__':
