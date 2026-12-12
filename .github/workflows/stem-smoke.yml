@@ -1,0 +1,51 @@
+name: Lumen Qwen4 adapter integration test
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/verified-stem]
+    paths:
+      - .github/workflows/stem-smoke.yml
+permissions:
+  contents: read
+jobs:
+  adapter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Check capacity on the temporary runner
+        run: |
+          df -h .
+          python3 -c 'import shutil,sys; sys.exit("Need 38 GB free for the pinned model") if shutil.disk_usage(".").free < 38_000_000_000 else None'
+      - name: Verify llama.cpp and the exact Lumen Q4 model
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 -o server.tar.gz https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-ubuntu-x64.tar.gz
+          echo "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b  server.tar.gz" | sha256sum -c -
+          tar -xzf server.tar.gz
+          python3 start_tutor.py --download-only --model "$RUNNER_TEMP/lumen.gguf" <<< y
+      - name: Exercise feature extraction, fit and GGUF reload on a small verified sample
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/pilot"
+          source "$RUNNER_TEMP/pilot/bin/activate"
+          python -m pip install --disable-pip-version-check --only-binary=:all: numpy==2.3.5
+          export LD_LIBRARY_PATH="$PWD/llama-b13171"
+          export OPENBLAS_NUM_THREADS=2
+          python -u stem/fit_head.py --model "$RUNNER_TEMP/lumen.gguf" --runtime "$PWD/llama-b13171" --threads 4 --focus verified --limit 12 --output-dir "$RUNNER_TEMP/stem" --test-reload
+          cd "$RUNNER_TEMP/stem"
+          sha256sum reader-head.gguf
+          python -m json.tool fit-report.json
+      - name: Save experimental adapter and diagnostics only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: experimental-adapter-smoke
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/stem/reader-head.gguf
+            ${{ runner.temp }}/stem/fit-report.json

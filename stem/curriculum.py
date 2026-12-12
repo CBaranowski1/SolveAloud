@@ -14,6 +14,11 @@ from random import Random
 import json
 import re
 
+if __package__:
+    from . import verified_examples
+else:
+    import verified_examples
+
 HERE = Path(__file__).resolve().parent
 TRAIN = []
 TEST = []
@@ -703,7 +708,11 @@ def challenges():
 
 
 def validate():
-    verify(Counter(x["domain"] for x in TRAIN), Counter({d:77 for d in DOMAINS}))
+    additions = verified_examples.examples()
+    verify(TRAIN[-len(additions):], additions)
+    verify(Counter(map(verified_examples.family, additions)),
+           Counter({f: 6 for f in verified_examples.FAMILIES}))
+    verify(Counter(x["domain"] for x in TRAIN[:-len(additions)]), Counter({d:77 for d in DOMAINS}))
     verify(Counter(x["domain"] for x in TEST), Counter({d:9 for d in DOMAINS}))
     verify(len(FAMILIES), 65)
     for (domain, family), count in FAMILIES.items():
@@ -740,10 +749,13 @@ def main():
     reasoning_examples()
     concepts()
     challenges()
-    validate()
+    # Shuffle the original splits first to preserve their order and test set.
     rng = Random(23041)
+    rng.shuffle(TRAIN)
+    rng.shuffle(TEST)
+    TRAIN.extend(verified_examples.examples())
+    validate()
     for filename, rows in [("train.jsonl", TRAIN), ("heldout.jsonl", TEST)]:
-        rng.shuffle(rows)
         out = HERE / filename
         packed = "".join(json.dumps(row, ensure_ascii=False, allow_nan=False)+"\n" for row in rows)
         out.write_bytes(packed.encode("utf-8"))

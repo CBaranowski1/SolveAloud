@@ -150,6 +150,8 @@ def _runtime(directory):
         ("llama_model_n_embd", I, (V,)), ("llama_model_n_embd_out", I, (V,)),
         ("llama_model_meta_val_str", I, (V, S, V, Z)),
         ("llama_init_from_model", V, (V, ContextParams)),
+        ("llama_adapter_lora_init", V, (V, S)),
+        ("llama_set_adapters_lora", I, (V, C.POINTER(V), Z, PF)),
         ("llama_get_memory", V, (V,)), ("llama_memory_clear", None, (V, B)),
         ("llama_tokenize", I, (V, S, I, PI, I, B, B)),
         ("llama_decode", I, (V, Batch)), ("llama_get_logits", PF, (V,)),
@@ -260,6 +262,16 @@ class Features:
     def __exit__(self, *_):
         self.close()
 
+    def activate(self, path):
+        """Apply one local adapter at unit scale. The model owns its lifetime."""
+        if not self.ctx:
+            raise RuntimeError("Open Features in a with statement first.")
+        adapter = self.lib.llama_adapter_lora_init(self.model, str(Path(path).resolve()).encode("utf-8"))
+        if not adapter:
+            raise RuntimeError("llama.cpp rejected the exported LoRA.")
+        if self.lib.llama_set_adapters_lora(self.ctx, (V * 1)(adapter), 1, (F * 1)(1.0)):
+            raise RuntimeError("llama.cpp failed to activate the exported LoRA.")
+
     def _eval(self, tensor, ask, user_data):
         # Never let Python exceptions cross a C callback boundary.
         try:
@@ -292,12 +304,14 @@ class Features:
             raise ValueError("Tokenization failed.")
         return list(buf[:n])
 
-    def sample(self, question, answer):
+    def sample(self, question, answer, *, audit=False):
         """Return [answer tokens, width], [answer tokens, 32] IDs and matching raw logits.
 
         Each feature is computed *before* its target token. Column 0 is the target
         and the next 31 columns are its highest-logit distinct alternatives.
-        Answers are clipped to fit a 512-token context. No EOS loss is added.
+        Long examples are rejected to avoid silently clipping solutions.
+        With audit=True also return per-token negative log likelihood over the
+        entire vocabulary, so different top-31 sets can be compared fairly.
         """
         if not self.ctx:
             raise RuntimeError("Open Features in a with statement first.")
@@ -307,7 +321,9 @@ class Features:
         prefix += self._tokens("<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", True)
         if len(prefix) >= LIMIT:
             raise ValueError("Question exceeds the 512-token feature context.")
-        targets = self._tokens(answer.strip())[:LIMIT - len(prefix)]
+        targets = self._tokens(answer.strip())
+        if len(prefix) + len(targets) > LIMIT:
+            raise ValueError("Worked solution exceeds the 512-token feature context.")
         if not targets:
             raise ValueError("No answer tokens.")
         inputs = prefix + targets[:-1]
@@ -315,6 +331,8 @@ class Features:
         X = np.empty((len(targets), self.width), dtype=np.float32)
         candidates = np.empty((len(targets), K), dtype=np.int32)
         scores = np.empty((len(targets), K), dtype=np.float32)
+        if audit:
+            nll = np.empty(len(targets), dtype=np.float64)
         self.lib.llama_memory_clear(self.memory, True)
         for start in range(0, len(inputs), BATCH):
             part = inputs[start:start + BATCH]
@@ -355,6 +373,9 @@ class Features:
                 candidates[j, 0] = targets[j]
                 candidates[j, 1:] = top[top != targets[j]][:K - 1]
                 scores[j] = row[candidates[j]]
+                if audit:
+                    peak = row[top[0]]
+                    nll[j] = float(peak - scores[j, 0]) + np.log(np.exp(row - peak).sum(dtype=np.float64))
         if not np.any(X) or not np.any(scores):
             raise RuntimeError("Empty output. A complete model with real weights is required.")
-        return X, candidates, scores
+        return (X, candidates, scores, nll) if audit else (X, candidates, scores)
