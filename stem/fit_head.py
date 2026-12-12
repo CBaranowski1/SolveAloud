@@ -138,21 +138,25 @@ def question_key(text):
     return re.sub(r'\s+', ' ', text).strip().rstrip('?.!')
 
 
+def template_key(text):
+    return re.sub(r'[\d\W_]+', ' ', question_key(text)).strip()
+
+
 def split_examples(rows, focus='all', limit=0):
     """Keep repeated templates together. Always reserve the release questions."""
     if limit and not 10 <= limit <= 1000:
         raise ValueError('Choose a limit from 10 to 1,000, or zero for all examples.')
     heldout, _ = load_questions()
     heldout += json.loads((HERE / 'math_levels.json').read_text(encoding='utf-8'))
-    reserved = {question_key(r['question']) for r in heldout}
-    reserved.update(question_key(q) for q, _ in PROBES)
+    reserved = {template_key(r['question']) for r in heldout}
+    reserved.update(template_key(q) for q, _ in PROBES)
     by_question = {}
     for row in rows:
         if not isinstance(row, dict) or not all(isinstance(row.get(k), str) and row[k].strip()
                                                 for k in ('question', 'answer')):
             raise ValueError('Every example needs a question and a worked answer.')
         key = question_key(row['question'])
-        if key in by_question or key in reserved:
+        if key in by_question or template_key(key) in reserved:
             raise ValueError('Duplicate or reserved evaluation question in training data.')
         by_question[key] = row
     if focus == 'verified':
@@ -170,19 +174,42 @@ def split_examples(rows, focus='all', limit=0):
     rows = list(rows)
     rng = np.random.default_rng(936)
     rng.shuffle(rows)
-    rows = rows[:limit or len(rows)]
-    if not 10 <= len(rows) <= 1000:
+    size = min(limit or len(rows), len(rows))
+    if not 10 <= size <= 1000:
         raise ValueError('Provide 10 to 1,000 examples.')
+    from curriculum import family_index
+    from verified_examples import FAMILIES
+    families = {question_key(q): group for q, group in family_index().items()}
     groups = {}
     for row in rows:
-        # Heuristic for other data, e.g. repeated questions with new coefficients.
-        template = re.sub(r'[+-]?\d+(?:\.\d+)?', '#', question_key(row['question']))
-        groups.setdefault(template, []).append(row)
+        # The supplied data have true family IDs. For custom questions only,
+        # group likely variants by ignoring numbers and punctuation.
+        key = question_key(row['question'])
+        group = families.get(key, ('custom', template_key(key)))
+        groups.setdefault(group, []).append(row)
     dev, train = [], []
-    for group in sorted(groups.values(), key=len):
-        (dev if len(dev) < max(2, len(rows)//8) else train).extend(group)
+    domains = {}
+    # Keep the same two advanced validation families as the focused split.
+    def order(group):
+        family = group[1]
+        return 0 if family in DEV_FAMILIES else 2 if family in FAMILIES else 1
+    for domain, family in sorted(groups, key=order):
+        domains.setdefault(domain, []).append(groups[domain, family])
+    # Rotate across domains instead of overrepresenting the largest one.
+    while any(domains.values()):
+        for batches in domains.values():
+            if batches:
+                group = batches.pop(0)
+                (dev if len(dev) < max(2, len(rows)//8) else train).extend(group)
     if len(train) < 2:
         raise ValueError('Use more independent question templates for a disjoint split.')
+    # Choose small runs from the full partition, so changing --limit cannot
+    # move yesterday's training questions into today's development set.
+    if size < len(rows):
+        rng.shuffle(train)
+        rng.shuffle(dev)
+        dev_count = max(2, size // 8, size - len(train))
+        return train[:size - dev_count], dev[:dev_count]
     return train, dev
 
 

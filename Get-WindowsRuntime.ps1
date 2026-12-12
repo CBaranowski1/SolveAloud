@@ -7,6 +7,7 @@ From a fresh Git clone, review this file, then run from the repository root:
   powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Get-WindowsRuntime.ps1
 No administrator privileges or system Python are required. Allow 400 MB free.
 This downloads Python, NumPy, the llama.cpp Vulkan server and license notices.
+Run Get-MathRuntime.ps1 for optional local SymPy and Lean checks.
 Keep the APK in the project root. Setup-Lumen.cmd handles the headset and model setup.
 #>
 [CmdletBinding()]

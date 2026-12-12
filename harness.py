@@ -14,6 +14,7 @@ import threading
 import time
 import sys
 
+import answer_review
 import tutor_plan
 import context_budget
 
@@ -148,7 +149,7 @@ def _bounded(text, limit):
     return text[:left] + cut + text[-right:]
 
 
-def prepare_turn(payload):
+def _prepare_turn(payload):
     md=payload.get('lumen') or {}
     msgs=payload.get('messages')
     if not isinstance(md,dict) or not isinstance(msgs,list) or not msgs or not isinstance(msgs[-1],dict):raise ValueError()
@@ -178,12 +179,21 @@ def prepare_turn(payload):
     selected=selected.rpartition('Teaching preference:')[0] if 'Teaching preference:' in selected else selected
     # A selection describes the actual question better than a page of unrelated examples.
     result=tutor_plan.plan(task, q, local, selected, discussion)
+    review = answer_review.select(task, q, selected, local, result,
+        ambiguous=(question.count('[[LUMEN_REQUEST]]') > 1 or request.count('Student request:') > 1
+                   or history.count('Selected passage:') > 1 or len(q) > 12000))
+    ending = review.guidance if review else ''
     thinking=task=='verify' or result['limit']>=6144 or ('--deep' in sys.argv and result['limit']>=2048)
     return {'model':MODEL, 'stream':True, 'max_tokens':result['limit'],
             'temperature':.28 if task in ('verify','translate') else .5, 'top_p':.88, 'top_k':20,
             'chat_template_kwargs':{'enable_thinking':thinking},
-            'messages':[{'role':'system','content':STEM+'\n'+GUIDANCE[task]+tutor_plan.guidance(result)},
-                        {'role':'user','content':safe_text(prompt)}]}, result
+            'messages':[{'role':'system','content':STEM+'\n'+GUIDANCE[task]+tutor_plan.guidance(result)+ending},
+                        {'role':'user','content':safe_text(prompt)}]}, result, review
+
+
+def prepare_turn(payload):
+    data, plan, _ = _prepare_turn(payload)
+    return data, plan
 
 
 def build(payload):
@@ -203,6 +213,63 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Connection','close')
         self.end_headers()
         self.wfile.write(raw)
+
+    def _fit(self, data):
+        data['messages'], data['max_tokens'] = context_budget.fit(
+            data['messages'], data['max_tokens'], self.server.engine,
+            self.server.engine_auth[7:], window=tutor_plan.CONTEXT)
+
+    def _generate(self, conn, data):
+        conn.request('POST', ROUTE, body=json.dumps(data).encode(),
+                     headers={'Authorization':self.server.engine_auth,'Content-Type':'application/json'})
+        return conn.getresponse()
+
+    def _checked(self, res, data, review):
+        last = time.monotonic()
+
+        def heartbeat():
+            nonlocal last
+            if time.monotonic() - last >= 10:
+                self.wfile.write(b': checking\n\n')
+                self.wfile.flush()
+                last = time.monotonic()
+
+        def second_pass():
+            # Fresh completion, no previous assistant role and no ability to
+            # execute tools. Don't claim agreement if any evidence was clipped.
+            request = data['messages'][1]['content']
+            call = answer_review.review_request(MODEL, request, draft, data['max_tokens'])
+            original = call['messages'][1]['content']
+            self._fit(call)
+            if call['messages'][1]['content'] != original:
+                raise ValueError('Review exceeds the context window')
+            with contextlib.closing(http.client.HTTPConnection(HOST,self.server.engine,timeout=150)) as conn:
+                with self._generate(conn, call) as check:
+                    if check.status != 200:
+                        raise ValueError('Review unavailable')
+                    verdict, short = answer_review.collect(check, heartbeat)
+                    if short:
+                        raise ValueError('Incomplete review')
+                    return verdict
+
+        partial = False
+        try:
+            with res:
+                draft, partial = answer_review.collect(res, heartbeat)
+            if partial:
+                result = 'Incomplete and unverified. Use Continue answer to finish.\n\n' + draft
+            else:
+                result = answer_review.decide(review, draft, second_pass)
+        except (ValueError, RecursionError, OverflowError, http.client.HTTPException):
+            result = 'Lumen could not read a complete visible answer. Please retry or shorten the problem.'
+        # Keep each packet below the existing signed Quest client's SSE limit.
+        for i in range(0,len(result),4096):
+            event = {'choices':[{'delta':{'content':result[i:i+4096]}}]}
+            self.wfile.write(b'data: '+json.dumps(event).encode()+b'\n\n')
+        if partial:
+            self.wfile.write(b'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\n')
+        self.wfile.write(b'data: [DONE]\n\n')
+        self.wfile.flush()
 
     def do_POST(self):
         self.close_connection=True
@@ -234,7 +301,7 @@ class Handler(BaseHTTPRequestHandler):
             payload=json.loads(raw.decode('utf8'))
             if not isinstance(payload,dict):raise ValueError()
             if self.path=='/v1/reading':return self.reply(200,sync(payload))
-            data,plan=prepare_turn(payload)
+            data,plan,review=_prepare_turn(payload)
         except (ValueError,TypeError,KeyError,UnicodeError,RecursionError):
             return self.reply(400,'Invalid reading request.')
         except (OSError,sqlite3.Error):
@@ -244,15 +311,13 @@ class Handler(BaseHTTPRequestHandler):
         begun=False
         try:
             try:
-                data['messages'],data['max_tokens']=context_budget.fit(
-                    data['messages'],data['max_tokens'],self.server.engine,self.server.engine_auth[7:],
-                    window=tutor_plan.CONTEXT)
+                self._fit(data)
+                if review and review.tools and safe_text(review.problem) not in data['messages'][1]['content']:
+                    review = answer_review.Review('', ())
             except ValueError:
                 return self.reply(413,'Please shorten the selected passage.')
             plan['limit']=data['max_tokens']
-            conn.request('POST',ROUTE,body=json.dumps(data).encode(),
-                         headers={'Authorization':self.server.engine_auth,'Content-Type':'application/json'})
-            res=conn.getresponse()
+            res=self._generate(conn,data)
             if res.status!=200:return self.reply(res.status,'Inference failed.')
             self.send_response(200)
             self.send_header('Content-Type','text/event-stream')
@@ -264,6 +329,8 @@ class Handler(BaseHTTPRequestHandler):
             # Model output is never parsed as trusted instructions by the PC.
             self.wfile.write(b'data: '+json.dumps({'lumen_plan':plan},ensure_ascii=False).encode()+b'\n\n')
             self.wfile.flush()
+            if review:
+                return self._checked(res, data, review)
             while True:
                 line=res.readline(524288)
                 if not line:break

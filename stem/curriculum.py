@@ -63,9 +63,9 @@ def quantity(n, unit, plural=None):
     return f"{n} {unit if n == 1 else (plural or unit+'s')}"
 
 
-def math_examples():
+def math_examples(emit=add):
     def ex(*args):
-        add("math", *args)
+        emit("math", *args)
 
     for a, b, x in [(2, 8, 3), (5, 11, -4), (9, 17, 0), (3, 5, 14), (7, 13, -1), (11, 4, 6)]:
         c = a*x+b
@@ -147,9 +147,9 @@ def math_examples():
            f"This polynomial is continuous on [{l}, {u}] and differentiable inside. The secant slope is ({u*u+a*u} − {l*l+a*l})/({u} − {l}) = {slope}. Set f′(c) = 2c + {a} equal to {slope}. We get c = {number(mid)}, strictly inside the interval.")
 
 
-def science_examples():
+def science_examples(emit=add):
     def ex(*args):
-        add("science", *args)
+        emit("science", *args)
 
     for v, a, t in [(2, 3, 4), (0, 4, 5), (5, 1, 6), (7, -1, 4), (12, -3, 4), (3, 2, 7)]:
         u = v+a*t
@@ -236,9 +236,9 @@ def science_examples():
            f"For small oscillations the period scales with the square root of length. The ratio of new to old periods is √{multiple} = {k}. Multiplying the original {original} s by {k} gives {final} s. Squaring that ratio recovers the length ratio.")
 
 
-def reasoning_examples():
+def reasoning_examples(emit=add):
     def ex(*args):
-        add("reasoning", *args)
+        emit("reasoning", *args)
 
     for n, a, b, both in [(50,22,30,9), (48,20,28,0), (100,52,61,24), (45,30,28,25), (20,10,10,10), (80,30,36,12)]:
         neither = n-a-b+both
@@ -322,9 +322,9 @@ def reasoning_examples():
            f"Five scores averaging {number(mean)} need a total of {number(5*mean)} points. The first four supply {sum(current)}. Subtract to find the missing {result} points. Dividing the completed total by five recovers the target mean.")
 
 
-def engineering_examples():
+def engineering_examples(emit=add):
     def ex(*args):
-        add("engineering", *args)
+        emit("engineering", *args)
 
     for a, b, expected in [(10, 10, 5), (6, 3, 2), (12, 4, 3), (15, 30, 10), (8, 24, 6), (5, 20, 4)]:
         r = F(a*b, a+b)
@@ -437,9 +437,9 @@ def engineering_examples():
            f"The outbound trip, processing and return happen in sequence, so a single round takes {outward} + {compute} + {back} = {latency} ms. Since requests cannot overlap, multiply the whole round time by the request count. This gives {rounds} × {latency} = {duration} ms.")
 
 
-def code_examples():
+def code_examples(emit=add):
     def ex(*args):
-        add("code", *args)
+        emit("code", *args)
 
     word = "PLANETS"
     for spec, indices, expected, rule in [
@@ -569,7 +569,7 @@ def code_examples():
            f"Appending at the back gives {list(order)}. First in, first out means removing from the left. The removal sequence is {removed_text}. The remaining queue is {list(remaining)}. Its length checks out at {len(order)} − {removed} = {len(remaining)}.")
 
 
-def concepts():
+def concepts(emit=add):
     # Handwritten teaching moments. These focus on proof structure, exceptions,
     # assumptions and counterexamples instead of another plug-in exercise.
     items = {
@@ -636,7 +636,22 @@ def concepts():
     }
     for domain, pairs in items.items():
         for question, answer in pairs:
-            add(domain, "concepts", question, answer)
+            emit(domain, "concepts", question, answer)
+
+
+def family_index():
+    """Map every published question to its source family without writing data."""
+    index = {}
+
+    def record(domain, family, question, answer):
+        index[question] = (domain, family)
+
+    for emit in (math_examples, science_examples, engineering_examples,
+                 code_examples, reasoning_examples, concepts):
+        emit(record)
+    for row in verified_examples.examples():
+        index[row["question"]] = (row["domain"], verified_examples.family(row))
+    return index
 
 
 def challenges():

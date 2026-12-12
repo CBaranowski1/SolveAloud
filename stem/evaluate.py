@@ -140,6 +140,9 @@ def score(rows,answers):
     domains = {}
     correct = 0
     for i,(row,predicted) in enumerate(zip(rows,answers),1):
+        if predicted is not None and (not isinstance(predicted,str) or
+                                      parse("FINAL: "+predicted) != predicted):
+            raise Problem("Invalid prediction in comparison report.")
         bucket = domains.setdefault(row["domain"],{"total":0,"correct":0,"errors":[]})
         bucket["total"] += 1
         if predicted is not None and Decimal(predicted)==Decimal(str(row["expected"])):
@@ -156,8 +159,14 @@ def compare(rows,baseline,candidate):
     a,b = score(rows,baseline),score(rows,candidate)
     gain = b["correct"] - a["correct"]
     changes = {d:b["domains"][d]["correct"]-x["correct"] for d,x in a["domains"].items()}
+    def misses(result):
+        return {error["id"] for bucket in result["domains"].values() for error in bucket["errors"]}
+    prior, current = misses(a), misses(b)
+    # A win on another question in the same domain must not hide a regression.
+    lost = sorted(current - prior)
     return {"baseline":a,"candidate":b,"delta_correct":gain,"domain_deltas":changes,
-            "passed":gain>=2 and min(changes.values())>=0}
+            "gained_ids":sorted(prior - current),"lost_ids":lost,
+            "passed":gain>=2 and not lost}
 
 
 def approval_for(identity):
@@ -252,7 +261,7 @@ def main():
     report = {"identity":identity,"model":tutor.MODEL,"backend":backend,"seed":SEED,"temperature":0,
               "seconds":round(time.monotonic()-started,2),"system_prompt":PROMPT,
               "scope":"A small local numeric check. It cannot establish general tutoring skill, proof quality or safety.",
-              "rule":"Exact final numeric match. Gain at least two correct answers overall and lose none by domain total.",
+              "rule":"Exact final numeric match. Gain at least two correct answers and lose no previously correct answer.",
               "results":result}
     write_json(REPORT,report)
     for d in DOMAINS:
@@ -260,6 +269,8 @@ def main():
                                           result["candidate"]["domains"][d]["correct"]))
     print("Total: {}/{} -> {}/{}.".format(result["baseline"]["correct"],len(questions),
                                           result["candidate"]["correct"],len(questions)))
+    if result["lost_ids"]:
+        print("Previously correct questions missed:", result["lost_ids"])
     print(report["scope"],"Report:",REPORT)
     if result["passed"]:
         write_json(APPROVAL,approval_for(identity))

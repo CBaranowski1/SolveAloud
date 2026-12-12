@@ -29,6 +29,13 @@ if not exist "%~dp0llama.cpp\llama-server.exe" goto extract
 if not exist "%SystemRoot%\System32\MSVCP140.dll" goto vc
 if not exist "%SystemRoot%\System32\VCRUNTIME140_1.dll" goto vc
 if "%verifyOnly%"=="1" exit /b 0
+if not exist "%~dp0Install-Math-Checks.cmd" goto connect
+if not exist "%~dp0python-embed\sympy-1.14.0.dist-info" goto math
+if not exist "%~dp0python-embed\mpmath-1.3.0.dist-info" goto math
+if exist "%~dp0lean-runtime\bin\lean.exe" goto connect
+:math
+call "%~dp0Install-Math-Checks.cmd" --setup
+:connect
 echo Connect one Quest 3 with USB debugging enabled. Keep the cable connected.
 echo This installs the headset app and starts the PC tutor.
 set "LUMEN_FROM_PS=1"

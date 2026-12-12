@@ -20,6 +20,7 @@ local.properties
 *.bak
 /llama.cpp/
 /python-embed/
+/lean-runtime/
 /platform-tools/
 .lumen-runtime-*/
 __pycache__/

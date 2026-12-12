@@ -22,6 +22,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import harness
+import answer_review
 
 TITLE = "Practice motion notebook"
 FIRST = "Speed is the distance traveled per unit of time.\n\nv = d / t"
@@ -49,6 +50,10 @@ class Model(BaseHTTPRequestHandler):
         parts = PRACTICE if harness.GUIDANCE["quiz"] in instruction else EXPLANATION
         more = harness.GUIDANCE["continue"] in instruction
         cut = "Find the directional derivative" in request["messages"][1]["content"] and not more
+        if instruction == answer_review.REVIEW_PROMPT:
+            cut = False
+            assert request['json_schema'] == answer_review.SCHEMA
+            parts = [json.dumps({'status':'agree','detail':'The units are consistent.'})]
         if cut:
             parts = ["Start by computing the gradient."]
         if more:
@@ -227,6 +232,10 @@ def run():
             click("apply")
 
         def ask(task, parts):
+            reviewed = task == 'verify'
+            if reviewed:
+                parts = ['Qwen’s second pass agreed. No formal check.\n\n' + ''.join(parts)
+                         + '\n\nCross-check: The units are consistent.']
             page.evaluate("events.length = 0")
             if task in ("guide", "verify", "translate"):
                 click("more")
@@ -237,11 +246,12 @@ def run():
             trace = page.evaluate("events.filter(e => ['delta','done'].includes(e.type))")
             assert [e["type"] for e in trace] == ["delta"] * len(parts) + ["done"]
             assert [e["text"] for e in trace[:-1]] == parts
-            assert trace[0]["rendered"].strip() == parts[0].strip()
+            if not reviewed:
+                assert trace[0]["rendered"].strip() == parts[0].strip()
             assert trace[-1]["text"] == "".join(parts)
             assert page.evaluate("doc.chat.at(-1).a") == "".join(parts)
             assert quest.tasks[-1] == (task, key, 2)
-            request = model.requests[-1]
+            request = model.requests[-2 if reviewed else -1]
             assert request["stream"] and request["model"] == harness.MODEL
             assert harness.GUIDANCE[task] in request["messages"][0]["content"]
             prompt = request["messages"][1]["content"]
@@ -290,9 +300,9 @@ def run():
         ask("guide", EXPLANATION)
         page.fill("#question", "I calculated 5 m/s. Check my arithmetic.")
         assert "5 m/s" in ask("verify", EXPLANATION)
-        assert model.requests[-1]["chat_template_kwargs"]["enable_thinking"]
+        assert model.requests[-2]["chat_template_kwargs"]["enable_thinking"]
         ask("translate", EXPLANATION)
-        assert len(model.requests) == 8 and not quest.open_streams
+        assert len(model.requests) == 9 and not quest.open_streams
 
         click("more")
         click("cards")
@@ -304,7 +314,7 @@ def run():
         click("fc-good")
         assert page.evaluate("cardStats().due") == before - 1
         click("close")
-        assert len(model.requests) == 8 and harness.load(key) == [FIRST, SECOND]
+        assert len(model.requests) == 9 and harness.load(key) == [FIRST, SECOND]
 
         # Simple calculations must stay on the headset even when paired.
         start_count = len(quest.tasks)
@@ -312,7 +322,7 @@ def run():
         click("send")
         until("doc.chat.at(-1).label === 'Calculator · on device'")
         assert '3/4' in page.locator('.reply').last.inner_text()
-        assert len(quest.tasks) == start_count and len(model.requests) == 8
+        assert len(quest.tasks) == start_count and len(model.requests) == 9
 
         # Make the fixture hit a length stop, then resume through the real bridge.
         page.fill("#question", "Find the directional derivative of f(x,y)=xy at (2,1) toward (5,5).")
@@ -327,12 +337,13 @@ def run():
         click("prev")
         page.get_by_role("button",name="Continue answer",exact=True).click()
         until("doc.chat.at(-1).a.includes('dot product')")
-        assert model.requests[-1]["max_tokens"] >= 6144
+        assert model.requests[-1]["messages"][0]["content"] == answer_review.REVIEW_PROMPT
+        assert model.requests[-2]["max_tokens"] >= 6144
         assert quest.tasks[-1] == ("continue",key,2)
         assert "Find the directional derivative" in model.requests[-1]["messages"][1]["content"]
         assert "computing the gradient" in model.requests[-1]["messages"][1]["content"]
         assert page.evaluate("doc.chat.at(-2).continued===true && doc.index===1")
-        assert len(model.requests)==10 and not quest.open_streams
+        assert len(model.requests)==12 and not quest.open_streams
         click("library")
         page.fill("#find", TITLE)
         page.get_by_label("Delete reading").click()
