@@ -1,0 +1,58 @@
+name: Check numeric generation using saved Lumen adapter
+on:
+  workflow_dispatch:
+  push:
+    branches: [validation/paired-stem]
+    paths:
+      - .github/workflows/paired-stem.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  adapter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Fetch the same adapter built in the full verification run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49034871263
+          name: experimental-adapter-smoke
+          path: ${{ runner.temp }}/stem
+      - name: Verify the adapter digest before loading
+        run: |
+          cd "$RUNNER_TEMP/stem"
+          echo 'ea6278ede9e24ecc261ba97e8d71fac91b11382d844a3dc9219c37478a28cec9  reader-head.gguf' | sha256sum -c -
+      - name: Check capacity on the temporary runner
+        run: |
+          df -h .
+          python3 -c 'import shutil,sys; sys.exit("Need 38 GB free for the pinned model") if shutil.disk_usage(".").free < 38_000_000_000 else None'
+      - name: Verify llama.cpp and the exact Lumen Q4 model
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 -o server.tar.gz https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-ubuntu-x64.tar.gz
+          echo "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b  server.tar.gz" | sha256sum -c -
+          tar -xzf server.tar.gz
+          python3 start_tutor.py --download-only --model "$RUNNER_TEMP/lumen.gguf" <<< y
+      - name: Compare 45 short numeric generations with and without the adapter
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LD_LIBRARY_PATH="$PWD/llama-b13171"
+          python3 -u stem/quick_compare.py --model "$RUNNER_TEMP/lumen.gguf" --server "$PWD/llama-b13171/llama-server" --adapter "$RUNNER_TEMP/stem/reader-head.gguf" --out "$RUNNER_TEMP/stem/quick-comparison.json"
+      - name: Save experimental adapter and diagnostics only
+        if: success() || failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: experimental-paired-comparison
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/stem/reader-head.gguf
+            ${{ runner.temp }}/stem/fit-report.json
+            ${{ runner.temp }}/stem/quick-comparison.json
