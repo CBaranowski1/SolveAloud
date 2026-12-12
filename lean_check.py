@@ -158,6 +158,12 @@ def _domain(text):
         if not m:
             if text == stripped:
                 raise ValueError
+            # "Verify x=4" may refer to an earlier equation. Require the
+            # student to ask about an identity or state a domain explicitly.
+            if (re.match(r"(?i)^(?:verify|check|is it true)\b", text)
+                    and not re.search(r"(?i)\bidentity\b", text)
+                    and not _sum_claim(stripped)):
+                raise ValueError
             return None, [], stripped
         body, variables, domain, dom, names = m.groups()
     natural = (domain or dom).lower().startswith(("nat", "nonnegative", "ℕ"))
@@ -333,23 +339,14 @@ def _kernel(path, code):
     return bool(match and set(match[1].split(", ")) <= _FOUNDATIONS)
 
 
-def check(question: str, answer: str) -> dict:
-    """Check an explicit truth verdict. A proof failure is never a disproof."""
+def compute(question: str) -> dict:
+    """Prove the statement independently of any draft. A failed proof is inconclusive."""
     def skip(reason):
         return {"status": "unchecked", "detail": reason}
     try:
         code, witness, domain = _statement(question)
     except (ValueError, RecursionError, OverflowError):
         return skip("Lean 4 could not formalize this question.")
-    if not isinstance(answer, str) or not 0 < len(answer) <= 65536:
-        return skip("No usable Lean verdict.")
-    lines = answer.strip().splitlines()
-    if not lines:
-        return skip("No usable Lean verdict.")
-    final = re.fullmatch(r"(?i)(?:final:\s*)?(true|false)[.]?", lines[-1].strip())
-    if not final or any(re.match(r"(?i)^\s*(?:\**(?:final(?: answer)?|answer):|(?:true|false)\.?\s*$)", line)
-                        for line in lines[:-1]):
-        return skip("The answer needs a single final true or false verdict.")
     try:
         path = executable()
         if not path:
@@ -364,7 +361,32 @@ def check(question: str, answer: str) -> dict:
         reason = f"Lean 4 refuted the claim over {domain} at {example}."
     else:
         reason = f"Lean 4 proved the claim over {domain}."
-    if claim_true != (final[1].lower() == "true"):
+    return {"status": "computed", "truth": claim_true, "detail": reason}
+
+
+def verdict(answer):
+    if not isinstance(answer, str) or not 0 < len(answer) <= 65536:
+        return None
+    lines = answer.strip().splitlines()
+    if not lines:
+        return None
+    final = re.fullmatch(r"(?i)(?:final:\s*)?(true|false)[.]?", lines[-1].strip())
+    if not final or any(re.match(r"(?i)^\s*(?:\**(?:final(?: answer)?|answer):|(?:true|false)\.?\s*$)", line)
+                        for line in lines[:-1]):
+        return None
+    return final[1].lower() == "true"
+
+
+def check(question: str, answer: str) -> dict:
+    """Compare a single unambiguous truth verdict against the certified statement."""
+    claim = verdict(answer)
+    if claim is None:
+        return {"status": "unchecked", "detail": "The answer needs a single final true or false verdict."}
+    result = compute(question)
+    if result["status"] != "computed":
+        return result
+    claim_true, reason = result["truth"], result["detail"]
+    if claim_true != claim:
         return {"status": "contradicted", "detail": reason,
                 "correction": ("True. " if claim_true else "False. ") + reason}
     return {"status": "verified", "detail": reason}

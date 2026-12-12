@@ -24,6 +24,11 @@ class TestDevice {
         File.AppendAllText("commands.txt", String.Join("\t", args) + Environment.NewLine);
         string command = String.Join(" ", args);
         string mode = Environment.GetEnvironmentVariable("LUMEN_TEST_DEVICE");
+        if (command.StartsWith("/c VAN ") || command.StartsWith("/c ASN ")) {
+            return 1 + args[1].IndexOf(mode);
+        }
+        if (command.EndsWith("fit_head.py --focus verified --test-reload") ||
+            command.EndsWith("fit_head.py --focus all --test-reload")) return 0;
         if (command == "-d get-serialno") {
             Console.WriteLine("LUMEN123");
         } else if (command == "-s LUMEN123 get-state") {
@@ -87,6 +92,35 @@ class WindowsInstaller(unittest.TestCase):
                 self.assertEqual(call[:2], ['-s', SERIAL])
             self.assertFalse([x for x in folder.glob('Lumen-*') if x.is_dir()])
             return run, [args[2:] for args in calls[1:]], str(apk)
+
+    def test_math_menus_run_only_the_chosen_commands(self):
+        # Replace choice.exe, training and the download script with harmless
+        # fixtures. Exercise the actual batch logic, including paths with spaces.
+        for menu, keys in [('Train-STEM.cmd','VAN'), ('Install-Math-Checks.cmd','ASN')]:
+            for key in keys:
+                with self.subTest(menu=menu, key=key), tempfile.TemporaryDirectory(prefix='Math menu ') as tmp:
+                    dest = Path(tmp)
+                    (dest/'python-embed').mkdir()
+                    shutil.copyfile(ROOT/menu, dest/menu)
+                    for name in ('choice.exe','python-embed/python.exe'):
+                        shutil.copyfile(self.root/'fixture.exe',dest/name)
+                    (dest/'Get-MathRuntime.ps1').write_text(
+                        "param([switch]$SkipLean)\n[IO.File]::WriteAllText((Join-Path $PWD 'mode.txt'),$SkipLean.ToString())\n",
+                        encoding='ascii')
+                    system = self.system/'System32'
+                    env = dict(os.environ, PATH=tmp+';'+str(system),LUMEN_TEST_DEVICE=key)
+                    run = subprocess.run([str(system/'cmd.exe'),'/d','/v:off','/c',menu],
+                        cwd=dest,env=env,stdin=subprocess.DEVNULL,capture_output=True,text=True,timeout=30)
+                    self.assertEqual(run.returncode,0,run.stdout+run.stderr)
+                    commands = (dest/'commands.txt').read_text(encoding='utf-8-sig').splitlines()
+                    self.assertEqual(len(commands), 2 if key!='N' and menu.startswith('Train') else 1)
+                    if len(commands)>1:
+                        focus = 'verified' if key=='V' else 'all'
+                        self.assertEqual(commands[-1].split('\t')[1:],['--focus',focus,'--test-reload'])
+                    if key!='N' and menu.startswith('Install'):
+                        self.assertEqual((dest/'mode.txt').read_text(),str(key=='S'))
+                    else:
+                        self.assertFalse((dest/'mode.txt').exists())
 
     def test_setup_refuses_corrupt_package_before_install(self):
         with tempfile.TemporaryDirectory(prefix="setup check ",dir=self.root) as tmp:

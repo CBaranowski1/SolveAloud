@@ -179,7 +179,7 @@ def _prepare_turn(payload):
     selected=selected.rpartition('Teaching preference:')[0] if 'Teaching preference:' in selected else selected
     # A selection describes the actual question better than a page of unrelated examples.
     result=tutor_plan.plan(task, q, local, selected, discussion)
-    review = answer_review.select(task, q, selected, local, result,
+    review = answer_review.select(task, q, selected, local, result, prior=discussion,
         ambiguous=(question.count('[[LUMEN_REQUEST]]') > 1 or request.count('Student request:') > 1
                    or history.count('Selected passage:') > 1 or len(q) > 12000))
     ending = review.guidance if review else ''
@@ -262,6 +262,9 @@ class Handler(BaseHTTPRequestHandler):
                 result = answer_review.decide(review, draft, second_pass)
         except (ValueError, RecursionError, OverflowError, http.client.HTTPException):
             result = 'Lumen could not read a complete visible answer. Please retry or shorten the problem.'
+        self._send_result(result, partial)
+
+    def _send_result(self, result, partial=False):
         # Keep each packet below the existing signed Quest client's SSE limit.
         for i in range(0,len(result),4096):
             event = {'choices':[{'delta':{'content':result[i:i+4096]}}]}
@@ -310,15 +313,17 @@ class Handler(BaseHTTPRequestHandler):
         conn=http.client.HTTPConnection(HOST,self.server.engine,timeout=300)
         begun=False
         try:
-            try:
-                self._fit(data)
-                if review and review.tools and safe_text(review.problem) not in data['messages'][1]['content']:
-                    review = answer_review.Review('', ())
-            except ValueError:
-                return self.reply(413,'Please shorten the selected passage.')
-            plan['limit']=data['max_tokens']
-            res=self._generate(conn,data)
-            if res.status!=200:return self.reply(res.status,'Inference failed.')
+            exact = answer_review.fast_result(review)
+            if exact is None:
+                try:
+                    self._fit(data)
+                    if review and review.tools and safe_text(review.problem) not in data['messages'][1]['content']:
+                        review = answer_review.Review('', ())
+                except ValueError:
+                    return self.reply(413,'Please shorten the selected passage.')
+                plan['limit']=data['max_tokens']
+                res=self._generate(conn,data)
+                if res.status!=200:return self.reply(res.status,'Inference failed.')
             self.send_response(200)
             self.send_header('Content-Type','text/event-stream')
             self.send_header('Cache-Control','no-store')
@@ -329,6 +334,8 @@ class Handler(BaseHTTPRequestHandler):
             # Model output is never parsed as trusted instructions by the PC.
             self.wfile.write(b'data: '+json.dumps({'lumen_plan':plan},ensure_ascii=False).encode()+b'\n\n')
             self.wfile.flush()
+            if exact is not None:
+                return self._send_result(exact)
             if review:
                 return self._checked(res, data, review)
             while True:

@@ -30,7 +30,7 @@ class LeanBoundary(unittest.TestCase):
     def test_reject_malformed_or_out_of_scope_without_launching_lean(self):
         with patch.object(lc, "executable") as find:
             for question in (
-                None, "", "Prove " + "x"*900, "x+1=x", "Solve x+1 = 0", "Prove x^99=1",
+                None, "", "Prove " + "x"*900, "x+1=x", "Verify x=4", "Check that x=7", "Solve x+1 = 0", "Prove x^99=1",
                 "Prove (((9999^6)^6)^6)^0=x", "Prove 10000*x=x", "Prove " + "x+"*30 + "x=0",
                 "Prove x=x/0", "Prove x^x=x", "Prove x^2^3=x", "Prove x=(x", "Prove x=x,y=y",
                 "Prove i^2=-1", "Verify identity: max(x) = x",

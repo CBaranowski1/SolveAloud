@@ -2,7 +2,7 @@
 
 A free study companion for Meta Quest 3. Scan a textbook page, correct the transcription and ask a question about a specific line. The headset handles the camera, reading interface and speech. A Windows PC runs Qwen4 locally and streams answers back over USB.
 
-[Study tools](docs/STUDY.md) · [Math test results](docs/MATH-CHECK.md) · [Project announcement](docs/POST.md) · [Security](SECURITY.md)
+[Study tools](docs/STUDY.md) · [Answer checks](docs/VERIFICATION.md) · [Math test results](docs/MATH-CHECK.md) · [Project announcement](docs/POST.md) · [Security](SECURITY.md)
 
 ![Lumen showing an interactive Bayes’ theorem lesson with a worked example and reading controls](docs/reader.png)
 
@@ -12,20 +12,23 @@ A free study companion for Meta Quest 3. Scan a textbook page, correct the trans
 - **Study a whole reading.** Summarize across pages, request an explanation of a passage, translate it or turn it into a quiz. Longer readings use sampled excerpts. Check cited pages against the original.
 - **Ask follow-up questions.** Type or tap the microphone. Try “Why is the answer 15.4% when the scanner catches 90% of defects?” in the included Bayes’ theorem lesson.
 - **Work through STEM problems.** Ask for assumptions, a derivation, a counterexample or a code review. Check the results independently. OCR may drop exponents and minus signs.
+- **Check a math result.** With the optional tools installed, SymPy checks supported calculations and Lean 4 checks certain statements about integers and finite sums. Try “Answer only: Solve x^2-5*x+6=0” to get a local result without a model call. See [which checks apply](docs/VERIFICATION.md).
 - **Get a quick calculation.** Ask “What is 18 divided by 24?” The reader reduces it to 3/4 and shows how to check it without waiting for the PC. Ask a follow-up for a fuller explanation.
 - **Personalize a lesson.** Choose a 10-, 20- or 30-minute study plan. Set a level and style or have the tutor adapt to your ratings. Generate, edit and listen to flashcards with spaced review.
-- **Inspect the formulas.** For a math question, the PC can add relevant formulas, assumptions and definitions from 49 local reference entries. Expand the topic above the reply to see what was selected. Answer budgets range from 768 to 8,192 tokens inside a 16,384-token context window. Choose **Continue answer** to resume a cut-off solution.
+- **Inspect the formulas.** For a math question, the PC can add relevant formulas, assumptions and definitions from 85 local reference entries. Expand the topic above the reply to see what was selected. Answer budgets range from 768 to 8,192 tokens inside a 16,384-token context window. Choose **Continue answer** to resume a cut-off solution.
 - **Try compatible Meta smart glasses.** The optional [Android phone companion](glasses/README.md) can request one still image for review and export. Transfer the selected file to Windows and use `Send-Photo-to-Quest.cmd`. This developer workflow requires manual transfer and still needs a physical-device test.
 
 ## Get started on Windows x64
 
-Use a Quest 3, a USB data cable, a 64-bit Windows computer and at least 40 GB free for the model. A 64 GB RAM desktop is a reasonable starting point. The launcher selects a supported GPU through Vulkan or falls back to the CPU. Actual speed depends on the graphics card, memory and drivers.
+Use a Quest 3, a USB data cable, a 64-bit Windows computer and 40 GB free for the model and runtime, plus 6 GB for the optional math tools. A 64 GB RAM desktop is a reasonable starting point. The launcher selects a supported GPU through Vulkan or falls back to the CPU. Actual speed depends on the graphics card, memory and drivers.
 
 1. Clone or extract the whole project. Keep the included [signed APK](Lumen-Quest.apk) beside `Setup-Lumen.cmd`. You can also [build from source](BUILD.md) with your own signing key.
 2. Review [Get-WindowsRuntime.ps1](Get-WindowsRuntime.ps1). First setup offers to restore Python, NumPy and llama.cpp in the project folder and checks each download. If Windows blocks a downloaded script, inspect the files and use a trusted Git clone. Keep your system execution policy in place.
 3. Enable [Quest Developer Mode](https://developers.meta.com/vr/documentation/android-apps/enable-developer-mode/), connect the headset, and approve USB debugging on your own computer. Get [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) and extract the `platform-tools` folder into this directory.
-4. Run `Setup-Lumen.cmd` and approve the runtime and model downloads when ready. To download ahead of time, use `Download-Model.cmd`. The pinned [Qwen4 Q4_K_M weights](model/README.md) are 35.52 GB and come directly from Hugging Face. The launcher verifies their SHA-256.
+4. Run `Setup-Lumen.cmd` and approve the runtime and model downloads when ready. At the math prompt choose **A** for SymPy and Lean, **S** for SymPy alone, or **N** to skip. To download ahead of time, use `Download-Model.cmd`. The pinned [Qwen4 Q4_K_M weights](model/README.md) are 35.52 GB and come directly from Hugging Face. The launcher verifies their SHA-256.
 5. In Lumen, choose **Connect PC → Computer via USB**, enter the temporary 12-digit code and tap **Apply**. Keep the PC awake and connected. Press Enter in the server window to stop. Use `Start-Qwen-on-Windows.cmd` to reconnect later.
+
+**Already paired with Lumen 1.1?** Stop the PC tutor, update the project files in the existing folder and run [Install-Math-Checks.cmd](Install-Math-Checks.cmd). Choose **A**, then restart with [Start-Qwen-on-Windows.cmd](Start-Qwen-on-Windows.cmd). Your current signed Quest app and model file still work. The standard launcher keeps the original weights.
 
 For a quick test, open the sample Bayes lesson, choose **More → My study plan** and select **Adapt to ratings**. Then ask “Why does a positive test still mean only a 15.4% chance of a defect?” Mark the reply **Still stuck** and ask for another example. Choose **More → Flashcards** to practice offline.
 
@@ -40,10 +43,11 @@ See [first launch and troubleshooting](START-HERE.txt) for permissions, voice pa
 | [Quest app](app/src/main) | Camera2 page capture, sharp-frame selection, cropping, local OCR, reading library, speech and USB client |
 | [PC launcher](start_tutor.py) and [hardware detection](hardware.py) | Verify weights, select compute resources, start llama.cpp and set up the ADB USB tunnel |
 | [Study service](harness.py) | Store reading text in SQLite, select source passages, guide the tutor and stream responses |
+| [Answer review](answer_review.py) | Check the final result before display or request a clearly labeled second opinion from the same local model |
 | [Math planning](tutor_plan.py) and [reference bank](math_reference.py) | Estimate problem difficulty, supply applicable formulas and [fit the prompt](context_budget.py) to the available context |
 | [Glasses companion](glasses/) | Optional single-photo capture and export through a paired Android phone |
 | [Model manifest](model/manifest.json) | Exact model revision, file size, checksums and download location |
-| [STEM training](STEM-TUNING.txt) | Optional adapter training with 385 worked examples and evaluation on 45 separate questions |
+| [STEM training](STEM-TUNING.txt) | Optional training from 457 examples, including a verified math track of 72, with 45 separate evaluation questions |
 | [Build and tests](BUILD.md) | Restore pinned dependencies, build the Android app and run the test suite |
 
 ## Privacy and limitations

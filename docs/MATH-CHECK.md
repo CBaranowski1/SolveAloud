@@ -4,6 +4,8 @@ Lumen uses the [Q4_K_M model](../model/README.md). The tests below used the unmo
 
 **These tests do not establish a highest reliable course or a half-second response time.** The [32 original questions](../stem/math_levels.json) have exact integer answers, four per subject. [An independent calculation](../tests/check_math_key.py) checked the key. The scorer requires a completed response with a final line in the requested format. It grades the final integer only. It does not assess explanations, teaching quality or proof validity.
 
+These historical results predate the new [answer checks](VERIFICATION.md) and graduate formula entries. The [eight graduate responses](https://github.com/CBaranowski1/Lumen-Technologies/blob/validation/graduate-math/docs/GRADUATE-RESULTS.md) are a separate benchmark. The numerical screen in Test-Math.cmd tests the model and its prompt directly. It bypasses the PC display checks so that a local solver cannot silently improve the model's score.
+
 ## Retry with adaptive budgets
 
 **Both previously incomplete problems finished with the correct integer.** The requests took 10 minutes 15 seconds and 15 minutes 34 seconds on a shared CPU. They ran concurrently. The two results show that the model can solve these particular problems. Testing a wider range of unseen questions and grading the steps would be necessary to assess overall proficiency.

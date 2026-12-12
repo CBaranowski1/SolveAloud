@@ -67,6 +67,8 @@ class Model(BaseHTTPRequestHandler):
             self.wfile.flush()
         if cut:
             self.wfile.write(b'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\n')
+        else:
+            self.wfile.write(b'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n')
         self.wfile.write(b"data: [DONE]\n\n")
 
 

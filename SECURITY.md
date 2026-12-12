@@ -10,6 +10,14 @@ Both desktop services bind to loopback. The launcher generates a temporary pairi
 
 The service checks the bearer credential, blocks requests with browser origins and rejects ambiguous, compressed or oversized bodies. These safeguards do not protect a compromised account. Use the official runtime installer and trusted model files. The installed tutor does not provide a command shell, web search or an interpreter to the model.
 
+## Math tools and model training
+
+The PC holds recognized math drafts in memory before sending a reply. The time-limited SymPy worker builds a restricted expression tree from allowed tokens. Lean receives a generated theorem and fixed proof tactics. The checker runs the pinned compiler in a temporary folder and inspects the proof dependencies. Avoid pointing LUMEN_LEAN at an untrusted executable. Neither tool runs student or tutor source code. These limits reduce risk and do not provide an operating system sandbox.
+
+Checks apply to the interpreted problem. A transcription error, ambiguous notation or a misleading explanation may still produce an incorrect lesson. A model review uses the same local weights and can repeat the same mistake. The reader displays ordinary text, so model-written claims can resemble a check label. Recheck consequential results independently.
+
+The bundled adapter trainer uses the supplied synthetic question bank. It reads no personal archive, recordings or chat. Keep feature caches, custom training files and downloaded adapters private. The public integration tests use synthetic examples and create only experimental adapters and metrics. The standard launcher does not activate them.
+
 ## What persists
 
 - The Quest stores readings, flashcards, progress, plans and recent chat in app storage. Android backup is disabled for the reader. Protect physical access to the headset.

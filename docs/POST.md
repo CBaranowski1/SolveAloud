@@ -8,6 +8,8 @@ I wanted to be able to look at a problem, point to the step that lost me, and as
 
 The Quest can handle simple arithmetic on its own. For more involved problems, it connects to your Windows PC over USB and runs Qwen4-35B-A3B-OBLITERATED on your computer. Lumen looks for the math topic, brings in relevant formulas and their assumptions, and gives harder problems more room. You can open the formula notes to see what it picked.
 
+I’ve added optional checks on the PC. SymPy can catch mistakes in calculations, and Lean 4 can prove or disprove some statements about integers and finite sums. A correct final result can still come with a flawed explanation, so I’d still check the steps.
+
 If you’re still stuck, you can say so with a tap. Turn on adaptive explanations and Lumen will use your feedback to adjust the next lesson. You can also make a study plan, listen to a section, generate flashcards, take a quiz, or ask for a step-by-step explanation. The Windows app sets up your reading vault automatically.
 
 I’ve also included an experimental Android companion for compatible Meta smart glasses. It lets you take a photo, review it, and choose whether to transfer it. That workflow still needs testing on physical glasses.

@@ -4,7 +4,7 @@ Version 1.1    |    Read README.md for the repository setup steps.
 First launch
 
 1. Extract or clone the full project as shown in README.md. Use a folder such as
-   C:\LumenApp. Keep its files together. Allow 40 GB free on the drive
+   C:\LumenApp. Keep its files together. Allow 46 GB free on the drive
    that holds your Windows user profile. An SSD is preferable.
 
 2. Use a USB data cable. Enable Quest Developer Mode in the Meta Horizon
@@ -16,7 +16,9 @@ First launch
    https://developers.meta.com/vr/documentation/android-apps/enable-developer-mode/
 
 3. Double-click Setup-Lumen.cmd. It checks the APK and offers to restore
-   the verified Windows runtime. It then runs the installer. If Google Platform-Tools are missing, it offers to open
+   the verified Windows runtime. At the math prompt choose A for both
+   local checkers, S for SymPy only or N to skip. Setup then runs the
+   installer. If Google Platform-Tools are missing, it offers to open
    Google's download page. Review the terms, get the Windows ZIP, and put
    its extracted platform-tools folder beside Setup-Lumen.cmd. Check that
    platform-tools\adb.exe exists. Return to the setup window and continue.
@@ -35,6 +37,13 @@ First launch
 For later sessions, double-click Start-Qwen-on-Windows.cmd and pair again.
 Press Enter in the server window to stop. Start-Deep-Reasoning.cmd uses a
 larger reasoning budget. Start-CPU.cmd skips GPU placement.
+
+Updating an existing installation
+
+Stop the PC tutor. Update the files in the project folder. Keep your
+python-embed folder and model. Run Install-Math-Checks.cmd, choose A and
+restart Start-Qwen-on-Windows.cmd. No headset reinstall is needed for
+this PC update. If you use a fresh folder, use Setup-Lumen.cmd instead.
 
 First lesson
 
@@ -67,6 +76,10 @@ and cards work offline. In PC mode, expand a topic above an answer to
 inspect the estimated difficulty, formula notes and token allowance.
 If a visible solution reaches its limit, tap Continue answer or say
 "Continue" to resume the last incomplete answer.
+
+Try "Answer only: Solve x^2-5*x+6=0" or "For all integers n, n^3-n is
+divisible by 6". A math reply may pause while the PC checks it. See
+docs/VERIFICATION.md for the exact scope of each check.
 
 Run Test-Math.cmd with the normal tutor stopped to try all 32 arithmetic
 and higher math questions. This can take a long time. It checks the pinned

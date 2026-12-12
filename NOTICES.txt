@@ -49,3 +49,12 @@ The glasses/ project uses Meta Wearables Device Access Toolkit 1.1.1
 under Meta's developer terms. No third-party Meta library, credentials or
 compiled companion is included. See glasses/README.md for details.
 https://wearables.developer.meta.com/terms
+
+Optional PC math tools
+
+Get-MathRuntime.ps1 downloads the following components separately and
+retains each project's license files in the extracted distribution.
+
+SymPy 1.14.0    https://pypi.org/project/sympy/1.14.0/
+mpmath 1.3.0    https://pypi.org/project/mpmath/1.3.0/
+Lean 4.36.0     https://github.com/leanprover/lean4/releases/tag/v4.36.0

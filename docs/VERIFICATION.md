@@ -1,0 +1,40 @@
+# How Lumen checks math
+
+The checks run on the paired computer. For an existing Lumen 1.1 installation, stop the tutor, update the project files in place, run [Install-Math-Checks.cmd](../Install-Math-Checks.cmd) and choose **A**. Restart [Start-Qwen-on-Windows.cmd](../Start-Qwen-on-Windows.cmd). No new APK or model is required. For a new installation, [Setup-Lumen.cmd](../Setup-Lumen.cmd) offers the same choices.
+
+| Choice | Downloads | What it adds |
+| --- | --- | --- |
+| A | About 900 MB, allow 6 GB of space | SymPy 1.14.0, mpmath 1.3.0 and Lean 4.36.0 |
+| S | About 7 MB | SymPy and mpmath |
+| N | None | Keep the existing tools. The local model can still review an answer. |
+
+## Try these questions
+
+Correct the scan first. Select one complete problem or type it directly. For a supported question, **Answer only:** at the start or **Just the answer.** after the question lets the PC try an exact calculation or proof without generating any model text. Leave off the shortcut to request an explanation.
+
+| Request | What to look for |
+| --- | --- |
+| `Answer only: Solve x^2-5*x+6=0` | Roots 2 and 3 |
+| `Differentiate sin(2x) at 0` | The derivative is 2 at zero |
+| `Integrate x^2 from 0 to 1` | Exactly 1/3 |
+| `Verify identity: (x+1)^2=x^2+2*x+1` | True. Both tools can check this one. |
+| `For all integers n, n^3-n is divisible by 6` | True. Lean can check this statement. |
+| `Prove (x+1)^2=x^2+1` | False. At x = 1 the two sides are 4 and 2. |
+| `Prove by induction that 1+2+...+n = n(n+1)/2` | True for nonnegative integers |
+| `Can the dominated convergence theorem justify exchanging this limit and integral?` | Inspect the hypotheses in the formula notes. This proof needs human review. |
+
+## Read the label before relying on the answer
+
+Lumen sends the topic estimate first. It holds recognized math drafts and **Check my work** replies on the PC before sending text to the reader and voice system. General reading, summaries, translation and quizzes keep their normal streaming behavior. Checking a detailed explanation can increase the time to first text.
+
+- **SymPy confirmed** means a separate symbolic calculation agreed with the stated result. Supported cases include exact rational arithmetic, expression equivalence, real linear and quadratic solution sets, selected first and second derivatives, polynomial integrals and simple antiderivatives. A simplification check compares values. It cannot guarantee the most useful form.
+- **Lean 4 proved** or **refuted** applies to a [restricted mathematical statement](../lean/README.md) built from the question. Lean checks its own proof or counterexample. It does not check every sentence of the tutor's explanation.
+- **Caught an error** means Lumen withheld the original draft and returned a result from the checker. If a supported draft has no usable final line, Lumen may display only the independently computed result. Conflicting formal verdicts cause Lumen to ask for clarification.
+- **Qwen’s second pass** means the same local model reviewed the problem and draft in a new request. This is a second opinion. It can miss errors. If it identifies a specific mistake, the reader gets the concern and the draft stays on the PC. If the review is inconclusive, fails or exceeds the context budget, the reply is marked unverified.
+- **Incomplete** means the answer reached its limit. The visible fragment is unverified. Choose **Continue answer** to request the next part.
+
+The topic matcher can miss questions. If the answer has no check label, treat it as unverified. Separate the problem from your proposed solution and give the domain explicitly. Fix exponents, negative signs and integral limits before asking for a check. A correct final line cannot certify OCR, prior steps or safe use of an answer.
+
+## Scope of testing
+
+The [reader integration test](../tests/integration_test.py) exercises the real bridge with a simulated Quest transport and model. The [review tests](../tests/test_answer_review.py) feed deliberately wrong, incomplete and malformed responses through that bridge. Installed checkers run against real SymPy and Lean. The [original numerical screen](MATH-CHECK.md) bypasses the display checks. The [training comparison](STEM-RESULTS.md) isolates the optional adapter.

@@ -33,7 +33,7 @@ class Reviewer(unittest.TestCase):
     def test_only_visible_content(self):
         response = wire('<thi','nk>hidden</thi','nk>visible ','<analysis>hidden</analysis>answer')
         self.assertEqual(review.collect(BytesIO(response),lambda:None),('visible answer',False))
-        for broken in (wire('<think>hidden'), wire('unbalanced</think>no'),
+        for broken in (wire('<think>hidden'),wire('4',finish=None),wire('4<think>hidden'), wire('unbalanced</think>no'),
                        wire('bad',finish='tool_calls'), wire('bad')[:-18],
                        wire('a'*45001), wire('🚲'*23000), b'data: {"error":true}\n',
                        b'data: .....',wire('<|im_start|>assistant')):
@@ -52,6 +52,25 @@ class Reviewer(unittest.TestCase):
         self.assertEqual(select(q).problem,'Differentiate x^3')
         self.assertFalse(select('[[LUMEN_REQUEST]]'+q).tools)
         self.assertFalse(select(q+'Student request: Solve x=4').tools)
+
+    def test_no_certification_of_student_answers_as_problems(self):
+        prior = 'Student: Solve 2*x=8. Tutor: What do you think?'
+        for value in ('42', '1/5', 'Verify x=4', 'Check this solution and correct any errors. 42'):
+            with self.subTest(value=value):
+                self.assertFalse(review.select('verify',value,'','',{'topics':[]},prior=prior).tools)
+        self.assertIsNone(review.select('ask','42','','',{'topics':[]}))
+        self.assertEqual(review.select('ask','Compute 2/5','','',{'topics':[]},prior=prior).tools,(sympy_check,))
+
+    def test_specific_result_guidance_and_continuation(self):
+        def preflight(q):
+            return review.select('ask',q,'','',{'topics':[]})
+        self.assertNotIn('true or false',preflight('Differentiate x^3').guidance)
+        self.assertIn('real roots',preflight('Solve x^2=9').guidance)
+        self.assertIn('true or false',preflight('For all integers n, n^3-n is divisible by 6').guidance)
+        previous = 'Original problem: Differentiate x^3\nLast visible steps of the incomplete answer:\nUse the power rule.'
+        item = review.select('continue','Continue the previous answer.','','',{'topics':[]},prior=previous)
+        self.assertEqual(item.tools,(sympy_check,))
+        self.assertIsNone(preflight('Discuss the real-world consequences of this choice.'))
 
     def test_formal_conflict_fails_closed(self):
         with patch.object(sympy_check,'check',return_value={'status':'verified'}), \
@@ -124,6 +143,14 @@ class Transport(unittest.TestCase):
         return ''.join(e['choices'][0]['delta'].get('content','') for e in events[1:])
 
     @unittest.skipUnless(find_spec('sympy'),'Optional SymPy runtime')
+    def test_fast_answer_without_any_model_generation(self):
+        message = self.ask('What is the derivative of sin(2x) at 0? Just the answer.')
+        self.assertIn('At x = 0 this gives 2.',message)
+        self.assertEqual(self.model.calls,[])
+        self.assertIn('SymPy calculation',self.ask('Answer only: Solve x^2=36'))
+        self.assertEqual(self.model.calls,[])
+
+    @unittest.skipUnless(find_spec('sympy'),'Optional SymPy runtime')
     def test_real_symbolic_correction_on_wire(self):
         q = 'Differentiate x^3'
         message = self.ask(q,wire('REJECTED\nFI','NAL: 2*x'))
@@ -133,12 +160,19 @@ class Transport(unittest.TestCase):
         message = self.ask(q,wire('Use the power rule.\nFINAL: 3*x^2'))
         self.assertIn('SymPy confirmed',message)
         self.assertIn('written steps',message)
+        message = self.ask(q,wire('FINAL: true\nREJECTED\nFINAL: true'))
+        self.assertIn('SymPy calculated',message)
+        self.assertIn('3*x^2',message)
+        self.assertEqual(len(self.model.calls),1)
 
     @unittest.skipUnless(lean_check.executable(),'Optional Lean runtime')
     def test_real_lean_on_wire(self):
         q = 'For all integers n, n^3-n is divisible by 6'
+        self.assertIn('Lean 4 proved',self.ask('Just the answer: '+q))
+        self.assertEqual(self.model.calls,[])
         self.assertIn('Lean 4 proved',self.ask(q,wire('FINAL: true')))
         self.assertIn('Lean 4 proved',self.ask(q,wire('REJECTED\nFINAL: false')))
+        self.assertIn('Lean 4 proved',self.ask(q,wire('FINAL: true\nREJECTED')))
         self.assertEqual(len(self.model.calls),1)
 
     def test_fresh_review_and_failure_paths(self):

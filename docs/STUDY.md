@@ -19,6 +19,7 @@ When using Qwen on the PC, the following steps happen before it answers.
 1. Ask a question, select text, or use **Explain**. The PC examines the current question and selected passage, then uses the relevant page for context. A follow-up can also use recent discussion. The matcher recognizes mathematical vocabulary, common symbols and some LaTeX. A specific question takes precedence over an unrelated page.
 2. The PC selects up to three entries from the [local formula bank](../math_reference.py). Each contains a formula or method and the conditions for using it. Only fixed reference text enters the system instructions. Open the topic above an answer to inspect what Lumen supplied. Notes are general references. Citations such as [p. 2] refer to the reading.
 3. Lumen sets an upper bound for each reply. The model can stop early. Tokens are pieces of text, including mathematical symbols and any model reasoning tokens. A larger allowance does not guarantee a correct answer.
+4. For recognized math questions and **Check my work**, Lumen holds the draft on the PC while it checks the result. See [Answer checks](VERIFICATION.md) for the meaning of each label. If a calculation fits the local tools, you can prefix it with “Answer only:” to skip model generation. The on-device two-integer calculator still works offline.
 
 | Example request | Typical allowance |
 | --- | ---: |

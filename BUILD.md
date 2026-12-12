@@ -12,6 +12,8 @@ Lumen runs as a resizable Android panel on Quest 3. The PC runs llama.cpp and a 
 
 The [formula bank](math_reference.py), [answer planner](tutor_plan.py) and [context fitting](context_budget.py) work without an external API. The PC supplies the generation cap and sends a small metadata event before the text stream. The USB client removes reasoning fields and keeps any visible incomplete text when a length stop occurs.
 
+The [answer review](answer_review.py) service buffers recognized math turns, sends SSE keepalives during generation and emits the result using the same signed client protocol. Install the optional Windows tools using [Get-MathRuntime.ps1](Get-MathRuntime.ps1) after restoring the runtime. Use the same script with `-CheckOnly` to check an installation without downloading. See [the checker guide](docs/VERIFICATION.md) for limits.
+
 ## Android build
 
 Use Linux, Bash, JDK 17 or 21, zip, OpenSSL, Android SDK platform 35 and build-tools 35.0.0. Set ANDROID_HOME. Use Python 3.11 or newer to restore the pinned third-party assets. The build runs from the repository root.
@@ -38,7 +40,7 @@ If the signing certificate differs from the installed app, stop and check your s
 
 ## Reproduce tests
 
-Run `python3 fetch_assets.py` before testing the headset UI. Install Python Playwright, Pillow and ReportLab for the browser tests, SymPy for the answer key and use a current Node.js. A local Chromium binary can be specified using CHROMIUM_EXECUTABLE. The Android JSON test uses com.vaadin.external.google:android-json:0.0.20131108.vaadin1. The Android Java tests accept `--ecj` as an alternative to javac.
+Run `python3 fetch_assets.py` before testing the headset UI. Install Python Playwright, Pillow and ReportLab for the browser tests, SymPy 1.14.0 for symbolic tests and NumPy 2.3.5 for training tests and use a current Node.js. A local Chromium binary can be specified using CHROMIUM_EXECUTABLE. Set `LUMEN_LEAN` to an absolute path to the Lean 4.36.0 distribution binary on Linux for the live proof tests. The Android JSON test uses com.vaadin.external.google:android-json:0.0.20131108.vaadin1. The Android Java tests accept `--ecj` as an alternative to javac.
 
 ```sh
 node --test tests/engine.test.js

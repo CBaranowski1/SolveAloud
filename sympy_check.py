@@ -31,7 +31,8 @@ def _require(condition):
 def _unwrap(text):
     text = text.strip()
     _require(".." not in text)
-    text = text.removesuffix(".").strip()
+    if text.endswith("."):
+        text = text[:-1].strip()
     for left, right in (("**", "**"), ("$$", "$$"), ("$", "$"),
                         (r"\[", r"\]"), (r"\(", r"\)")):
         if text.startswith(left) and text.endswith(right):
@@ -172,17 +173,33 @@ class _Expression:
 
 def _question(q):
     _require(isinstance(q,str) and 0 < len(q) <= 512)
-    q = _unwrap(q.strip().removesuffix("?"))
+    q = q.strip()
+    q = _unwrap(q[:-1] if q.endswith("?") else q)
     q = re.sub(r"^(?:please )?(?:what is |calculate |compute |evaluate |find )?", "", q, flags=re.I)
     q = _notation(_unwrap(q))
     q = re.sub(r"^(?:[Tt]he )", "", q)
     d = re.fullmatch(r"(?:(?i:differentiate|derivative of|second derivative of)\b|d/dx\b|"
                      r"\(\(d\)/\(dx\)\)|f'\(x\) (?:if|for)\b)\s*:?\s*(.+)", q)
     if d:
-        body = _unwrap(re.sub(r"\s+with respect to x$", "", d[1]))
-        body = re.sub(r"^(?:f\(x\)|y)\s*=\s*", "", body)
+        text = re.sub(r"\s+with respect to x$", "", d[1])
+        point = re.fullmatch(rf"(.+) at (?:x\s*=\s*)?({_NUMBER})",text)
+        body = _unwrap(point[1] if point else text)
+        if q.startswith(("d/dx","((d)/(dx))")):
+            # A trailing operation may be outside the derivative. Require one
+            # complete group, a function application, or a single power of x.
+            term = re.sub(r"^(?:sin|cos|exp)\s*(?=\()", "", body)
+            if term.startswith("("):
+                depth = 0
+                for ch in term[:-1]:
+                    depth += (ch=="(") - (ch==")")
+                    _require(depth > 0)
+                _require(depth==1 and term.endswith(")"))
+            else:
+                _require(re.fullmatch(r"x(?:\s*\^\s*[0-9]+)?",term))
+        else:
+            body = re.sub(r"^(?:f\(x\)|y)\s*=\s*", "", body)
         mode = "second" if q.lower().startswith("second derivative") else "derivative"
-        return mode, [_Expression(_unwrap(body))], None
+        return mode, [_Expression(_unwrap(body))], int(point[2]) if point else None
     if q.startswith("∫") or re.match(r"(?i:integrate|integral)(?: |$)",q):
         body = re.sub(r"^(?i:integrate|integral|∫)\s*(?:of )?", "", q)
         _require(len(re.findall(r"d\s*x", body)) <= 1)
@@ -232,13 +249,17 @@ def _question(q):
     return "expression", [_Expression(_unwrap(expr[1] if expr else q))], None
 
 
+def result_kind(question):
+    """Use the parsed operation to ask for a single appropriate output type."""
+    try:
+        return _question(question)[0]
+    except Unsupported:
+        return None
+
+
 def supports(question):
     """Cheap preflight. No import of the optional symbolic dependency."""
-    try:
-        _question(question)
-        return True
-    except Unsupported:
-        return False
+    return result_kind(question) is not None
 
 
 def _answer(answer):
@@ -248,7 +269,7 @@ def _answer(answer):
     parts = re.split(marker,answer)
     _require(len(parts) <= 2 and answer.count(r"\boxed") <= 1)
     if len(parts) == 2:
-        _require(len(parts[-1].splitlines()) == 1)
+        _require(r"\boxed" not in parts[0] and len(parts[-1].splitlines()) == 1)
     answer = _unwrap(parts[-1])
     if len(parts) == 1 and "\n" in answer:
         lines = answer.splitlines()
@@ -275,6 +296,7 @@ def _claimed(mode,answer):
         if text.startswith("{") and text.endswith("}"):
             text = text[1:-1]
         text = text.replace(r"\text{ or }"," or ")
+        _require(not re.search(r"\d,\d{3}(?!\d)",text))
         if "±" in text:
             _require(text.count("±")==1)
             parts = [text.replace("±",s) for s in ("+","-")]
@@ -333,6 +355,8 @@ def _display(value):
 
 
 def _verdict(match, detail, correction):
+    if match is None:
+        return {"status":"computed","detail":correction}
     if match:
         return {"status":"verified","detail":"SymPy confirmed " + detail + "."}
     return {"status":"contradicted","detail":"SymPy found a mismatch in " + detail + ".",
@@ -355,10 +379,10 @@ def _solve(sp,x,sides,claim):
             method += " Use x = (-b ± sqrt(b^2 - 4ac))/(2a)."
         expected = [] if disc<0 else [(-b-sp.sqrt(disc))/(2*a),(-b+sp.sqrt(disc))/(2*a)]
     roots = {sp.expand(v) for v in expected}
-    submitted = {sp.expand(_build(v.tree,sp,x)) for v in claim}
+    submitted = {sp.expand(_build(v.tree,sp,x)) for v in claim or []}
     result = ", ".join(_display(v) for v in sorted(roots,key=sp.default_sort_key))
     result = "The real solution set is {" + result + "}." if roots else "There are no real solutions."
-    return _verdict(roots==submitted,"the real solution set",
+    return _verdict(None if claim is None else roots==submitted,"the real solution set",
                     "Write " + _display(p.as_expr()) + " = 0. " + method + " " + result)
 
 
@@ -373,10 +397,10 @@ def _verify(sp,problem,claim):
     if mode == "identity":
         same = _compare(sp,x,*sides)
         diff = _display(sp.expand(sides[0]-sides[1]))
-        return _verdict(same == claim, "the truth value of the identity",
+        return _verdict(None if claim is None else same == claim, "the truth value of the identity",
                         "Subtracting the right side from the left gives " + diff + ". " +
                         ("The identity holds." if same else "This is not identically zero."))
-    proposed = _build(claim.tree,sp,x)
+    proposed = None if claim is None else _build(claim.tree,sp,x)
     description = "the equivalence of the final expression"
     if mode in ("derivative","second"):
         order = 2 if mode == "second" else 1
@@ -384,6 +408,11 @@ def _verify(sp,problem,claim):
         description = "the second derivative" if order == 2 else "the final derivative"
         times = " twice" if order == 2 else ""
         correction = f"Differentiating {_display(f)}{times} with respect to x gives {_display(expected)}."
+        if bounds is not None:
+            _require(bounds==0 or not expressions[0].functions)
+            expected = expected.subs(x,bounds)
+            correction += f" At x = {bounds} this gives {_display(expected)}."
+            description += " at x = " + str(bounds)
     elif mode == "integral":
         if not expressions[0].functions:
             primitive = sp.Poly(f,x,domain=sp.QQ).integrate().as_expr()
@@ -392,7 +421,7 @@ def _verify(sp,problem,claim):
                      and expressions[0].tree[2] == 1)
             primitive = sp.integrate(f,x)
         if bounds is None:
-            return _verdict(_compare(sp,x,sp.diff(proposed,x),f),
+            return _verdict(None if claim is None else _compare(sp,x,sp.diff(proposed,x),f),
                             "the antiderivative by differentiation",
                             f"An antiderivative is {_display(primitive)} + C. Its derivative is {_display(f)}.")
         lo,hi = bounds
@@ -403,7 +432,7 @@ def _verify(sp,problem,claim):
     else:
         expected = sp.expand(f)
         correction = "Expanding and combining terms gives " + _display(expected) + "."
-    return _verdict(_compare(sp,x,proposed,expected),description,correction)
+    return _verdict(None if claim is None else _compare(sp,x,proposed,expected),description,correction)
 
 
 def _unchecked(detail="SymPy could not verify this form."):
@@ -425,7 +454,7 @@ def _worker():
                 if soft == resource.RLIM_INFINITY or soft > cap:
                     resource.setrlimit(key,(cap,cap))
         question,answer = json.loads(sys.stdin.buffer.read(250000))
-        values = _inputs(question,answer)
+        values = (_question(question),None) if answer is None else _inputs(question,answer)
         import sympy
         return _verify(sympy,*values)
     except ImportError:
@@ -434,12 +463,30 @@ def _worker():
         return _unchecked()
 
 
-def check(question: str, answer: str) -> dict:
-    """Verify only a supported final result. Never run text supplied by either party."""
+def readable(question,answer):
     try:
         _inputs(question,answer)
+        return True
     except Unsupported:
+        return False
+
+
+def check(question: str, answer: str) -> dict:
+    """Verify only a supported final result. Never run text supplied by either party."""
+    if not readable(question,answer):
         return _unchecked()
+    return _run(question,answer)
+
+
+def compute(question):
+    """Derive the answer independently when there is no single parseable draft result."""
+    if not supports(question):
+        return _unchecked()
+    return _run(question,None)
+
+
+def _run(question,answer):
+    allowed = ("computed","unchecked") if answer is None else ("verified","contradicted","unchecked")
     try:
         request = json.dumps([question,answer]).encode("ascii")
         env = {k:v for k,v in os.environ.items() if k.upper() in
@@ -448,7 +495,7 @@ def check(question: str, answer: str) -> dict:
                                 input=request, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                 timeout=_TIMEOUT, check=True, env=env)
         verdict = json.loads(result.stdout)
-        if (isinstance(verdict,dict) and verdict.get("status") in ("verified","contradicted","unchecked")
+        if (isinstance(verdict,dict) and verdict.get("status") in allowed
                 and "detail" in verdict and set(verdict) <= {"status","detail","correction"}
                 and all(isinstance(v,str) and len(v)<=700 for v in verdict.values())):
             return verdict
