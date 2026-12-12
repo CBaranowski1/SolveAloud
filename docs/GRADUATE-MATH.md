@@ -2,7 +2,7 @@
 
 This is a small regression test of Lumen 1.1, using a fixed set of text questions. It is intended to find gaps in worked solutions. It cannot estimate a course grade, certify graduate proficiency or measure headset speed. Public exam items may have appeared in pretraining. One changed question tests a particular generalization.
 
-[Eight prompts](../stem/graduate_questions.json) · [Runner](../stem/graduate_check.py) · [Workflow](../.github/workflows/graduate-math.yml)
+[December 12 results](GRADUATE-RESULTS.md) · [Eight prompts](../stem/graduate_questions.json) · [Runner](../stem/graduate_check.py) · [Workflow](../.github/workflows/graduate-math.yml)
 
 ## Scoring plan
 
@@ -46,4 +46,6 @@ python-embed\python.exe stem\graduate_check.py
 
 The default is one request at a time. Select a subset with `--items H1 X1`. The output defaults to `%USERPROFILE%\Lumen\graduate-report.json`. Pick a new path with `--output` to keep earlier results. No headset is required. The test runs the released tutor's prompt and context code against the pinned GGUF on loopback. It uses temperature zero and seed 7413. It records visible answers only. No solution key goes to the model. Review the report against the rubric above.
 
-The public regression workflow began with two temporary CPU machines, each with four parallel requests and 16,384 tokens per request. The first machine shut down before it returned any results. Its retry allows two requests at once with the same per-request settings and a 65-minute job limit. The job time limit includes model setup. Times for concurrent requests overlap. The public workflow logs only the fixed test results and visible answers. The test uses no personal material.
+The final workflow is manual to avoid large model downloads on ordinary pushes. It requires a repository whose default branch includes the workflow. You can run the Python script directly from this branch. The public checks use temporary CPU machines with 16,384 tokens per request. The final configuration uses two concurrent requests per machine with a 65-minute limit per job, including download and startup. Concurrent times overlap. See the [test history](GRADUATE-RESULTS.md#reproducibility) for the earlier attempts.
+
+The workflow prints the fixed test results and visible answers to the GitHub Actions log. It uses no personal material. The recorder withholds an entire response if it detects a non-display marker in the visible text. Such responses produce a failing software check and count as incomplete for grading.

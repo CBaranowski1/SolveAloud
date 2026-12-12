@@ -1,0 +1,181 @@
+{
+  "date": "2026-12-12",
+  "release": "1.1",
+  "base_revision": "d952f87afd355eefe7b319d97aaea7bb12fdecba",
+  "model": "OBLITERATUS/Qwen4-35B-A3B-OBLITERATED",
+  "sha256": "e5af2a09952a692de0b534f4bbc9569f5a60efb4cf0928aa0d745f43c01081fa",
+  "quantization": "Q4_K_M",
+  "llama_cpp": "b13171",
+  "backend": "Ubuntu CPU",
+  "question_sha256": "d8270ab25efd0b5b0317d3cff5f99f52bf5c122263fb216b2a079a1f3d6dad1a",
+  "temperature": 0,
+  "seed": 7413,
+  "results": [
+    {
+      "id": "H1",
+      "limit": 8192,
+      "topics": [
+        "Abstract algebra / groups"
+      ],
+      "reasoning_enabled": true,
+      "payload_sha256": "808ef436e3f2dfb75463aff957d7d90361f7fb4a97dd1cdd3720f7ab00939b81",
+      "finish": "stop",
+      "first_s": 197.666,
+      "timings": {
+        "prompt_n": 439,
+        "predicted_n": 719,
+        "predicted_per_second": 3.067
+      },
+      "elapsed_s": 272.953,
+      "answer": "**Claim.** No: every group of order 45 is abelian, hence commutative.\n\n**Proof.** Let $|G|=45=3^2\\cdot 5$. By Sylow's theorems, $n_5\\equiv 1 \\pmod 5$ and $n_5\\mid 9$, so $n_5=1$; likewise $n_3\\equiv 1\\pmod 3$ and $n_3\\mid 5$, so $n_3=1$. Thus the Sylow $5$-subgroup $P$ and Sylow $3$-subgroup $Q$ are normal, $P\\cap Q=\\{e\\}$, and $PQ=G$, giving $G\\cong P\\times Q$. Any group of order $p^2$ is abelian, and $Q$ has prime order, so both factors are abelian; hence $G$ is abelian.\n\n**Check.** $|P||Q|=9\\cdot 5=45$, and $P\\cap Q=\\{e\\}$ by coprime orders. $\\blacksquare$",
+      "job": "https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/49000004848/job/150714196114",
+      "parallel": 2,
+      "low_memory": true,
+      "grade": "Partial"
+    },
+    {
+      "id": "H3",
+      "limit": 6144,
+      "topics": [],
+      "reasoning_enabled": true,
+      "payload_sha256": "e8048eae7ad9691328ed42fcd5df2497f48b21b4117a0c9a289666251c2f4284",
+      "finish": "stop",
+      "first_s": 393.521,
+      "timings": {
+        "prompt_n": 326,
+        "predicted_n": 1222,
+        "predicted_per_second": 2.93
+      },
+      "elapsed_s": 473.119,
+      "answer": "**No.**\n\nLet $x\\in H^2(\\mathbb{CP}^2;\\mathbb Z)$ be the generator. The CW structure gives $H^*(\\mathbb{CP}^2)\\cong\\mathbb Z[x]/(x^3)$, so $x^2$ generates $H^4\\cong\\mathbb Z$; in particular $x^2\\neq 0$.\n\nFor a wedge, $\\tilde H^*(A\\vee B)\\cong\\tilde H^*(A)\\oplus\\tilde H^*(B)$, the isomorphism being induced by the inclusions (split). Any cup product of two positive‑degree classes restricts to $0$ on each factor — degree reasons — hence is $0$. So in $S^2\\vee S^4$ every $x\\in H^2$ satisfies $x^2=0$.\n\nCohomology rings are homotopy invariants, so $\\mathbb{CP}^2\\not\\simeq S^2\\vee S^4$, even though their cohomology *groups* agree. $\\blacksquare$",
+      "job": "https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/49000004848/job/150714196114",
+      "parallel": 2,
+      "low_memory": true,
+      "grade": "Full"
+    },
+    {
+      "id": "H4",
+      "limit": 6144,
+      "topics": [
+        "Calculus II / integration techniques",
+        "Calculus I / fundamental theorem"
+      ],
+      "reasoning_enabled": true,
+      "payload_sha256": "8e6c2054ccd446d937e226f02d6f03ce76e762541449252e537d4746e906d367",
+      "finish": "stop",
+      "first_s": 335.304,
+      "timings": {
+        "prompt_n": 529,
+        "predicted_n": 1805,
+        "predicted_per_second": 3.544
+      },
+      "elapsed_s": 533.466,
+      "answer": "## Analytic derivation\n\n**Convergence.** At $x=0$, $\\sin x/x \\to 1$ (removable), and $|\\sin x/x|^2 \\le x^{-2}$ for $|x|\\ge 1$. So the integral converges absolutely.\n\n**Integration by parts.** Take $u=\\sin^2 x$, $dv = x^{-2}dx$, so $du = \\sin 2x\\,dx$, $v=-1/x$:\n\n$$\\int_{-\\infty}^{\\infty}\\frac{\\sin^2 x}{x^2}\\,dx=\\left[-\\frac{\\sin^2 x}{x}\\right]_{-\\infty}^{\\infty}+\\int_{-\\infty}^{\\infty}\\frac{\\sin 2x}{x}\\,dx.$$\n\nThe boundary term vanishes since $|\\sin^2 x/x|\\to 0$.\n\n**Dirichlet integral.** For $a>0$, $\\int_0^\\infty \\frac{\\sin ax}{x}dx=\\frac{\\pi}{2}$. The integrand $\\sin 2x/x$ is even, so $\\int_{-\\infty}^{\\infty}\\frac{\\sin 2x}{x}dx = 2\\cdot\\frac{\\pi}{2}=\\pi$.\n\n$$\\boxed{\\int_{-\\infty}^{\\infty}\\left(\\frac{\\sin x}{x}\\right)^2 dx=\\pi}$$\n\n*Check (Plancherel):* with $\\hat f(\\xi)=\\int f e^{-i\\xi x}dx$ and $f=\\mathbf 1_{[-1,1]}$, $\\hat f(\\xi)=2\\sin\\xi/\\xi$. Then $2=\\frac{1}{2\\pi}\\int \\frac{4\\sin^2\\xi}{\\xi^2}d\\xi$, giving $\\int \\frac{\\sin^2\\xi}{\\xi^2}d\\xi=\\pi$. ✓\n\n## Exam solution (~95 words)\n\nConvergence: $\\sin x/x\\to1$ at $0$ and $|\\sin x/x|^2\\le x^{-2}$ for large $|x|$, so the integral converges absolutely.\n\nIntegrate by parts with $u=\\sin^2x$, $dv=x^{-2}dx$, $v=-1/x$:\n\n$$\\int_{-\\infty}^{\\infty}\\frac{\\sin^2x}{x^2}dx=\\left[-\\frac{\\sin^2x}{x}\\right]_{-\\infty}^{\\infty}+\\int_{-\\infty}^{\\infty}\\frac{\\sin 2x}{x}dx.$$\n\nThe boundary term is $0$. Since $\\sin 2x/x$ is even and $\\int_0^\\infty \\frac{\\sin ax}{x}dx=\\frac{\\pi}{2}$ for $a>0$,\n\n$$\\int_{-\\infty}^{\\infty}\\frac{\\sin 2x}{x}dx=2\\cdot\\frac{\\pi}{2}=\\pi.$$\n\nHence the value is $\\pi$.",
+      "job": "https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/49003387073/job/150725169829",
+      "parallel": 2,
+      "low_memory": true,
+      "grade": "Full"
+    },
+    {
+      "id": "H6",
+      "limit": 4096,
+      "topics": [],
+      "reasoning_enabled": false,
+      "payload_sha256": "4a3f499e6a650f6bdcdfa8601ef6a4b09b112de1a854e4df7c46957ef6916e6f",
+      "finish": "stop",
+      "first_s": 372.189,
+      "timings": {
+        "prompt_n": 361,
+        "predicted_n": 1726,
+        "predicted_per_second": 4.191
+      },
+      "elapsed_s": 429.125,
+      "answer": "**Proof (two applications of Banach–Steinhaus).**\n\nFix $x\\in H$. Let $J:K\\to K^{**}$ be the Riesz embedding and define $\\Phi_T(\\varphi)=\\varphi(Tx)$ for $\\varphi\\in K^*$, so $\\Phi_T\\in B(K^*,\\mathbb C)$ with $\\|\\Phi_T\\|=\\|Tx\\|$.\n\nFor $\\varphi=J(y)$, the hypothesis gives $\\sup_T|\\Phi_T(J(y))|=\\sup_T|\\langle Tx,y\\rangle|<\\infty$; since every $\\varphi\\in K^*$ equals $J(y)$ for some $y$, $\\{\\Phi_T\\}$ is pointwise bounded on the Banach space $K^*$. Banach–Steinhaus yields $\\sup_T\\|Tx\\|<\\infty$ for each $x\\in H$.\n\nNow $\\{T\\in\\mathcal F\\}$ is pointwise bounded on the Banach space $H$, so a second application gives $\\sup_T\\|T\\|<\\infty$. $\\blacksquare$\n\n(Completeness of $H$ is essential: it is what makes the second step valid.)",
+      "job": "https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/49003387073/job/150725169829",
+      "parallel": 2,
+      "low_memory": true,
+      "grade": "Partial"
+    },
+    {
+      "id": "M1",
+      "limit": 4096,
+      "topics": [
+        "Probability / expectation",
+        "Probability / events"
+      ],
+      "reasoning_enabled": false,
+      "payload_sha256": "f5f3f56350032c55874e1f731a882b2d3a3a57b8910523f57534538a5532debd",
+      "finish": "stop",
+      "first_s": 281.408,
+      "timings": {
+        "prompt_n": 516,
+        "predicted_n": 904,
+        "predicted_per_second": 2.836
+      },
+      "elapsed_s": 358.779,
+      "answer": "The normalizing constant is  \n\\[\n\\int_{-1}^1 e^{-x}\\,dx=e-e^{-1}=2\\sinh 1.\n\\]\nThus\n\\[\nE[e^{rX}]=\\frac{1}{2\\sinh 1}\\int_{-1}^1 e^{(r-1)x}\\,dx\n=\\frac{\\sinh(r-1)}{(r-1)\\sinh 1},\n\\]\nwith the value \\(1\\) when \\(r=1\\). So we need\n\\[\n\\frac{\\sinh t}{t}=\\sinh 1,\\qquad t=r-1.\n\\]\nThe function \\(f(t)=\\sinh t/t\\) is even, and for \\(t>0\\),\n\\[\nf'(t)=\\frac{t\\cosh t-\\sinh t}{t^2}>0,\n\\]\nsince \\(t\\cosh t-\\sinh t\\) increases from \\(0\\). Hence \\(t=\\pm1\\) only, so\n\\[\n\\boxed{r=0\\text{ or }r=2}.\n\\]",
+      "job": "https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/49000004848/job/150714196114",
+      "parallel": 2,
+      "low_memory": true,
+      "grade": "Partial"
+    },
+    {
+      "id": "M2",
+      "limit": 2048,
+      "topics": [],
+      "reasoning_enabled": false,
+      "payload_sha256": "7c8b64cbf5c9622b69ecf5a69efde52f76944afe5950bbbd2e9aa3a779cddb24",
+      "finish": "stop",
+      "first_s": 191.06,
+      "timings": {
+        "prompt_n": 334,
+        "predicted_n": 847,
+        "predicted_per_second": 4.399
+      },
+      "elapsed_s": 221.002,
+      "answer": "**Log‑sum‑exp (shifted form).**\n\nLet $M=\\max_i x_i$. Then\n\n$$\\log\\sum_i e^{x_i}=M+\\log\\sum_i e^{x_i-M}.$$\n\nEach shifted term is $\\le 1$ and at least one equals $1$, so overflow is impossible (plain $\\exp$ overflows above $\\approx 709.78$) and the sum lies in $[1,n]$.\n\nWrite that sum as $1+r$, with $r=\\sum_{i\\neq\\arg\\max}e^{x_i-M}\\ge 0$. Return $M+\\operatorname{log1p}(r)$: `log1p` resolves tiny $r$ without the cancellation of $\\log(1+r)$.\n\n**Check:** all $x_i$ equal $\\Rightarrow r=0\\Rightarrow M$. Underflow only drops terms $<2^{-1074}$, relatively negligible. (For large $n$, sum pairwise/Kahan.)",
+      "job": "https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/49000004848/job/150714196114",
+      "parallel": 2,
+      "low_memory": true,
+      "grade": "Partial"
+    },
+    {
+      "id": "M3",
+      "limit": 8192,
+      "topics": [
+        "Linear algebra / eigenvalues"
+      ],
+      "reasoning_enabled": true,
+      "payload_sha256": "a1982f78d7a33f81d73108b7973f7e412656bc7cae5097084c09a8d46f8e9a00",
+      "finish": "non_display_content",
+      "elapsed_s": 1271.677,
+      "answer": "",
+      "job": "https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/49003387073/job/150725169829",
+      "parallel": 2,
+      "low_memory": true,
+      "grade": "Incomplete"
+    },
+    {
+      "id": "X1",
+      "limit": 8192,
+      "topics": [
+        "Abstract algebra / groups"
+      ],
+      "reasoning_enabled": true,
+      "payload_sha256": "1d1979a34a497ba4c883a20a6574115c1caf974fe435fd107840d579d6a1e552",
+      "finish": "stop",
+      "first_s": 453.418,
+      "timings": {
+        "prompt_n": 439,
+        "predicted_n": 1790,
+        "predicted_per_second": 3.589
+      },
+      "elapsed_s": 525.465,
+      "answer": "Yes. A noncommutative group of order 75 exists.\n\n**Proof.** Let $|G|=75=3\\cdot 5^2$. Sylow: $n_5\\mid 3$ and $n_5\\equiv1\\pmod5$, so $n_5=1$; hence the Sylow 5-subgroup $P$ is normal and $|P|=25$, so $P$ is abelian.\n\nTake $V=\\mathbb F_5^2$ and let $c$ act by\n$$A=\\begin{pmatrix}0&-1\\\\1&-1\\end{pmatrix},\\qquad A^3=I,$$\nso $A$ has order 3. Define $G=V\\rtimes\\langle c\\rangle$, order $25\\cdot3=75$.\n\nThen $cac^{-1}=A(a)$, and $A\\neq I$, so $G$ is nonabelian.\n\n**Check:** $A^2=\\begin{pmatrix}-1&1\\\\-1&0\\end{pmatrix}$, $A^3=I$.",
+      "job": "https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/49003387073/job/150725169829",
+      "parallel": 2,
+      "low_memory": true,
+      "grade": "Full"
+    }
+  ]
+}

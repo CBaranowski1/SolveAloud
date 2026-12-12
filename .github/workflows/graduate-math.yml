@@ -1,10 +1,6 @@
 name: Lumen graduate math regression
 on:
   workflow_dispatch:
-  push:
-    branches: [validation/graduate-math]
-    paths:
-      - .github/workflows/graduate-math.yml
 permissions:
   contents: read
 jobs:
@@ -14,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        batch: [b]
+        batch: [a, b]
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:

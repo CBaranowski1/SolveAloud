@@ -2,7 +2,7 @@
 
 A free study companion for Meta Quest 3. Scan a textbook page, correct the transcription and ask a question about a specific line. The headset handles the camera, reading interface and speech. A Windows PC runs Qwen4 locally and streams answers back over USB.
 
-[Study tools](docs/STUDY.md) · [Math test results](docs/MATH-CHECK.md) · [Project announcement](docs/POST.md) · [Security](SECURITY.md)
+[Study tools](docs/STUDY.md) · [Math test results](docs/MATH-CHECK.md) · [Graduate benchmark](docs/GRADUATE-RESULTS.md) · [Project announcement](docs/POST.md) · [Security](SECURITY.md)
 
 ![Lumen showing an interactive Bayes’ theorem lesson with a worked example and reading controls](docs/reader.png)
 
