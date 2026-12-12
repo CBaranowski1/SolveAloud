@@ -1,0 +1,23 @@
+.fc{overflow-wrap:anywhere}
+.fc .fc-top{margin-bottom:14px}
+.fc .fc-light{font-size:14px;color:var(--muted)}
+.fc .fc-label{font-size:14px;font-weight:800;color:var(--mint);letter-spacing:.02em}
+.fc .fc-card{background:var(--paper);color:var(--ink);border-radius:16px;padding:12px clamp(14px,3vw,25px) 20px;min-width:0}
+.fc .fc-card .row{border-bottom:1px solid #cfdedb;margin-bottom:17px;padding-bottom:5px;gap:2px}
+.fc .fc-card button{padding:7px;color:#12574b;font-size:14px}
+.fc .fc-card button:hover{background:#dcece8}
+.fc .fc-card button svg{width:18px}
+.fc .fc-card .fc-label{color:#377267;font-size:13px}
+.fc .fc-content{font:400 clamp(19px,var(--size),28px)/1.5 Source,serif;white-space:pre-wrap;padding:6px 0;overflow-x:auto}
+.fc .fc-answer{color:#115f4e;font-weight:600}
+.fc .fc-answer+.fc-quote{border-top:1px solid #d1ded9;padding-top:12px;margin-top:10px;color:#415f61;font:400 17px/1.45 Source,serif}
+.fc .fc-quote,.fc pre{overflow-x:auto;max-width:100%}
+.fc .fc-content+.fc-label{margin-top:14px}
+.fc .fc-wide{width:100%;margin-top:13px}
+.fc .fc-rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+.fc .fc-rate button{flex-direction:column;gap:3px;padding:11px 4px;font-weight:800;font-size:16px}
+.fc .fc-rate small{font-weight:550;font-size:13px;opacity:.88}
+.fc .fc-actions{margin-top:13px;justify-content:center}
+.fc .fc-actions button{flex:1 1 auto}
+.fc #fc-again{color:var(--accent)}
+@media(max-width:410px){.fc .fc-card button{font-size:13px;padding:5px}.fc .fc-card button svg{display:none}.fc .fc-rate{gap:5px}}

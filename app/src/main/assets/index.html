@@ -7,6 +7,7 @@
 <title>Lumen</title>
 <link rel="stylesheet" href="vendor/katex.min.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="cards.css">
 <script defer src="vendor/icons.js"></script>
 <script defer src="vendor/katex.min.js"></script>
 <script defer src="engine.js"></script>
@@ -14,6 +15,8 @@
 <script defer src="ingest.js"></script>
 <script defer src="app.js"></script>
 <script defer src="capture.js"></script>
+<script defer src="cards.js"></script>
+<script defer src="study.js"></script>
 </head>
 <body>
 <header>
@@ -52,7 +55,7 @@
     <button id="summary"><i data-i="notebook-text"></i>Whole summary</button>
     <button id="explain"><i data-i="sparkles"></i>Explain</button>
     <button id="quiz"><i data-i="circle-help"></i>Quiz me</button>
-    <button id="more" title="Translate, study guide and check work">More</button>
+    <button id="more" title="Flashcards, study plan, translation and more">More</button>
    </div>
    <form id="ask">
     <button type="button" class="icon" id="mic" aria-label="Ask by voice" title="Ask by voice"><i data-i="mic"></i></button>
@@ -66,5 +69,5 @@
 <button hidden id="talkstop"><i data-i="square"></i>Stop audio</button>
 <div hidden id="toast" role="status"></div>
 <dialog id="modal"><div class="title"><h2 id="heading"></h2><div class="grow"></div><button class="icon" id="close" aria-label="Close"><i data-i="x"></i></button></div><div id="body"></div></dialog>
-<input type="file" hidden id="file" accept=".txt,.md,.pdf,image/jpeg,image/png,image/webp">
+<input type="file" hidden id="file" accept=".txt,.md,.csv,.tsv,text/csv,text/tab-separated-values,.pdf,image/jpeg,image/png,image/webp">
 </body></html>

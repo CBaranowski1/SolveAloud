@@ -1,4 +1,4 @@
-/* Local TXT, Markdown, PDF and scan import. Load the large decoders only on demand. */
+/* Local TXT, Markdown, CSV, TSV, PDF and scan import. Load large decoders only on demand. */
 (() => {
   'use strict';
   const vendor = new URL('./vendor/', document.currentScript?.src || document.baseURI);
@@ -139,15 +139,99 @@
 
   function checkLength(n) { if (n > MAX_CHARS) throw tooMuchText(); }
 
-  function plain(bytes) {
+  function decodeText(bytes) {
     const utf16 = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' :
       bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : null;
     let text;
     try { text = new TextDecoder(utf16 || 'utf-8', {fatal: true}).decode(bytes); }
-    catch { throw new Error('Save the text as a UTF-8 TXT or Markdown file and try again.'); }
+    catch { throw new Error('Save the file as UTF-8 text and try again.'); }
     checkLength(text.length);
     if (!text.trim()) throw new Error('This file is empty. Choose a file that contains text.');
-    if (text.includes('\0')) throw new Error('The file contains binary data. Choose a PDF, TXT or Markdown file.');
+    if (text.includes('\0')) throw new Error('The file contains binary data. Choose a PDF, TXT, Markdown, CSV or TSV file.');
+    return text;
+  }
+
+  // Quote every cell as a JSON string. This retains empty columns, leading
+  // zeros, delimiters, multiline cells and literal formulas without evaluation.
+  // The reader displays fenced text verbatim. Cells cannot close the fence.
+  async function dataset(text, source, notify, signal) {
+    const sep = source === 'TSV' ? '\t' : ',';
+    const fence = '```', end = '\n' + fence;
+    const pages = [];
+    let header = '', page = '', width = 0, total = 0, record = 0;
+    let row = [], start = 0, quoted = false, closed = false, i = 0, checkpoint = 0;
+    const malformed = () => new Error('Check the quotation marks in ' + source + ' record ' + (record + 1) + '.');
+    function finishCell() {
+      if (row.length >= 256) throw new Error('Split the table into groups of up to 256 columns.');
+      row.push(closed ? text.slice(start + 1, i - 1).replace(/""/g, '"') : text.slice(start, i));
+      closed = false;
+    }
+    function finishPage() {
+      if (pages.length >= 4000) throw new Error('Split this table into smaller files.');
+      total += page.length + end.length;
+      checkLength(total);
+      pages.push(page + end);
+    }
+    function finishRow() {
+      finishCell();
+      const values = JSON.stringify(row).replace(/`/g, '\\u0060');
+      if (!record) {
+        width = row.length;
+        header = fence + 'text\nColumns ' + values;
+        page = header;
+      } else {
+        if (row.length !== width) {
+          throw new Error(source + ' record ' + (record + 1) + ' has ' + row.length +
+            ' columns. The header has ' + width + '. Check the delimiter and quotation marks.');
+        }
+        const line = '\nRow ' + record + ' ' + values;
+        if (page !== header && page.length + line.length + end.length > 1800) {
+          finishPage();
+          page = header;
+        }
+        page += line;
+      }
+      if (page.length + end.length > 16000) {
+        throw new Error('Shorten the column names or split long rows. Each row with headers must fit in 16,000 characters.');
+      }
+      row = [];
+      record++;
+    }
+    while (i < text.length) {
+      if (i >= checkpoint) {
+        if (i) await new Promise(resolve => setTimeout(resolve, 0));
+        report(notify, signal, 'Reading ' + source + ' · ' + Math.floor(i * 100 / text.length) + '%');
+        checkpoint = i + 65536;
+      }
+      const c = text[i];
+      if (quoted) {
+        if (c === '"') {
+          if (text[i + 1] === '"') i++;
+          else { quoted = false; closed = true; }
+        }
+      } else if (c === sep) {
+        finishCell();
+        start = i + 1;
+      } else if (c === '\r' || c === '\n') {
+        if (row.length || i > start) finishRow(); // Ignore truly empty lines.
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        start = i + 1;
+      } else if (closed) throw malformed();
+      else if (c === '"') {
+        if (i !== start) throw malformed();
+        quoted = true;
+      }
+      i++;
+      if (i - start > 16000) throw new Error('Split cells longer than 16,000 characters.');
+    }
+    if (quoted) throw malformed();
+    if (row.length || i > start) finishRow();
+    finishPage();
+    report(notify, signal, 'Read ' + (record - 1) + ' data rows and ' + width + ' columns.');
+    return {pages, source, warnings: record === 1 ? ['The table contains a header only.'] : []};
+  }
+
+  function plain(text) {
     const pages = [];
     if (window.Engine?.split) return {pages: window.Engine.split(text), warnings: []};
     for (let i = 0; i < text.length;) {
@@ -286,21 +370,25 @@
 
   async function read(file, progress = noop, signal) {
     check(signal);
-    if (!file || typeof file.arrayBuffer !== 'function') throw new Error('Choose a PDF, TXT or Markdown file.');
+    if (!file || typeof file.arrayBuffer !== 'function') throw new Error('Choose a PDF, TXT, Markdown, CSV or TSV file.');
     if (!file.size) throw new Error('This file is empty.');
     if (file.size > 40 * MI) throw new Error('Choose a PDF smaller than 40 MB or split it into smaller files.');
     const name = String(file.name || '');
-    const textFile = /\.(txt|md|markdown)$/i.test(name) || /^(text\/(plain|markdown|x-markdown))$/i.test(file.type);
+    const mime = String(file.type || '').split(';')[0].trim().toLowerCase();
+    const table = /\.tsv$/i.test(name) ? 'TSV' : /\.csv$/i.test(name) ? 'CSV' :
+      mime === 'text/tab-separated-values' ? 'TSV' : ['text/csv','application/csv'].includes(mime) ? 'CSV' : '';
+    const textFile = table || /\.(txt|md|markdown)$/i.test(name) || /^text\/(plain|markdown|x-markdown)$/.test(mime);
     const pdfFile = /\.pdf$/i.test(name) || file.type === 'application/pdf';
     if (textFile && !pdfFile && file.size > 8 * MI) throw tooMuchText();
     const notify = progress || noop;
     report(notify, signal, 'Reading file…');
     const bytes = new Uint8Array(await wait(file.arrayBuffer(), signal));
     check(signal);
+    if (table && !pdfFile) return dataset(decodeText(bytes), table, notify, signal);
     const magic = new TextDecoder().decode(bytes.subarray(0, 1024)).includes('%PDF-');
     if (magic || pdfFile) return pdfRead(bytes, notify, signal);
-    if (!textFile) throw new Error('Choose a PDF, TXT or Markdown file. Use the scanner for images.');
-    return plain(bytes);
+    if (!textFile) throw new Error('Choose a PDF, TXT, Markdown, CSV or TSV file. Use the scanner for images.');
+    return plain(decodeText(bytes));
   }
 
   window.Ingest = Object.freeze({read, ocr});

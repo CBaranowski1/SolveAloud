@@ -137,3 +137,17 @@ body[data-tab=reader] #tutor,body[data-tab=tutor] #reader,#focus{display:none}
 
 .reply pre{font:15px/1.55 monospace;white-space:pre;overflow:auto;background:#0b1f29;border-radius:10px;padding:14px 16px;max-width:100%}
 #thread .msg:first-child:has(.figure) p{margin-bottom:10px}
+.feedback,.planStep,.planFields{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.feedback{margin-top:14px}
+.feedback button{min-height:44px;font-size:14px;color:var(--muted);padding:8px 10px}
+.feedback button[aria-pressed=true]{color:var(--mint);background:#99ecca18;border-color:#69c9a8}
+.feedback button.stuck[aria-pressed=true]{color:var(--accent);background:#ffe3a314;border-color:#be9b4c}
+.planFields label{flex:1 1 196px;min-width:0}
+.planStep{border-top:1px solid var(--line);padding:10px 0;gap:14px}
+.planStep strong{font-size:14px;color:var(--mint);min-width:54px}
+.planStep span{min-width:90px}
+.planStep button{min-width:90px}
+#planTitle{overflow-wrap:anywhere}
+#planGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:30px}
+#planGrid>div{min-width:0}
+@media(max-width:860px){#planGrid{display:block}}
