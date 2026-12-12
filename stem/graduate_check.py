@@ -134,11 +134,16 @@ def run(args):
         if option in cmd:
             cmd[cmd.index(option)+1] = str(value)
     cmd.extend(["--no-warmup","--ctx-checkpoints","0","--reasoning-format","deepseek"])
+    if args.low_memory:
+        # Keep the GGUF file mapped and avoid a second copy of repacked weights.
+        # Reduce the prompt microbatch, preserving the context and answer limits.
+        cmd.extend(["--load-mode","mmap","--lazy-mode","on","--no-repack",
+                    "--batch-size","512","--ubatch-size","128"])
     out = Path(args.output).expanduser()
     out.parent.mkdir(exist_ok=True,parents=True)
     report = {"model":tutor.MODEL,"sha256":tutor.DIGEST,"backend":backend,
               "bank_sha256":hashlib.sha256(BANK.read_bytes()).hexdigest(),
-              "parallel":slots,"items":[r["id"] for r in rows],"results":[]}
+              "parallel":slots,"low_memory":args.low_memory,"items":[r["id"] for r in rows],"results":[]}
     print("Verified weights.", report["items"], flush=True)
     proc,key = tutor.start_engine(cmd,env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     try:
@@ -179,6 +184,7 @@ if __name__ == "__main__":
     parser.add_argument("--parallel",type=int,choices=[1,2,4],default=1)
     parser.add_argument("--backend",choices=["auto","cpu","vulkan","cuda","metal"],default="auto")
     parser.add_argument("--output",default=str(Path.home()/"Lumen"/"graduate-report.json"))
+    parser.add_argument("--low-memory",action="store_true",help="Use mapped weights, no repacking and a smaller prompt microbatch.")
     parser.add_argument("--log-visible",action="store_true",help="Log public test responses in addition to the local report.")
     try:
         run(parser.parse_args())

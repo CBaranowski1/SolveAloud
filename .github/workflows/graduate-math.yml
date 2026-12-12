@@ -22,6 +22,7 @@ jobs:
       - name: Check capacity on the temporary runner
         run: |
           df -h .
+          free -h
           python3 -c 'import shutil,sys; sys.exit("Need 38 GB free for the pinned model") if shutil.disk_usage(".").free < 38_000_000_000 else None'
       - name: Verify llama.cpp and the exact Lumen Q4 model
         shell: bash
@@ -38,4 +39,4 @@ jobs:
         run: |
           set -euo pipefail
           export LD_LIBRARY_PATH="$PWD/llama-b13171"
-          python3 -u stem/graduate_check.py --server "$PWD/llama-b13171/llama-server" --model "$RUNNER_TEMP/lumen.gguf" --backend cpu --parallel 2 --batch "$BATCH" --log-visible --output "$RUNNER_TEMP/graduate-report.json"
+          python3 -u stem/graduate_check.py --server "$PWD/llama-b13171/llama-server" --model "$RUNNER_TEMP/lumen.gguf" --backend cpu --parallel 2 --low-memory --batch "$BATCH" --log-visible --output "$RUNNER_TEMP/graduate-report.json"
