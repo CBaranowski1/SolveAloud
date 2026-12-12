@@ -29,7 +29,15 @@ function Expand-VerifiedArchive {
     $archive = Join-Path $stage $name
     Write-Host "Downloading $name"
     Invoke-WebRequest -UseBasicParsing -Uri $Uri -OutFile $archive -TimeoutSec 1800
-    if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $Sha256) {
+    # A nested Windows PowerShell process may inherit a different module path.
+    $digest = [Security.Cryptography.SHA256]::Create()
+    try {
+        $stream = [IO.File]::OpenRead($archive)
+        try { $hash = [BitConverter]::ToString($digest.ComputeHash($stream)).Replace('-', '') }
+        finally { $stream.Dispose() }
+    }
+    finally { $digest.Dispose() }
+    if ($hash -ne $Sha256) {
         throw "SHA-256 mismatch for $name. The archive was rejected."
     }
     Write-Host "Verified $name. Extracting files."

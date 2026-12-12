@@ -5,7 +5,8 @@ one Boolean verdict. No supplied Lean source, tactic or file is ever executed.
 See lean/README.md for the grammar and the exact scope of a successful check.
 """
 from dataclasses import dataclass
-from itertools import product
+from itertools import combinations, product
+import operator
 import os
 from pathlib import Path
 import re
@@ -51,6 +52,9 @@ def _polynomial(source, names):
     tokens = re.findall(r"[0-9]+|[^\s]", source)
     if not tokens or len(tokens) > 52:
         raise ValueError
+    # Never reinterpret familiar functions or words as adjacent variables.
+    if re.search(r"\b(?:max|min|by|in|any)\b", source):
+        raise ValueError
     pos = 0
 
     def peek():
@@ -61,7 +65,7 @@ def _polynomial(source, names):
         if pos == len(tokens):
             raise ValueError
         pos += 1
-        return tokens[pos-1]
+        return tokens[pos - 1]
 
     def number(token):
         if not re.fullmatch("[0-9]{1,4}", token):
@@ -85,7 +89,7 @@ def _polynomial(source, names):
             if not re.fullmatch("[0-6]", power) or tokens.count("^") > 6:
                 raise ValueError
             n = int(power)
-            return _Expr(f"({expr.code} ^ {n})", lambda v: expr.value(v)**n, max(1, expr.degree*n))
+            return _Expr(f"({expr.code} ^ {n})", lambda v: expr.value(v)**n, max(1, expr.degree * n))
         return expr
 
     def multiply():
@@ -95,8 +99,8 @@ def _polynomial(source, names):
                 take()
             left, right = expr, atom()
             expr = _Expr(f"({left.code} * {right.code})",
-                         lambda v, a=left, b=right: a.value(v)*b.value(v),
-                         left.degree+right.degree)
+                         lambda v, a=left, b=right: a.value(v) * b.value(v),
+                         left.degree + right.degree)
         return expr
 
     def add():
@@ -110,7 +114,7 @@ def _polynomial(source, names):
             sign = 1 if op == "+" else -1
             left, right = expr, multiply()
             expr = _Expr(f"({left.code} {op} {right.code})",
-                         lambda v, a=left, b=right, s=sign: a.value(v)+s*b.value(v),
+                         lambda v, a=left, b=right, s=sign: a.value(v) + s * b.value(v),
                          max(left.degree, right.degree))
         return expr
 
@@ -145,8 +149,8 @@ def _domain(text):
     identity = re.fullmatch(r"(?i:is) (.+) (?i:an identity)", text)
     if identity:
         return None, [], identity[1]
-    stripped = _PREFIX.sub("",text,count=1)
-    m = re.fullmatch(_QUANTIFIER + r"\s*[,.:]\s*(.+)",stripped)
+    stripped = _PREFIX.sub("", text, count=1)
+    m = re.fullmatch(_QUANTIFIER + r"\s*[,.:]\s*(.+)", stripped)
     if m:
         variables, domain, dom, names, body = m.groups()
     else:
@@ -156,11 +160,11 @@ def _domain(text):
                 raise ValueError
             return None, [], stripped
         body, variables, domain, dom, names = m.groups()
-    natural = (domain or dom).lower().startswith(("nat","nonnegative","ℕ"))
-    letters = re.split(r"\s*(?:,|and)\s*",variables or names)
+    natural = (domain or dom).lower().startswith(("nat", "nonnegative", "ℕ"))
+    letters = re.split(r"\s*(?:,|and)\s*", variables or names)
     if len(set(letters)) != len(letters):
         raise ValueError
-    return natural, letters, _PREFIX.sub("",body,count=1)
+    return natural, letters, _PREFIX.sub("", body, count=1)
 
 
 def _require_product(source):
@@ -178,11 +182,11 @@ def _sum_claim(body):
         return None
     left, right = [part.strip() for part in body.rsplit("=", 1)]
     short = re.sub(r"\s+", "", left)
-    examples = {"1+2+…+n":"k", "1+3+…+(2n-1)":"2*k-1", "1+3+…+(2*n-1)":"2*k-1",
-                "1^2+2^2+…+n^2":"k^2", "1^3+2^3+…+n^3":"k^3"}
+    examples = {"1+2+…+n": "k", "1+3+…+(2n-1)": "2*k-1", "1+3+…+(2*n-1)": "2*k-1",
+                "1^2+2^2+…+n^2": "k^2", "1^3+2^3+…+n^3": "k^3"}
     summand = examples.get(short)
     if summand is None:
-        m = re.fullmatch(r"∑_\{k\s*=\s*1\}\^(?:n|\{n\})\s*(.+)",left)
+        m = re.fullmatch(r"∑_\{k\s*=\s*1\}\^(?:n|\{n\})\s*(.+)", left)
         if not m:
             raise ValueError
         summand = m[1].strip()
@@ -191,29 +195,29 @@ def _sum_claim(body):
     # interpret a+b/c as (a+b)/c.
     numerator, slash, divisor = right.partition("/")
     if slash:
-        if not re.fullmatch("[1-9][0-9]?",divisor.strip()):
+        if not re.fullmatch("[1-9][0-9]?", divisor.strip()):
             raise ValueError
         _require_product(numerator)
     factor = int(divisor) if slash else 1
-    term = _polynomial(summand,{"k":"(k : Int)"})
+    term = _polynomial(summand, {"k": "(k : Int)"})
     total = _Expr(f"({factor} * lumenSum (fun k => {term.code}) v0)",
-                  lambda v: factor*sum(term.value({"k":i}) for i in range(1,v["n"]+1)),
-                  term.degree+1)
-    return total, _polynomial(numerator,{"n":"(v0 : Int)"})
+                  lambda v: factor * sum(term.value({"k": i}) for i in range(1, v["n"] + 1)),
+                  term.degree + 1)
+    return total, _polynomial(numerator, {"n": "(v0 : Int)"})
 
 
-_OPS = {"=":lambda a,b:a==b, "≠":lambda a,b:a!=b, "<":lambda a,b:a<b,
-        ">":lambda a,b:a>b, "≤":lambda a,b:a<=b, "≥":lambda a,b:a>=b}
+_OPS = {"=": operator.eq, "≠": operator.ne, "<": operator.lt,
+        ">": operator.gt, "≤": operator.le, "≥": operator.ge}
 
 
 def _relation(body):
-    m = re.fullmatch(r"(.+) is (even|odd)",body)
+    m = re.fullmatch(r"(.+) is (even|odd)", body)
     if m:
-        return m[1], "=", "0" if m[2]=="even" else "1", 2
-    m = re.fullmatch(r"(.+) is divisible by ([2-8])",body)
+        return m[1], "=", "0" if m[2] == "even" else "1", 2
+    m = re.fullmatch(r"(.+) is divisible by ([2-8])", body)
     if m:
         return m[1], "=", "0", int(m[2])
-    m = re.fullmatch(r"([2-8])\s*[∣|]\s*(.+)",body)
+    m = re.fullmatch(r"([2-8])\s*[∣|]\s*(.+)", body)
     if m:
         return m[2], "=", "0", int(m[1])
     parts = re.split(r"([=≠<>≤≥])", body)
@@ -237,23 +241,26 @@ def _statement(question):
             # An unqualified identity is checked over integers only.
             if op != "=":
                 raise ValueError
-            letters = sorted(set(re.findall(_VAR, a+b)))
+            letters = sorted(set(re.findall(_VAR, a + b)))
+            if "i" in letters or "j" in letters:
+                # They can denote the imaginary unit in unqualified questions.
+                raise ValueError
         if not 1 <= len(letters) <= 3 or (modulus and len(letters) != 1):
             raise ValueError
-        names = {letter:f"(v{i} : Int)" for i,letter in enumerate(letters)}
-        left, right = _polynomial(a,names), _polynomial(b,names)
+        names = {letter: f"(v{i} : Int)" for i, letter in enumerate(letters)}
+        left, right = _polynomial(a, names), _polynomial(b, names)
     scalar = "Nat" if natural else "Int"
     binders = "".join(f"∀ v{i} : {scalar}, " for i in range(len(letters)))
     lhs = f"({left.code} % {modulus})" if modulus else left.code
     proposition = f"{binders}({lhs} : Int) {op} ({right.code} : Int)"
     # Python only proposes a witness. Lean must independently prove the
     # negation before Lumen may report a failed claim.
-    sample = range(10) if natural else (0,1,-1,2,-2,3,-3,4,-4,5)
+    sample = range(10) if natural else (0, 1, -1, 2, -2, 3, -3, 4, -4, 5)
     witness = None
-    for values in product(sample,repeat=len(letters)):
-        v = dict(zip(letters,values))
+    for values in product(sample, repeat=len(letters)):
+        v = dict(zip(letters, values))
         x = left.value(v)
-        if not _OPS[op](x%modulus if modulus else x,right.value(v)):
+        if not _OPS[op](x % modulus if modulus else x, right.value(v)):
             witness = v
             break
     intro = "  intro " + " ".join(f"v{i}" for i in range(len(letters))) + "\n"
@@ -267,15 +274,21 @@ def _statement(question):
     elif modulus:
         cases = " ∨ ".join(f"(v0 : Int) = {modulus} * ((v0 : Int) / {modulus}) + {i}"
                            for i in range(modulus))
-        patterns = "|".join(["h"]*modulus)
+        patterns = "|".join(["h"] * modulus)
         proof = intro + (f"  have h : {cases} := by omega\n"
                          f"  rcases h with {patterns} <;> rw [h] <;> grind")
     else:
         proof = intro
         if op not in ("=", "≠"):
-            proof += "".join(f"  have := Int.sq_nonneg (v{i} : Int)\n" for i in range(len(letters)))
-        if natural and len(letters)==1:
-            proof += "  first | grind | induction v0 with\n    | zero => decide\n    | succ n ih => grind"
+            # Supply nonnegative squares, including (x - y)² for bounds
+            # such as 2xy ≤ x² + y², as independently proven hypotheses.
+            squares = list(names.values())
+            squares.extend(f"({x} {sign} {y})" for x, y in combinations(names.values(), 2)
+                           for sign in ("+", "-"))
+            proof += "".join(f"  have := Int.sq_nonneg {term}\n" for term in squares)
+        if len(letters) == 1 and op != "=":
+            induction = "induction v0" if natural else "cases v0 <;> rename_i n <;> induction n"
+            proof += f"  first | grind | {induction} <;> first | decide | grind"
         else:
             proof += "  grind"
     code = ((_TOTAL if summation else "") + f"theorem lumenClaim : {proposition} := by\n"
@@ -284,6 +297,7 @@ def _statement(question):
 
 
 def supports(question):
+    """Preflight the grammar without requiring a Lean installation or a proof."""
     try:
         _statement(question)
         return True
@@ -303,16 +317,16 @@ def executable():
 
 def _kernel(path, code):
     # Use a fresh working directory and no LEAN_PATH or dynamic library overrides.
-    env = {k:os.environ[k] for k in ("SYSTEMROOT","WINDIR","TMP","TEMP") if k in os.environ}
+    env = {k: os.environ[k] for k in ("SYSTEMROOT", "WINDIR", "TMP", "TEMP") if k in os.environ}
     env["PATH"] = str(path.parent)
     with tempfile.TemporaryDirectory(prefix="lumen-lean-") as tmp:
         def lean(args, data=b""):
-            return subprocess.run([str(path),*args],input=data,stdout=subprocess.PIPE,
-                                  stderr=subprocess.DEVNULL,cwd=tmp,env=env,timeout=5,
+            return subprocess.run([str(path), *args], input=data, stdout=subprocess.PIPE,
+                                  stderr=subprocess.DEVNULL, cwd=tmp, env=env, timeout=5,
                                   check=True).stdout.decode("utf-8").strip()
         if lean(["--short-version"]) != LEAN_VERSION:
             return False
-        result = lean(["-j1","-M512","-T100000","-E","warning","--stdin"],code.encode("utf-8"))
+        result = lean(["-j1", "-M512", "-T100000", "-E", "warning", "--stdin"], code.encode("utf-8"))
     if result == "'lumenClaim' does not depend on any axioms":
         return True
     match = _AUDIT.fullmatch(result)
@@ -322,35 +336,35 @@ def _kernel(path, code):
 def check(question: str, answer: str) -> dict:
     """Check an explicit truth verdict. A proof failure is never a disproof."""
     def skip(reason):
-        return {"status":"unchecked","detail":reason}
+        return {"status": "unchecked", "detail": reason}
     try:
         code, witness, domain = _statement(question)
     except (ValueError, RecursionError, OverflowError):
         return skip("Lean 4 could not formalize this question.")
-    if not isinstance(answer,str) or not 0 < len(answer) <= 65536:
+    if not isinstance(answer, str) or not 0 < len(answer) <= 65536:
         return skip("No usable Lean verdict.")
     lines = answer.strip().splitlines()
     if not lines:
         return skip("No usable Lean verdict.")
     final = re.fullmatch(r"(?i)(?:final:\s*)?(true|false)[.]?", lines[-1].strip())
-    if not final or any(re.match(r"(?i)^\s*(?:final:|(?:true|false)\.?\s*$)", line)
+    if not final or any(re.match(r"(?i)^\s*(?:\**(?:final(?: answer)?|answer):|(?:true|false)\.?\s*$)", line)
                         for line in lines[:-1]):
         return skip("The answer needs a single final true or false verdict.")
     try:
         path = executable()
         if not path:
             return skip("Lean 4 is not installed or configured.")
-        if not _kernel(path,code):
+        if not _kernel(path, code):
             return skip("Lean 4 could not certify the claim with the pinned runtime.")
     except (OSError, ValueError, subprocess.SubprocessError):
         return skip("Lean 4 did not finish a proof within its limits.")
     claim_true = witness is None
     if witness:
-        example = ", ".join(f"{name} = {value}" for name,value in witness.items())
+        example = ", ".join(f"{name} = {value}" for name, value in witness.items())
         reason = f"Lean 4 refuted the claim over {domain} at {example}."
     else:
         reason = f"Lean 4 proved the claim over {domain}."
-    if claim_true != (final[1].lower()=="true"):
-        return {"status":"contradicted","detail":reason,
-                "correction":("True. " if claim_true else "False. ") + reason}
-    return {"status":"verified","detail":reason + " Only the verdict was checked."}
+    if claim_true != (final[1].lower() == "true"):
+        return {"status": "contradicted", "detail": reason,
+                "correction": ("True. " if claim_true else "False. ") + reason}
+    return {"status": "verified", "detail": reason}

@@ -27,7 +27,7 @@ jobs:
           echo "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b  server.tar.gz" | sha256sum -c -
           tar -xzf server.tar.gz
           python3 start_tutor.py --download-only --model "$RUNNER_TEMP/lumen.gguf" <<< y
-      - name: Exercise feature extraction, fit and GGUF reload on a small verified sample
+      - name: Test feature extraction, fitting and native reload on the verified curriculum
         shell: bash
         run: |
           set -euo pipefail
@@ -36,11 +36,18 @@ jobs:
           python -m pip install --disable-pip-version-check --only-binary=:all: numpy==2.3.5
           export LD_LIBRARY_PATH="$PWD/llama-b13171"
           export OPENBLAS_NUM_THREADS=2
-          python -u stem/fit_head.py --model "$RUNNER_TEMP/lumen.gguf" --runtime "$PWD/llama-b13171" --threads 4 --focus verified --limit 12 --output-dir "$RUNNER_TEMP/stem" --test-reload
+          python -u stem/fit_head.py --model "$RUNNER_TEMP/lumen.gguf" --runtime "$PWD/llama-b13171" --threads 4 --focus verified --output-dir "$RUNNER_TEMP/stem" --test-reload
           cd "$RUNNER_TEMP/stem"
           sha256sum reader-head.gguf
           python -m json.tool fit-report.json
+      - name: Compare 45 short numeric generations with and without the adapter
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LD_LIBRARY_PATH="$PWD/llama-b13171"
+          python3 -u stem/quick_compare.py --model "$RUNNER_TEMP/lumen.gguf" --server "$PWD/llama-b13171/llama-server" --adapter "$RUNNER_TEMP/stem/reader-head.gguf" --out "$RUNNER_TEMP/stem/quick-comparison.json"
       - name: Save experimental adapter and diagnostics only
+        if: success() || failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: experimental-adapter-smoke
@@ -49,3 +56,4 @@ jobs:
           path: |
             ${{ runner.temp }}/stem/reader-head.gguf
             ${{ runner.temp }}/stem/fit-report.json
+            ${{ runner.temp }}/stem/quick-comparison.json

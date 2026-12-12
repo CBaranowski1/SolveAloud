@@ -33,6 +33,7 @@ class LeanBoundary(unittest.TestCase):
                 None, "", "Prove " + "x"*900, "x+1=x", "Solve x+1 = 0", "Prove x^99=1",
                 "Prove (((9999^6)^6)^6)^0=x", "Prove 10000*x=x", "Prove " + "x+"*30 + "x=0",
                 "Prove x=x/0", "Prove x^x=x", "Prove x^2^3=x", "Prove x=(x", "Prove x=x,y=y",
+                "Prove i^2=-1", "Verify identity: max(x) = x",
                 "∀ n∈ℤ, n > 0 implies n² ≥ n", "For all real numbers x, x^2 >= 0",
                 "∀ a : Int, a=b", "∀ x, x : Int, x=x", "∀ n∈ℤ, 1+2+...+n = n(n+1)/2",
                 "Prove ∑_{k=1}^n k+1 = n", "Prove ∑_{k=0}^n k = n(n+1)/2",
@@ -50,6 +51,7 @@ class LeanBoundary(unittest.TestCase):
         with patch.object(lc, "executable") as find:
             for answer in (None, "", "  ", "maybe", "true or false", "FINAL: true\nmore",
                            "FINAL: true\nFINAL: false", "FINAL: true\nfalse", "true\nfalse",
+                           "Answer: false\nFINAL: true",
                            "x" * 65536 + "\nFINAL: true", "FINAL: true -- comment"):
                 with self.subTest(answer=str(answer)[:48]):
                     self.assertEqual(lc.check(IDENTITY, answer)["status"], "unchecked")
@@ -100,11 +102,12 @@ class LeanBoundary(unittest.TestCase):
 class LeanProofs(unittest.TestCase):
     def test_polynomial_identities_and_inequalities(self):
         for question in (IDENTITY, "∀ a, b : Int, (a+b)*(a-b)=a²-b²",
+                         "For all integers x and y, (x+y)^2 ≤ 2*(x^2+y^2)", "∀ n∈ℤ, n² ≥ n",
                          "For every natural number n, n^2 >= n", "∀ x∈ℤ, x² ≥ 0"):
             with self.subTest(question=question):
                 result = lc.check(question, "Reasoning in prose.\nFINAL: true")
                 self.assertEqual(result["status"], "verified", result)
-                self.assertIn("verdict", result["detail"])
+                self.assertIn("Lean 4 proved the claim", result["detail"])
 
     def test_induction_and_divisibility(self):
         for question in (SUM, "Prove 1+2+...+n = n(n+1)/2", "Show 1+3+...+(2n-1)=n²",
