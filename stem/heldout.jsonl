@@ -1,0 +1,45 @@
+{"domain": "math", "question": "What is the derivative of f(x) = (3x + 1)³ at x = 1?", "expected": 144}
+{"domain": "science", "question": "An ideal spring with stiffness 250 N/m stretches by 0.08 m. What is the restoring force magnitude in newtons?", "expected": 20}
+{"domain": "reasoning", "question": "On a farm there are 14 chickens and rabbits in total, with 40 legs. How many rabbits are there?", "expected": 6}
+{"domain": "reasoning", "question": "One pair of socks takes 45 minutes to dry. Six pairs hang simultaneously with the same independent drying conditions. How many minutes until all are dry?", "expected": 45}
+{"domain": "science", "question": "A 6 kg object rests on a horizontal scale in an elevator accelerating upward at 2 m/s². Use g = 10 m/s². What is the scale force in newtons?", "expected": 72}
+{"domain": "science", "question": "An ion has 17 protons, 18 neutrons and 18 electrons. What is its signed net charge in units of the positive elementary charge?", "expected": -1}
+{"domain": "engineering", "question": "A channel carries 64 kilobits per second, where a kilobit is 1000 bits. How many bytes per second is this at eight bits per byte?", "expected": 8000}
+{"domain": "engineering", "question": "A three-stage line has capacities of 90, 55 and 75 units per hour, with no scrap. What is the maximum steady throughput in units per hour?", "expected": 55}
+{"domain": "reasoning", "question": "A ladder has 15 rungs numbered from the bottom. What is the number of the fourth rung from the top?", "expected": 12}
+{"domain": "math", "question": "The first term of an arithmetic progression is 31 and the common difference is −4. What is the tenth term?", "expected": -5}
+{"domain": "reasoning", "question": "A regular hexagon has six vertices. How many diagonals connect pairs of nonadjacent vertices?", "expected": 9}
+{"domain": "code", "question": "A routine multiplies the positive integers from 1 through 6 inclusive. What number does it return?", "expected": 720}
+{"domain": "engineering", "question": "An incompressible flow has mean speed 3 m/s across 0.2 m². What is the volumetric flow rate in cubic meters per second?", "expected": 0.6}
+{"domain": "math", "question": "What is the determinant of the upper triangular matrix with rows [2, 4, 7], [0, −3, 1] and [0, 0, 5]?", "expected": -30}
+{"domain": "code", "question": "A dense 12 by 15 array stores one four-byte float per cell. Ignoring metadata, how many bytes are required?", "expected": 720}
+{"domain": "math", "question": "What is the circumference of a circle with radius 7, using 22/7 for π?", "expected": 44}
+{"domain": "science", "question": "In a one-dimensional collision, a 2 kg cart moving at 6 m/s sticks to a stationary 4 kg cart. With no external impulse, what is their common speed in m/s?", "expected": 2}
+{"domain": "code", "question": "An unbounded nonnegative integer starts at 11. What value results from a binary left shift of 3 places?", "expected": 88}
+{"domain": "math", "question": "What is the smallest positive common multiple of 18 and 24?", "expected": 72}
+{"domain": "code", "question": "How many fields result from splitting the string 'a,,b,c,' on commas while preserving empty fields?", "expected": 5}
+{"domain": "engineering", "question": "A machine is available for an eight-hour shift and active for 330 minutes. What is its utilization as a percentage of the shift?", "expected": 68.75}
+{"domain": "math", "question": "Find the dot product of the vectors (2, −3, 4) and (5, 1, −2).", "expected": -1}
+{"domain": "reasoning", "question": "A clock shows exactly 3:00. What is the smaller angle between the hour and minute hands in degrees?", "expected": 90}
+{"domain": "engineering", "question": "Each frame has 960 bytes of payload and a 40-byte header. What percentage of all transmitted bytes is header overhead?", "expected": 4}
+{"domain": "reasoning", "question": "A square garden has perimeter 36 m. How many square meters are inside it?", "expected": 81}
+{"domain": "engineering", "question": "An ideal transformer has 500 primary turns and 100 secondary turns. With 20 V AC across the primary, what is the secondary voltage in volts?", "expected": 4}
+{"domain": "code", "question": "A cache receives 80 lookups and misses 14 times. What percentage of requests are hits?", "expected": 82.5}
+{"domain": "code", "question": "A perfect binary tree has edge height 5, with the root at depth 0. How many leaf nodes does it have?", "expected": 32}
+{"domain": "code", "question": "A dictionary receives assignments to keys 'red', 'blue', 'red', 'green' and 'blue' in that order. Repeated keys overwrite earlier values. How many keys remain?", "expected": 3}
+{"domain": "math", "question": "How many integers satisfy −3 < 2x + 1 ≤ 9?", "expected": 6}
+{"domain": "math", "question": "Find the median of 12, 4, 9, 18, 7, 3 and 20.", "expected": 9}
+{"domain": "reasoning", "question": "Two fair six-sided dice are rolled. How many ordered outcomes give a sum of 8?", "expected": 5}
+{"domain": "code", "question": "A last-in, first-out stack starts empty. Push 8, push 3, pop once, push 5 and push 7. What value does the second of the next two pops return?", "expected": 5}
+{"domain": "science", "question": "A uniform normal force of 90 N acts over 0.3 m². What pressure in pascals does it produce?", "expected": 300}
+{"domain": "reasoning", "question": "A price falls by 20% and then rises by 20% from its new value. If it began at 150, what is the final price?", "expected": 144}
+{"domain": "engineering", "question": "An ideal pulley system supports 240 N with four equal-tension vertical rope segments. What is the tension in each segment in newtons?", "expected": 60}
+{"domain": "math", "question": "Evaluate the limit of (x² − 25)/(x − 5) as x approaches 5.", "expected": 10}
+{"domain": "reasoning", "question": "A book uses consecutively numbered pages from 1 to 25. How many decimal digits are printed in those page numbers altogether?", "expected": 41}
+{"domain": "engineering", "question": "An ideal DC load draws 1.5 amperes from a 12-volt source. How many watts does it consume?", "expected": 18}
+{"domain": "code", "question": "Python zip uses its default settings on lists with 5, 8 and 4 entries. How many tuples are produced?", "expected": 4}
+{"domain": "science", "question": "A falling ball loses 45 J of gravitational potential energy and gains 39 J of kinetic energy. How many joules of mechanical energy dissipate?", "expected": 6}
+{"domain": "science", "question": "Light travels at 300,000 km/s in vacuum and 200,000 km/s in a transparent material. What is its refractive index?", "expected": 1.5}
+{"domain": "science", "question": "A radio signal travels at 300,000 km/s. A reflector is 750,000 km away. How many seconds does the round trip take?", "expected": 5}
+{"domain": "science", "question": "A string has tension 144 N and linear mass density 0.04 kg/m. Using v = √(tension/density), what is its wave speed in m/s?", "expected": 60}
+{"domain": "engineering", "question": "A clock runs at 250 Hz. How long is one cycle in milliseconds?", "expected": 4}

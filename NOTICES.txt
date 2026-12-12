@@ -1,0 +1,44 @@
+Lumen Technologies 1.0
+
+The Android app and its corresponding source are supplied under the GNU
+General Public License version 3. See speech-source/COPYING.txt. The
+standalone Python scripts authored for Lumen are also provided under GPLv3.
+The software comes without warranty. Component copyrights and license
+terms remain with their respective authors.
+
+After fetch_assets.py runs, speech-source contains meSpeak and eSpeak sources.
+The app/src/main/assets/vendor/notices folder contains licenses for the
+reading, math, icon, OCR and type components. The standard PDF font files
+carry their own bundled notices. English OCR data comes from the Tesseract
+project via @tesseract.js-data/eng 1.0.0. See the Apache 2.0 terms.
+
+Windows runtime
+
+llama.cpp b13171, Windows x64 Vulkan release. Get-WindowsRuntime.ps1 installs the runtime and
+its libraries. MIT and additional notices are in llama.cpp.
+https://github.com/ggml-org/llama.cpp/releases/tag/b13171
+Original Windows Vulkan ZIP SHA-256
+71436f810fce3195ce5f90603184cc14da31f5401c60d1624ef8c723ff74a0cd
+
+Python 3.13.12 embeddable Windows x64. The import path was adjusted to
+find the Lumen scripts. The license is in python-embed/LICENSE.txt.
+https://www.python.org/downloads/release/python-31312/
+Original Python ZIP SHA-256
+76f238f606250c87c6beac75dccd35ee99070a13490555936abb6cb64ecce3d0
+
+NumPy 2.3.5, CPython 3.13 Windows x64 wheel.
+See python-embed/numpy-2.3.5.dist-info/LICENSE.txt for copyright and
+license information, including bundled numerical libraries.
+https://pypi.org/project/numpy/2.3.5/
+
+Android SDK Platform-Tools and model weights are obtained separately.
+Google SDK terms and package downloads
+https://developer.android.com/tools/releases/platform-tools
+Model card, author and license
+https://huggingface.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED
+Model variants
+https://huggingface.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED/tree/main/gguf
+Camera API information
+https://developers.meta.com/vr/documentation/android-apps/spatial-sdk/spatial-sdk-pca-overview/
+Speech requirements
+https://developers.meta.com/vr/documentation/android-apps/speech-recognition/

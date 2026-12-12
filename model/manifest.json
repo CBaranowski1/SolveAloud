@@ -1,0 +1,16 @@
+{
+  "repository": "OBLITERATUS/Qwen4-35B-A3B-OBLITERATED",
+  "revision": "f0e908ccd78b6138c1282bf95c45c3750c72a148",
+  "license": "Apache-2.0",
+  "format": "GGUF",
+  "quantization": "Q4_K_M",
+  "filename": "Qwen4-35B-A3B-OBLITERATED-Q4_K_M.gguf",
+  "bytes": 35521091808,
+  "sha256": "e5af2a09952a692de0b534f4bbc9569f5a60efb4cf0928aa0d745f43c01081fa",
+  "url": "https://huggingface.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED/resolve/f0e908ccd78b6138c1282bf95c45c3750c72a148/gguf/Qwen4-35B-A3B-OBLITERATED-Q4_K_M.gguf",
+  "optional_bf16_sha256": {
+    "model-00001-of-00003.safetensors": "31a18b17562e0f8d0ff0848565982cff246e7fa599ec42337a88d17856f169a2",
+    "model-00002-of-00003.safetensors": "707000611f1502cd9ae15306bc1cdfeba84003d8ac986d29c91df961dbd1ab14",
+    "model-00003-of-00003.safetensors": "45728fa3524d2878c6c67377551d88ba09f56ba6ca88664dd3f0933a7a708849"
+  }
+}

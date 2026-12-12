@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data:; img-src 'self' blob: data:; media-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Lumen</title>
+<link rel="stylesheet" href="vendor/katex.min.css">
+<link rel="stylesheet" href="style.css">
+<script defer src="vendor/icons.js"></script>
+<script defer src="vendor/katex.min.js"></script>
+<script defer src="engine.js"></script>
+<script defer src="scan.js"></script>
+<script defer src="ingest.js"></script>
+<script defer src="app.js"></script>
+<script defer src="capture.js"></script>
+</head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="10 9 88 80" width="40" height="40" aria-hidden="true"><path fill="#99ecca" d="M14 34L50 49V85L14 70Z M94 34L58 49V85L94 70Z"/><path fill="#ffe3a3" d="M54 8Q55 27 73 29Q55 31 54 45Q52 31 35 29Q52 27 54 8"/></svg>Lumen</div>
+ <button id="library"><i data-i="library-big"></i>Library</button>
+ <div class="grow"></div>
+ <button id="scan"><i data-i="scan-line"></i><span>Scan page</span></button>
+ <button class="primary" id="add"><i data-i="plus"></i><span>Add reading</span></button>
+ <button class="icon" id="settings" aria-label="Tutor settings" title="Tutor settings"><i data-i="sliders-horizontal"></i></button>
+</header>
+<nav id="mobile"><button data-tab="reader">Reading</button><button data-tab="tutor">Tutor</button></nav>
+<main>
+ <section id="reader" aria-label="Reading">
+  <div class="bar">
+   <button id="listen"><i data-i="volume-2"></i>Read aloud</button>
+   <div class="grow"></div>
+   <button id="edit" class="icon" title="Edit page" aria-label="Edit page"><i data-i="pen-line"></i></button>
+   <button id="size" title="Text size">Aa</button>
+   <button class="icon" id="focus" aria-label="Expand reading" title="Expand reading"><i data-i="expand"></i></button>
+  </div>
+  <div id="paper" tabindex="0"><article id="text"></article></div>
+  <footer>
+   <button class="icon" id="prev" aria-label="Previous page"><i data-i="chevron-left"></i></button>
+   <button id="number"></button>
+   <input type="range" aria-label="Go to page" id="slider" min="1" max="1" value="1">
+   <button class="icon" id="next" aria-label="Next page"><i data-i="chevron-right"></i></button>
+  </footer>
+ </section>
+ <section id="tutor" aria-label="Tutor">
+  <div class="bar"><i data-i="audio-lines"></i><h2>Tutor</h2><div class="grow"></div>
+   <button id="mode"></button><button class="icon" id="auto" title="Speak replies" aria-label="Speak replies"></button>
+  </div>
+  <div id="thread" tabindex="0"></div>
+  <div id="controls">
+   <div class="actions">
+    <button id="summary"><i data-i="notebook-text"></i>Whole summary</button>
+    <button id="explain"><i data-i="sparkles"></i>Explain</button>
+    <button id="quiz"><i data-i="circle-help"></i>Quiz me</button>
+    <button id="more" title="Translate, study guide and check work">More</button>
+   </div>
+   <form id="ask">
+    <button type="button" class="icon" id="mic" aria-label="Ask by voice" title="Ask by voice"><i data-i="mic"></i></button>
+    <textarea id="question" aria-label="Question" maxlength="1600" rows="1" placeholder="Ask about your reading…"></textarea>
+    <button class="primary icon" id="send" title="Send" aria-label="Send"><i data-i="arrow-up"></i></button>
+   </form>
+  </div>
+ </section>
+</main>
+<button hidden id="selection">Explain selection</button>
+<button hidden id="talkstop"><i data-i="square"></i>Stop audio</button>
+<div hidden id="toast" role="status"></div>
+<dialog id="modal"><div class="title"><h2 id="heading"></h2><div class="grow"></div><button class="icon" id="close" aria-label="Close"><i data-i="x"></i></button></div><div id="body"></div></dialog>
+<input type="file" hidden id="file" accept=".txt,.md,.pdf,image/jpeg,image/png,image/webp">
+</body></html>

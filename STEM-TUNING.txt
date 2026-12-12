@@ -1,0 +1,49 @@
+LUMEN   |   Optional STEM adapter
+
+Start with the normal tutor. Its teaching instructions, source retrieval,
+page citations, worked examples and verification prompts work immediately
+after pairing. The original model is unchanged.
+
+The following optional experiment runs on a Windows desktop after the
+base model has been downloaded. It trains a separate rank-8 update for
+the output projection. It adjusts which tokens the model favors. It cannot
+guarantee better reasoning. It does not change any original model file.
+
+1. Stop the PC tutor with Enter. Close memory-heavy applications. Run
+   Train-STEM.cmd and confirm. The CPU reads the verified 35.52 GB model.
+   It processes 385 worked examples across math, science, engineering,
+   programming and reasoning. It may take hours. Interrupted feature
+   extraction can resume. The bundled NumPy runtime handles the fitting.
+
+2. Run Compare-STEM.cmd with the tutor stopped. It runs the original
+   model and then the candidate on the same 45 separate problems. Each
+   domain has nine. It compares the last numeric answer against a fixed
+   reference. Invalid formats count as misses. A small improvement can
+   be noise. This test does not measure the quality of proofs or programs.
+
+3. Look at %USERPROFILE%\Lumen\stem\report.json. The tested launcher
+   requires at least two additional correct answers overall and no lower
+   domain score. If that rule passes, Start-Tested-STEM.cmd checks the
+   matching adapter, report and data before using the new weights.
+   Otherwise, continue with Start-Qwen-on-Windows.cmd. The standard
+   launcher always uses the original weights unless an explicit adapter
+   argument is passed. Only load trusted files you have trained yourself.
+
+How it works
+
+The trainer captures the last normalized hidden vector and competing
+next-token scores from the frozen quantized model in CPU mode. It uses
+the correct answer token and 31 alternatives for a sampled softmax loss.
+It withholds one eighth of the training examples for epoch selection,
+fits two small matrices with Adam-style updates and saves the best epoch
+as a GGUF LoRA. A separate comparison uses no training questions.
+The current candidate is reader-head.gguf. The model, intermediate feature
+cache, fit-report.json, report.json and approval.json stay under the user
+profile's Lumen folder. The approval is a local consistency check. Never
+treat this small question set as an independent benchmark after tuning to it.
+
+A separate advanced training recipe under stem/TRAIN.md uses full original
+BF16 shards. Those require about 112 GB of disk space before the training
+environment and can overwhelm 64 GB of RAM. The Windows buttons use the
+smaller quantized workflow. Training the advanced path is unnecessary for
+the regular setup or the Windows trainer.
