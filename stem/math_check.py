@@ -1,0 +1,180 @@
+"""Run an eight-topic numerical screen on the verified, unmodified Lumen model."""
+import argparse
+from collections import Counter
+import concurrent.futures
+import hashlib
+import http.client
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import socket
+import statistics
+import subprocess
+import sys
+import time
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(ROOT))
+import start_tutor as tutor
+
+BANK = HERE / "math_levels.json"
+SYSTEM = ("You are a careful mathematics tutor. Solve this one problem independently. "
+          "Use up to three short calculation steps, under 80 words. "
+          "The answer is an integer. End with a separate line FINAL: followed by "
+          "only the signed integer. Do not round, use LaTeX on the last line, or give units.")
+ROUTE = "/v1/chat/completions"
+
+
+def questions():
+    rows = json.loads(BANK.read_text(encoding="utf-8"))
+    topics = list(dict.fromkeys(r["topic"] for r in rows))
+    if (len(topics) != 8 or Counter(x["topic"] for x in rows) != Counter({t:4 for t in topics})
+            or len({x["question"] for x in rows}) != 32
+            or not all(type(x["expected"]) is int and x["solution"].strip() for x in rows)):
+        raise ValueError("Invalid math screen")
+    # Interleave topics so that a partial run gives broad coverage.
+    return [r for group in zip(*[[x for x in rows if x["topic"] == t] for t in topics])
+            for r in group]
+
+
+def parse(answer):
+    if not answer or not answer.strip():
+        return None
+    m = re.fullmatch(r"FINAL:\s*([+-]?\d{1,12})", answer.strip().splitlines()[-1].replace("−","-"))
+    return int(m[1]) if m else None
+
+
+def payload(question, tokens):
+    return {"model": tutor.MODEL, "temperature": 0, "seed": 7413, "max_tokens": tokens,
+            "stream": True, "chat_template_kwargs":{"enable_thinking": False},
+            "messages":[{"role":"system","content":SYSTEM},{"role":"user","content":question}]}
+
+
+def measure(index, row, key, tokens):
+    conn = http.client.HTTPConnection(tutor.HOST, tutor.PORT, timeout=420)
+    start = time.monotonic()
+    first, finish, answer = None, None, ""
+    try:
+        conn.request("POST", ROUTE, json.dumps(payload(row["question"], tokens)),
+                     {"Content-Type":"application/json", "Authorization":"Bearer " + key})
+        r = conn.getresponse()
+        if r.status != 200:
+            raise RuntimeError("Model HTTP status " + str(r.status))
+        for line in r:
+            if not line.startswith(b"data:"):
+                continue
+            data = line[5:].strip()
+            if data == b"[DONE]":
+                break
+            choices = json.loads(data).get("choices", [])
+            if not choices:
+                continue
+            part = choices[0]
+            finish = part.get("finish_reason") or finish
+            answer += part.get("delta",{}).get("content") or ""
+            if first is None and answer.strip():
+                first = round(time.monotonic()-start, 3)
+    finally:
+        conn.close()
+    seconds = round(time.monotonic()-start, 3)
+    value = parse(answer) if finish == "stop" else None
+    return {"id":index+1, "topic":row["topic"], "got":value, "expected":row["expected"],
+            "correct":value == row["expected"], "finish":finish, "first_text_s":first,
+            "total_s":seconds, "response":answer}
+
+
+def summary(results):
+    topics = {}
+    for row in results:
+        item = topics.setdefault(row["topic"], {"correct":0,"count":0,"unscored":0})
+        item["correct"] += int(row["correct"])
+        item["count"] += 1
+        item["unscored"] += int(row["got"] is None)
+    return topics
+
+
+def run(args):
+    rows = questions()
+    model = Path(args.model or Path.home() / "Lumen" / "models" / tutor.FILE).expanduser()
+    if model.is_dir():
+        model = model / tutor.FILE
+    if not args.model and not model.is_file():
+        for d in (ROOT, ROOT / "models"):
+            if (d / tutor.FILE).is_file():
+                model = d / tutor.FILE
+                break
+    server = tutor.executable("llama-server.exe" if os.name == "nt" else "llama-server",
+                              args.server, [ROOT / "llama.cpp"], tutor.SERVER_HELP)
+    env = {k:v for k,v in os.environ.items() if not k.upper().startswith(("LLAMA_", "HF_TOKEN"))}
+    help_text = tutor.inspect_server(server, env)
+    hw = tutor.hardware.detect()
+    backend = tutor.hardware.choose(hw, tutor.command([server,"--list-devices"],env), args.backend)
+    with socket.socket() as check:
+        check.bind((tutor.HOST,tutor.PORT))
+        tutor.get_model(model)
+    key = secrets.token_hex(24)
+    cmd = tutor.server_command(server, model, key, help_text, hw)
+    cmd[cmd.index("--parallel")+1] = str(args.parallel)
+    cmd[cmd.index("--ctx-size")+1] = str(1536 * args.parallel)
+    if "--cache-ram" in cmd:
+        cmd[cmd.index("--cache-ram")+1] = "0"
+    cmd += ["--no-warmup"]
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    report = {"model":tutor.MODEL, "sha256":tutor.DIGEST, "quantization":"Q4_K_M",
+              "question_sha256":hashlib.sha256(BANK.read_bytes()).hexdigest(),
+              "parallel":args.parallel, "max_tokens":args.tokens, "backend":backend,
+              "thinking":False, "complete":False, "results":[]}
+    print("Verified model. Loading for the math screen.", flush=True)
+    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL, env=env)
+    try:
+        tutor.ready(proc,key)
+        print("Warm-up complete. Scoring integer answers.", flush=True)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=args.parallel) as pool:
+            jobs = [pool.submit(measure,i,r,key,args.tokens) for i,r in enumerate(rows)]
+            try:
+                for future in concurrent.futures.as_completed(jobs):
+                    result = future.result()
+                    report["results"].append(result)
+                    report["topics"] = summary(report["results"])
+                    report["complete"] = len(report["results"]) == len(rows)
+                    tmp = out.with_suffix(".tmp")
+                    tmp.write_text(json.dumps(report, ensure_ascii=False, indent=2),encoding="utf-8")
+                    tmp.replace(out)
+                    # Never emit free-form model output to a runner command channel.
+                    print("SCORE",json.dumps({k:v for k,v in result.items() if k != "response"}),flush=True)
+            finally:
+                for j in jobs:
+                    j.cancel()
+        for topic, s in report["topics"].items():
+            print(f"{topic}  {s['correct']}/{s['count']}   Invalid or truncated: {s['unscored']}")
+        total = sum(int(r["correct"]) for r in report["results"])
+        print(f"Correct {total}/{len(rows)}. Each topic has only four questions.")
+        print("Median request duration in seconds", statistics.median(r["total_s"] for r in report["results"]))
+        print("Read the full report for derivations. No proof scores are inferred.")
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=12)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model",default=os.getenv("LUMEN_MODEL"))
+    parser.add_argument("--server",default=os.getenv("LUMEN_SERVER"))
+    parser.add_argument("--output",default=str(Path.home()/"Lumen"/"math-report.json"))
+    parser.add_argument("--backend",choices=["auto","cpu","vulkan","cuda","metal"],default="auto")
+    parser.add_argument("--parallel",type=int,choices=[1,2,4],default=1)
+    parser.add_argument("--tokens",type=int,choices=[192,384,768,1024],default=384)
+    try:
+        run(parser.parse_args())
+    except (OSError, RuntimeError, ValueError, tutor.Problem, http.client.HTTPException) as e:
+        sys.exit(f"Math screen stopped. {e}")

@@ -1,0 +1,194 @@
+[
+  {
+    "topic": "Calculus I",
+    "question": "For f(x) = x^2 exp(3x - 3), find f'(1).",
+    "expected": 5,
+    "solution": "The product rule gives exp(3x - 3)(2x + 3x^2). Substitution gives 2 + 3 = 5."
+  },
+  {
+    "topic": "Calculus I",
+    "question": "On x^2 + xy + y^2 = 7 at (1,2), what is 5 times dy/dx?",
+    "expected": -4,
+    "solution": "Implicit differentiation gives (x + 2y)y' = -(2x + y). At the point this reads 5y' = -4."
+  },
+  {
+    "topic": "Calculus I",
+    "question": "How many distinct real critical points of f(x) = x^3(x - 2)^2 are neither local maxima nor local minima?",
+    "expected": 1,
+    "solution": "The derivative x^2(x - 2)(5x - 6) changes sign at 6/5 and 2. Only at 0 does its sign stay the same."
+  },
+  {
+    "topic": "Calculus I",
+    "question": "Let F(x) be the integral of exp(t + t^2) from t = 0 to t = x + x^2. Find F'''(0).",
+    "expected": 9,
+    "solution": "Set u = x + x^2 and g(t) = exp(t + t^2). Differentiating g(u)u' twice at zero gives g''(0) + 6g'(0) = 3 + 6."
+  },
+  {
+    "topic": "Calculus II",
+    "question": "Compute 9 times the improper integral of x^2 ln(x) from 0 to 1.",
+    "expected": -1,
+    "solution": "Integration by parts gives x^3 ln(x)/3 - x^3/9. Its lower limit is zero, so the scaled integral is -1."
+  },
+  {
+    "topic": "Calculus II",
+    "question": "For the power series sum of (x - 3)^n / (n ln n) over n >= 2, how many real x give conditional convergence?",
+    "expected": 1,
+    "solution": "The radius is 1. At x = 4 the integral test gives divergence. At x = 2 the alternating test gives convergence but absolute convergence fails."
+  },
+  {
+    "topic": "Calculus II",
+    "question": "Evaluate 4 times the integral of x^4 exp(-2x) over x from 0 to infinity.",
+    "expected": 3,
+    "solution": "With u = 2x the result is 4 times 4! divided by 2^5, which equals 3."
+  },
+  {
+    "topic": "Calculus II",
+    "question": "Find 9! times the coefficient of x^9 in the Maclaurin series of exp(x) sin(x).",
+    "expected": 16,
+    "solution": "Take the imaginary part of exp((1 + i)x). The scaled coefficient is the imaginary part of (1 + i)^9 = 16(1 + i)."
+  },
+  {
+    "topic": "Calculus III",
+    "question": "For f(x,y) = x^2 y + y^3 at (2,1), find 5 times the directional derivative toward (5,5).",
+    "expected": 40,
+    "solution": "The gradient is (4,7) and the unit direction is (3,4)/5. The scaled dot product is 12 + 28."
+  },
+  {
+    "topic": "Calculus III",
+    "question": "For f(x,y) = x^4 - 2x^2 + y^2 on the plane, how many critical points are saddles?",
+    "expected": 1,
+    "solution": "Critical points have y = 0 and x equal to 0 or +/-1. The Hessian has diagonal entries 12x^2 - 4 and 2 with no mixed term, so only the origin is a saddle."
+  },
+  {
+    "topic": "Calculus III",
+    "question": "Over the solid x,y,z >= 0 and x + y + z <= 2, find 15 times the volume integral of xy.",
+    "expected": 4,
+    "solution": "Integrating over z and then y gives x(2 - x)^3/6. Integration from x = 0 to 2 gives 4/15."
+  },
+  {
+    "topic": "Calculus III",
+    "question": "Let S be the curved upper hemisphere of radius 2 centered at the origin, oriented outward. For F = (x^3,y^3,z^3 + 1), find 5/pi times the flux through S.",
+    "expected": 212,
+    "solution": "The divergence is 3r^2, giving closed flux 6 pi times 2^5/5. The bottom disk contributes -4 pi. Subtract it and scale to get 192 + 20."
+  },
+  {
+    "topic": "Linear algebra",
+    "question": "A is a real 4 by 4 matrix with determinant -3. What is det(-2A)?",
+    "expected": -48,
+    "solution": "Scaling each of four rows by -2 multiplies the determinant by 16. The result is -48."
+  },
+  {
+    "topic": "Linear algebra",
+    "question": "For A with rows (3,1,0), (0,3,1), (0,0,3), what is the largest possible size of a linearly independent set of real eigenvectors?",
+    "expected": 1,
+    "solution": "The only eigenvalue is 3. The null space of A - 3I is spanned by the first coordinate vector."
+  },
+  {
+    "topic": "Linear algebra",
+    "question": "A real 9 by 9 matrix P satisfies P^2 = P and has rank 4. Find the trace of (I - 3P)^5.",
+    "expected": -123,
+    "solution": "The image and kernel give a direct sum. On the image the fifth power acts by -32 and on the kernel by 1. Its trace is -32 times 4 plus 5."
+  },
+  {
+    "topic": "Linear algebra",
+    "question": "A nilpotent complex 15 by 15 matrix N has nullities 6, 10, 13, 15 for N, N^2, N^3, N^4 respectively. How many Jordan blocks have size exactly 3?",
+    "expected": 1,
+    "solution": "The nullity increments 6, 4, 3, 2 count blocks of size at least 1, 2, 3, 4 respectively. Subtract 2 from 3."
+  },
+  {
+    "topic": "Differential equations",
+    "question": "Solve y' + 2y = 6 with y(0) = 7. Find y((ln 2)/2).",
+    "expected": 5,
+    "solution": "The solution is 3 + 4 exp(-2t). At the indicated time the exponential equals 1/2."
+  },
+  {
+    "topic": "Differential equations",
+    "question": "For y' = y^2(y - 1)(y + 2), how many equilibrium solutions attract all sufficiently close initial values from both sides as time increases?",
+    "expected": 1,
+    "solution": "The sign changes from positive to negative at -2. It stays negative on both sides of 0 and changes from negative to positive at 1. Only -2 attracts from both sides."
+  },
+  {
+    "topic": "Differential equations",
+    "question": "Let y'' - 4y' + 4y = 12t exp(2t), with y(0) = y'(0) = 0. Find exp(-4)y(2).",
+    "expected": 16,
+    "solution": "Set y = exp(2t)u. Then u'' = 12t with zero initial data, so u = 2t^3 and u(2) = 16."
+  },
+  {
+    "topic": "Differential equations",
+    "question": "On x > 0 let x^2 y'' - 3xy' + 4y = 6x^2 ln x with y(1) = 2 and y'(1) = 1. Find exp(-6)y(exp(3)).",
+    "expected": 20,
+    "solution": "Write y = x^2 u(ln x). In s = ln x the equation becomes u'' = 6s with u(0) = 2 and u'(0) = -3. Thus u(3) = 27 - 9 + 2."
+  },
+  {
+    "topic": "Probability",
+    "question": "Two cards are drawn without replacement from a pack of 5 red and 4 blue cards. Find 18 times the probability of drawing different colors.",
+    "expected": 10,
+    "solution": "There are 5 times 4 mixed pairs among 36 unordered pairs. Multiplying 20/36 by 18 gives 10."
+  },
+  {
+    "topic": "Probability",
+    "question": "Toss two independent fair coins. Let A mean first heads, B mean second heads and C mean the faces agree. How many of the three unordered event pairs are independent?",
+    "expected": 3,
+    "solution": "Each event has probability 1/2. Each pair intersects only at two heads, with probability 1/4. All three pairs are independent even though the triple is not."
+  },
+  {
+    "topic": "Probability",
+    "question": "Choose one coin uniformly from three coins whose heads probabilities are 1/4, 1/2 and 3/4. Toss the chosen coin independently four times. Given the first three tosses were heads, find 72 times the conditional probability of a fourth head.",
+    "expected": 49,
+    "solution": "Posterior weights are proportional to 1, 8, 27. The predictive probability is (1 + 16 + 81)/(4 times 36) = 49/72."
+  },
+  {
+    "topic": "Probability",
+    "question": "A fair coin is tossed independently until the consecutive pattern HTH first appears. Find the expected total number of tosses, including the completing toss.",
+    "expected": 10,
+    "solution": "Let a, b, c be remaining means for matched prefixes empty, H, HT. Then a = 1 + (a + b)/2, b = 1 + (b + c)/2, c = 1 + a/2. Solving gives a = 10."
+  },
+  {
+    "topic": "Real analysis",
+    "question": "For a_n = (-1)^n(3 + 1/n) + cos(n pi/2), find limsup a_n minus liminf a_n.",
+    "expected": 7,
+    "solution": "Along residues 0, 1, 2, 3 modulo 4 the limits are 4, -3, 2, -3. The spread is 7."
+  },
+  {
+    "topic": "Real analysis",
+    "question": "For f_n(x) = n x/(1 + n^2 x^2) on [0,1], let f be its pointwise limit. Find twice the limit as n tends to infinity of sup over [0,1] of |f_n(x) - f(x)|.",
+    "expected": 1,
+    "solution": "The pointwise limit is zero. With u = nx, u/(1 + u^2) reaches 1/2 at u = 1 for every n >= 1. Doubling gives 1."
+  },
+  {
+    "topic": "Real analysis",
+    "question": "Let S = {1/m + 1/n : m,n are positive integers}. How many accumulation points of S are strictly greater than 1/6?",
+    "expected": 5,
+    "solution": "A positive limit of distinct sums forces one index to stay bounded along a subsequence. Fix it and the other diverges. Thus positive accumulation points are precisely 1/k, of which five exceed 1/6."
+  },
+  {
+    "topic": "Real analysis",
+    "question": "Let S_n be the sum of k/(n + k)^3 over k = 1 through n. Find 24 times the limit of n S_n as n tends to infinity.",
+    "expected": 3,
+    "solution": "The expression inside the limit is the right Riemann sum for x/(1 + x)^3 on [0,1]. Its antiderivative is -1/(1 + x) + 1/(2(1 + x)^2), giving 1/8 before scaling."
+  },
+  {
+    "topic": "Abstract algebra",
+    "question": "How many units does the ring of integers modulo 84 have?",
+    "expected": 24,
+    "solution": "Euler's totient is 84(1 - 1/2)(1 - 1/3)(1 - 1/7) = 24."
+  },
+  {
+    "topic": "Abstract algebra",
+    "question": "In the ring of integers modulo 30, how many nonzero elements are idempotent and also fail to be units?",
+    "expected": 6,
+    "solution": "Under the Chinese remainder theorem each of the three prime components is 0 or 1. Exclude the all-zero and all-one choices from the eight possibilities."
+  },
+  {
+    "topic": "Abstract algebra",
+    "question": "How many surjective group homomorphisms are there from the additive group Z/12Z times Z/18Z onto Z/6Z?",
+    "expected": 24,
+    "solution": "Both generator images are arbitrary modulo 6. Surjectivity means they are not both zero modulo either prime. The Chinese remainder theorem gives (2^2 - 1)(3^2 - 1) = 24."
+  },
+  {
+    "topic": "Abstract algebra",
+    "question": "In the alternating group A_8, what is the size of the conjugacy class of (1 2 3 4 5)(6 7 8)?",
+    "expected": 1344,
+    "solution": "The two distinct cycle lengths force every commuting permutation to be a product of powers of the two cycles. All 15 are even. Divide 8!/2 by 15 to get 1344."
+  }
+]
