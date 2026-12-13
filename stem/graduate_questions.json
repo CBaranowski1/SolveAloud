@@ -1,0 +1,50 @@
+[
+  {
+    "id": "H1",
+    "batch": "a",
+    "source": "Harvard Fall 2025 qualifying exam, day 1, Q1",
+    "question": "In abstract algebra, could a finite group of order 45 be noncommutative? Prove your conclusion."
+  },
+  {
+    "id": "H3",
+    "batch": "a",
+    "source": "Harvard Fall 2025 qualifying exam, day 1, Q3",
+    "question": "Decide with proof whether complex projective space CP^2 has the homotopy type of the wedge S^2 ∨ S^4."
+  },
+  {
+    "id": "M1",
+    "batch": "a",
+    "source": "MIT 6.262, Spring 2011 final, Q3(a), without the integer hint",
+    "question": "A random variable X has probability density proportional to exp(-x) on [-1,1] and zero outside. Determine all real r satisfying E[exp(rX)]=1. Explain why the list is complete."
+  },
+  {
+    "id": "M2",
+    "batch": "a",
+    "source": "MIT 18.335J, 2019 midterm, Q3, algorithm and accuracy",
+    "question": "For a nonempty list of finite double precision numbers x_i, how would you compute log(sum_i exp(x_i)) accurately? Address extreme values and corrections tiny relative to the dominant exponential."
+  },
+  {
+    "id": "X1",
+    "batch": "b",
+    "source": "Lumen variation on H1",
+    "question": "In abstract algebra, could a finite group of order 75 be noncommutative? Prove your conclusion."
+  },
+  {
+    "id": "M3",
+    "batch": "b",
+    "source": "MIT 18.335J, 2015 midterm, Q3(a)",
+    "question": "For Hermitian matrices A and B with B positive definite, prove that Ax=λBx has real eigenvalues and eigenvectors for distinct eigenvalues are orthogonal in the B inner product."
+  },
+  {
+    "id": "H4",
+    "batch": "b",
+    "source": "Harvard Fall 2025 qualifying exam, day 1, Q4",
+    "question": "Evaluate the improper integral ∫_{-∞}^{∞} (sin(x)/x)^2 dx. Give an analytic derivation."
+  },
+  {
+    "id": "H6",
+    "batch": "b",
+    "source": "Harvard Fall 2025 qualifying exam, day 1, Q6",
+    "question": "Let F be a nonempty family of bounded linear maps from Hilbert space H to Hilbert space K. For every x in H and y in K, sup_{T in F} |⟨Tx,y⟩| is finite. Prove that sup_{T in F} ||T|| is finite in operator norm."
+  }
+]
