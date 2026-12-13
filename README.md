@@ -41,7 +41,7 @@ Download and extract the [entire project](https://github.com/CBaranowski1/SolveA
 
 ## Quest 3 reader
 
-[Study tools](docs/STUDY.md) · [Answer checks](docs/VERIFICATION.md) · [Math test results](docs/MATH-CHECK.md) · [Adapter comparison](docs/STEM-RESULTS.md) · [Project announcement](docs/POST.md) · [Security](SECURITY.md)
+[Study tools](docs/STUDY.md) · [Answer checks](docs/VERIFICATION.md) · [Math test results](docs/MATH-CHECK.md) · [Adapter comparison](docs/STEM-RESULTS.md) · [Security](SECURITY.md)
 
 ![SolveAloud showing an interactive Bayes’ theorem lesson with a worked example and reading controls](docs/reader.png)
 
