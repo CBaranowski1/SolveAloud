@@ -1,6 +1,8 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 title SolveAloud - Windows x64
+rem Use Windows PowerShell system modules only for this launcher process.
+set "PSModulePath=%SystemRoot%\System32\WindowsPowerShell\v1.0\Modules"
 rem A standalone, per-user launcher. No administrator access or system changes.
 rem The first release contains 207 files. Verify the sorted list of SHA-256
 rem digests and names, independent of ZIP compression and timestamps.

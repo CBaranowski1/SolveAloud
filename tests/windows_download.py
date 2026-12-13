@@ -173,6 +173,22 @@ def main():
                marker=b"SolveAloud desktop, tutor runtime and Quest package checks passed.")
         require(installed == [identity(path) for path in files], "The check replaced installed files")
 
+        # Only exercise the real Desktop on a disposable GitHub-hosted machine.
+        # Local test runs must never create files on a developer's desktop.
+        if env.get("GITHUB_ACTIONS") == "true" and env.get("RUNNER_ENVIRONMENT") == "github-hosted":
+            shell = Path(env["SystemRoot"]) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
+            desktop = subprocess.check_output([str(shell), "-NoProfile", "-NonInteractive", "-Command",
+                                              "[Environment]::GetFolderPath('DesktopDirectory')"], text=True).strip()
+            target = Path(desktop) / BAT
+            require(target.is_absolute() and target.parent.is_dir() and not target.exists(), "Expected an empty test destination")
+            print("Checking the default menu and desktop copy on the temporary Windows runner.")
+            result = subprocess.run(cmd, input=b"Q", capture_output=True, timeout=45, cwd=downloads, env=env)
+            require(result.returncode == 0 and b"Try a sample study session" in result.stdout, "Default menu failed")
+            require(target.read_bytes() == (downloads / BAT).read_bytes(), "Desktop copy did not match the launcher")
+            before = identity(target)
+            result = subprocess.run(cmd, input=b"Q", capture_output=True, timeout=45, cwd=downloads, env=env)
+            require(result.returncode == 0 and identity(target) == before, "Second launch overwrote the desktop file")
+
         # A launcher that actually executes the substituted menu will return 0.
         replacement = b"@echo off\r\nexit /b 0\r\n"
         menu.write_bytes(replacement)

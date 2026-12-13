@@ -22,7 +22,15 @@ function Save-VerifiedDownload {
     $name = [IO.Path]::GetFileName($Uri)
     Write-Host "Downloading $name"
     Invoke-WebRequest -UseBasicParsing -Uri $Uri -OutFile $Destination -TimeoutSec 300
-    if ((Get-FileHash -Algorithm SHA256 -LiteralPath $Destination).Hash -ne $Sha256) {
+    # A nested Windows PowerShell process may inherit a different module path.
+    $digest = [Security.Cryptography.SHA256]::Create()
+    try {
+        $stream = [IO.File]::OpenRead($Destination)
+        try { $hash = [BitConverter]::ToString($digest.ComputeHash($stream)).Replace('-', '') }
+        finally { $stream.Dispose() }
+    }
+    finally { $digest.Dispose() }
+    if ($hash -ne $Sha256) {
         throw "Unexpected SHA-256 for $name. No new runtime will be installed."
     }
 }
