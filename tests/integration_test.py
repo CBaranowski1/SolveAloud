@@ -29,6 +29,8 @@ FIRST = "Speed is the distance traveled per unit of time.\n\nv = d / t"
 SECOND = "A cyclist travels 36 meters in 9 seconds. Find the average speed."
 EXPLANATION = ["Divide distance ", "by elapsed time. ", "$36 ÷ 9 = 4$ m/s [p. 2]"]
 PRACTICE = ["What distance ", "would the cyclist travel in 5 seconds?"]
+RECOVER = "Explain the role of electrons in an atom."
+EMPTY = "Explain photosynthesis."
 
 
 class Assets(SimpleHTTPRequestHandler):
@@ -49,15 +51,20 @@ class Model(BaseHTTPRequestHandler):
         instruction = request["messages"][0]["content"]
         parts = PRACTICE if harness.GUIDANCE["quiz"] in instruction else EXPLANATION
         more = harness.GUIDANCE["continue"] in instruction
-        cut = "Find the directional derivative" in request["messages"][1]["content"] and not more
+        student = request["messages"][1]["content"].rpartition("Student request:")[2].strip()
+        cut = student.startswith("Find the directional derivative")
         if instruction == answer_review.REVIEW_PROMPT:
             cut = False
             assert request['json_schema'] == answer_review.SCHEMA
             parts = [json.dumps({'status':'agree','detail':'The units are consistent.'})]
-        if cut:
+        elif cut:
             parts = ["Start by computing the gradient."]
-        if more:
+        elif more:
             parts = ["Now take its dot product with the unit direction."]
+        elif student == RECOVER:
+            parts = ["FINAL:"] if request["max_tokens"] == 2048 else ["Electrons carry negative charge."]
+        elif student == EMPTY:
+            parts = []
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
@@ -236,9 +243,8 @@ def run():
             click("apply")
 
         def ask(task, parts):
-            # The cyclist exercise is a quantitative word problem. Its two
-            # explanations and explicit verification all receive a second pass.
-            reviewed = task in ('verify', 'explain')
+            # The cyclist exercise and spoken follow-up are quantitative.
+            reviewed = task in ('verify', 'explain', 'ask')
             if reviewed:
                 parts = ['Qwen’s second pass agreed. No formal check.\n\n' + ''.join(parts)
                          + '\n\nCross-check: The units are consistent.']
@@ -308,7 +314,7 @@ def run():
         assert "5 m/s" in ask("verify", EXPLANATION)
         assert model.requests[-2]["chat_template_kwargs"]["enable_thinking"]
         ask("translate", EXPLANATION)
-        assert len(model.requests) == 11 and not quest.open_streams
+        assert len(model.requests) == 12 and not quest.open_streams
 
         click("more")
         click("cards")
@@ -320,7 +326,7 @@ def run():
         click("fc-good")
         assert page.evaluate("cardStats().due") == before - 1
         click("close")
-        assert len(model.requests) == 11 and harness.load(key) == [FIRST, SECOND]
+        assert len(model.requests) == 12 and harness.load(key) == [FIRST, SECOND]
 
         # Simple calculations must stay on the headset even when paired.
         start_count = len(quest.tasks)
@@ -328,7 +334,7 @@ def run():
         click("send")
         until("doc.chat.at(-1).label === 'Calculator · on device'")
         assert '3/4' in page.locator('.reply').last.inner_text()
-        assert len(quest.tasks) == start_count and len(model.requests) == 11
+        assert len(quest.tasks) == start_count and len(model.requests) == 12
 
         # Make both attempts hit a length stop, then resume through the real bridge.
         page.fill("#question", "Find the directional derivative of f(x,y)=xy at (2,1) toward (5,5).")
@@ -351,7 +357,28 @@ def run():
         assert "Find the directional derivative" in model.requests[-1]["messages"][1]["content"]
         assert "computing the gradient" in model.requests[-1]["messages"][1]["content"]
         assert page.evaluate("doc.chat.at(-2).continued===true && doc.index===1")
-        assert len(model.requests)==15 and not quest.open_streams
+        assert len(model.requests) == 16 and not quest.open_streams
+
+        # One complete, reviewed replacement should appear as one answer.
+        page.evaluate("events.length = 0")
+        page.fill("#question", RECOVER)
+        click("send")
+        until("events.some(e => e.type === 'done')")
+        recovered = page.evaluate("doc.chat.at(-1)")
+        assert recovered["q"] == RECOVER and not recovered.get("partial")
+        assert recovered["a"].count("Electrons carry negative charge.") == 1
+        assert "second pass agreed" in recovered["a"] and "FINAL:" not in recovered["a"]
+        assert len(model.requests) == 19 and not quest.open_streams
+
+        # Two empty streams must leave a readable message and a working action.
+        page.evaluate("events.length = 0")
+        page.fill("#question", EMPTY)
+        click("send")
+        until("events.some(e => e.type === 'incomplete')")
+        assert page.evaluate("doc.chat.at(-1).partial === true")
+        assert "automatic retry" in page.locator(".reply").last.inner_text()
+        assert page.get_by_role("button", name="Continue answer", exact=True).is_visible()
+        assert len(model.requests) == 21 and not quest.open_streams
         click("library")
         page.fill("#find", TITLE)
         page.get_by_label("Delete reading").click()
@@ -360,7 +387,7 @@ def run():
         assert not harness.load(key)
         assert all(code == 200 for code in quest.statuses[1:])
         assert not errors, errors
-        print("Passed reader, pairing rejection, SQLite sync, page retrieval, SSE, adaptive feedback, quiz, voice events, summary, guide, verification, translation, cards, on-device arithmetic, formula notes, partial replies, continuation and deletion.")
+        print("Passed reader, pairing rejection, SQLite sync, page retrieval, SSE, adaptive feedback, quiz, voice events, summary, guide, verification, translation, cards, on-device arithmetic, formula notes, automatic retry, empty replies, continuation and deletion.")
 
 
 if __name__ == "__main__":

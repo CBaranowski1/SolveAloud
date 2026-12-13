@@ -14,6 +14,7 @@ from unittest.mock import MagicMock, patch
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parent)]
 from stem import math_check as screen
+import dashboard_benchmarks
 from test_answer_review import Engine, wire
 
 
@@ -94,6 +95,29 @@ class Checkpoint(unittest.TestCase):
         self.assertEqual({c["messages"][1]["content"] for c in self.server.calls},
                          {q["question"] for q in screen.questions()})
         self.assertFalse(any(r["correct"] for r in report["results"]))
+
+    def test_dashboard_only_counts_returned_answers_and_validates_retry_history(self):
+        self.file = self.folder / "math-report.json"
+        self.assertEqual(self.check(wire("No final answer"), wire("FINAL: -1"),
+                                    wire("Incomplete", finish="length"), items=[1,2]), 2)
+        snapshot = dashboard_benchmarks.snapshot(self.folder)
+        self.assertFalse(snapshot["warnings"])
+        run, = snapshot["local"]
+        self.assertEqual((run["attempted"], run["answered"], run["unresolved"]), (2, 1, [1]))
+        self.assertFalse(run["complete"])
+        self.assertFalse((self.folder / dashboard_benchmarks.HISTORY).exists())
+        self.assertEqual(self.check(wire("FINAL: 5"), items=[1,2], resume=True), 0)
+        snapshot = dashboard_benchmarks.snapshot(self.folder)
+        run, = snapshot["local"]
+        self.assertTrue(run["complete"])
+        self.assertEqual((run["retried"], run["first_pass_correct"], run["correct"]), (1,1,2))
+        self.assertNotIn("FINAL:", json.dumps(snapshot))
+        data = self.read()
+        data["results"][0]["attempts"].pop()
+        self.file.write_text(json.dumps(data), encoding="utf-8")
+        snapshot = dashboard_benchmarks.snapshot(self.folder)
+        self.assertFalse(snapshot["local"])
+        self.assertTrue(snapshot["warnings"])
 
     def test_context_error_does_not_skip_the_next_question(self):
         original = screen._request
