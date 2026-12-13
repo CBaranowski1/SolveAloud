@@ -4,10 +4,10 @@ title SolveAloud - Windows x64
 rem Use Windows PowerShell system modules only for this launcher process.
 set "PSModulePath=%SystemRoot%\System32\WindowsPowerShell\v1.0\Modules"
 rem A standalone, per-user launcher. No administrator access or system changes.
-rem This release contains 209 files. Verify the sorted list of SHA-256
+rem This release contains 208 files. Verify the sorted list of SHA-256
 rem digests and names, independent of ZIP compression and timestamps.
-set "SA_REV=25884335fbd3b7eb07ae13b6753e52d9871977be"
-set "SA_DIGEST=4059771c99b60755323466c062b70a8985923d4c63a258105d86ed9ab257fec2"
+set "SA_REV=2d8b0c74b43cf405d538e4652506a62f3c465693"
+set "SA_DIGEST=e7f6800f2826e114918b509e820f2e747551c0cfde22b563328fa5c9d5585a3f"
 set "SA_SELF=%~f0"
 set "SA_MODE="
 if /i "%~1"=="--check" set "SA_MODE=--check"
