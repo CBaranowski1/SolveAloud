@@ -68,7 +68,7 @@ class WindowsInstaller(unittest.TestCase):
         subprocess.run([str(compiler), '/nologo', '/target:exe', '/out:fixture.exe', 'fixture.cs'],
                        cwd=cls.root, check=True, timeout=45)
 
-    def run_installer(self, mode, *, legacy=False):
+    def run_installer(self, mode, *, legacy=False, powershell=False):
         with tempfile.TemporaryDirectory(prefix='Quest setup ', dir=self.root) as tmp:
             folder = Path(tmp)
             shutil.copyfile(ROOT / INSTALLER, folder / INSTALLER)
@@ -89,8 +89,20 @@ class WindowsInstaller(unittest.TestCase):
                 env.pop('SOLVEALOUD_ADB', None)
             else:
                 env['SOLVEALOUD_ADB'] = str(fake)
-            run = subprocess.run([str(system32 / 'cmd.exe'), '/d', '/v:off', '/c', INSTALLER],
-                                 cwd=folder, env=env, stdin=subprocess.DEVNULL,
+            if powershell:
+                wrapper = 'Install-on-Windows.ps1'
+                shutil.copyfile(ROOT / wrapper, folder / wrapper)
+                env['SOLVEALOUD_ADB'] = str(folder / 'missing.exe')
+                shell = system32 / 'WindowsPowerShell/v1.0/powershell.exe'
+                command = [str(shell), '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'RemoteSigned',
+                           '-File', wrapper, '-AdbPath', str(fake)]
+                check = subprocess.run([*command, '-CheckOnly'], cwd=folder, env=env, stdin=subprocess.DEVNULL,
+                                       capture_output=True, text=True, errors='replace', timeout=30)
+                self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+                self.assertFalse((folder / 'commands.txt').exists())
+            else:
+                command = [str(system32 / 'cmd.exe'), '/d', '/v:off', '/c', INSTALLER]
+            run = subprocess.run(command, cwd=folder, env=env, stdin=subprocess.DEVNULL,
                                  capture_output=True, text=True, errors='replace', timeout=30)
             log = folder / 'commands.txt'
             self.assertTrue(log.exists(), run.stdout + run.stderr)
@@ -145,9 +157,9 @@ class WindowsInstaller(unittest.TestCase):
                     self.assertFalse((dest/"python-embed").exists())
 
     def test_install_and_launch_by_model_or_product(self):
-        for mode in ('quest', 'eureka'):
-            with self.subTest(mode=mode):
-                result, commands, apk = self.run_installer(mode, legacy=mode == 'eureka')
+        for mode, powershell in [('quest', False), ('eureka', False), ('quest', True)]:
+            with self.subTest(mode=mode, powershell=powershell):
+                result, commands, apk = self.run_installer(mode, legacy=mode == 'eureka', powershell=powershell)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 expected = [['get-state'], ['shell', 'getprop', 'ro.product.model']]
                 if mode == 'eureka':

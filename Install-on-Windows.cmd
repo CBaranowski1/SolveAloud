@@ -3,14 +3,16 @@ setlocal EnableExtensions DisableDelayedExpansion
 title SolveAloud for Quest 3
 echo SolveAloud for Quest 3 ^| USB installation
 set "apk=%~dp0SolveAloud-Quest.apk"
+set "sums=%~dp0SHA256SUMS.txt"
 set "download=https://developer.android.com/tools/releases/platform-tools/"
 set "status=1"
 set "probe="
 if /i "%~1"=="--check" set "SOLVEALOUD_FROM_PS=1"
 if not exist "%apk%" goto missing
-if not exist "%~dp0SHA256SUMS.txt" goto missing
+if not exist "%sums%" goto missing
+rem Use .NET directly so nested shells do not depend on the parent PSModulePath.
 rem Verify the named artifact before launching USB tools, even when run directly.
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $dir=[IO.Path]::GetDirectoryName($env:apk); $line=Get-Content -LiteralPath (Join-Path $dir 'SHA256SUMS.txt') -TotalCount 1; $hash=(Get-FileHash -Algorithm SHA256 -LiteralPath $env:apk).Hash; if ($line -ne ($hash + '  SolveAloud-Quest.apk')) { exit 1 }"
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $line=[IO.File]::ReadAllLines($env:sums)[0]; $sha=[Security.Cryptography.SHA256]::Create(); $file=[IO.File]::OpenRead($env:apk); try { $hash=[BitConverter]::ToString($sha.ComputeHash($file)).Replace('-','').ToLowerInvariant() } finally { $file.Dispose(); $sha.Dispose() }; if ($line -cne ($hash + '  SolveAloud-Quest.apk')) { exit 1 }"
 if errorlevel 1 goto corrupt
 echo Quest package checksum matches.
 if /i "%~1"=="--check" exit /b 0

@@ -179,7 +179,7 @@ case "$*" in
     "-s QUEST42 get-state") echo device ;;
     "-s QUEST42 shell getprop ro.product.model") echo "$SIM_MODEL" ;;
     "-s QUEST42 shell getprop ro.product.device") echo other ;;
-    "-s QUEST42 install -r $PWD/SolveAloud-Quest.apk") echo Success ;;
+    "-s QUEST42 install -r $(pwd -P)/SolveAloud-Quest.apk") echo Success ;;
     "-s QUEST42 shell am start -W -n study.solvealoud.quest/.MainActivity") echo "Status: ok" ;;
     *) exit 1 ;;
 esac

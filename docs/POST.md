@@ -2,18 +2,18 @@
 
 Howdy,
 
-I’ve lost count of how many times I’ve looked at a textbook, understood the first line of a solution, and had absolutely no idea how they got to the second.
+Four times during testing, my AI tutor got the right answer and taught the wrong steps.
 
-That’s why I built SolveAloud.
+On one Calculus III problem, it correctly identified one saddle point. It also told me there were four critical points when there were only three. If I had checked the final answer alone, I would have marked it correct and moved on.
 
-With help from Astra 6.3, I built a free study tool that lets you scan a page with a Meta Quest 3 and ask a question out loud. You can point out the exact step that lost you and ask the tutor to walk you through it another way.
+That’s exactly the kind of thing I wanted to catch when I built SolveAloud with help from Astra 6.3. I wanted to look at a textbook, get stuck halfway through a solution and ask, “How did you get from this line to the next one?”
 
-The AI runs on your own computer. You can also use SolveAloud on Windows, macOS or Linux without a headset. Open a PDF, work through a dataset, listen to a reading or turn your notes into flashcards and quizzes. Your study material stays in a local vault.
+SolveAloud lets you scan a page with a Meta Quest 3 and ask that question out loud. The AI runs on your own computer. You can also study without a headset on Windows, macOS or Linux. It reads material aloud, summarizes readings and turns notes into flashcards and quizzes. A local dashboard keeps track of what you’ve studied.
 
-The most interesting part of building this was finding out how often a right answer can hide a bad explanation. In one test, the model got 21 of 32 math problems right by final answer. Four of those solutions still had mistakes in the steps. If you’re trying to learn the material, that matters.
+On the 32 worked math problems, the model got 21 final answers right. Those four flawed explanations were among the 21. I’ve made the code, test results and independent solutions to all 85 math and STEM problems public so you can check the work yourself.
 
-I’ve published the code, the results and independent solutions to all 85 math and STEM problems we tested. I’d love for students and educators to try it and send me a problem where the explanation could be better.
+SolveAloud is free. You can find it on GitHub at https://github.com/CBaranowski1/SolveAloud
 
-Find SolveAloud on GitHub at https://github.com/CBaranowski1/SolveAloud
+If you teach or study STEM, what’s one problem you’d give it to see whether it can actually explain the material?
 
-#STEM #EducationTechnology #LocalAI
+#STEM #LocalAI #EducationTechnology
