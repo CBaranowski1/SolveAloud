@@ -8,6 +8,19 @@ A free study companion for Windows, macOS, Linux and Meta Quest 3. Scan a page, 
 
 *Example vault for the screenshot. Your own dashboard starts with your saved material.*
 
+## Try it on Windows
+
+[Download SolveAloud.bat](https://github.com/CBaranowski1/SolveAloud/raw/refs/heads/main/SolveAloud.bat) · [Review the launcher](SolveAloud.bat)
+
+Open the BAT on a Windows x64 PC. It verifies the app, copies itself to your Desktop if the name is free, and opens a menu. Allow 400 MB for the app and private runtime. First use needs internet. Keep the console open.
+
+- **1** opens a temporary demo with five sample lessons and practice charts. Open **Work along a curved path**, follow a citation and try **Practice**. Press Enter in the console to discard demo changes.
+- **2** opens your personal vault. Use **New capture** to import your own material.
+- **3** starts the local Qwen tutor. You’ll be asked before the separate 35.52 GB download. Allow 40 GB free.
+- **4** installs the Quest app after confirmation. **5** checks this PC. **6** installs optional math tools. **7** reconnects a paired Quest and opens the dashboard.
+
+The [Windows guide](docs/PLATFORMS.md#windows-desktop-launcher) covers updates, checks and removal. The source setup below also works without the BAT.
+
 ## Start on your computer
 
 Download and extract the [entire project](https://github.com/CBaranowski1/SolveAloud/archive/refs/heads/main.zip). Keep the signed APK in the folder. The desktop uses its verified OCR, PDF and speech assets even without a headset. Run the commands in the project folder with Python 3.9 or later.

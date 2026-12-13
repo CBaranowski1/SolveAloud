@@ -176,7 +176,7 @@ def main():
         # Only exercise the real Desktop on a disposable GitHub-hosted machine.
         # Local test runs must never create files on a developer's desktop.
         if env.get("GITHUB_ACTIONS") == "true" and env.get("RUNNER_ENVIRONMENT") == "github-hosted":
-            shell = Path(env["SystemRoot"]) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
+            shell = Path(os.environ["SystemRoot"]) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
             desktop = subprocess.check_output([str(shell), "-NoProfile", "-NonInteractive", "-Command",
                                               "[Environment]::GetFolderPath('DesktopDirectory')"], text=True).strip()
             target = Path(desktop) / BAT

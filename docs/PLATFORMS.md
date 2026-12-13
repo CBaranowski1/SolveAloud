@@ -13,6 +13,18 @@ Extract the whole project into a writable folder, or clone it with Git. Keep `So
 
 To select a vault explicitly, set `SOLVEALOUD_HOME` to the absolute folder containing `readings.sqlite3` for every launcher. To reuse a [model](../model/README.md) in a custom location, set `SOLVEALOUD_MODEL` to its full path. The old `LUMEN_*` settings still work. The new names take precedence over `LUMEN_HOME` and `LUMEN_MODEL` when both are set.
 
+## Windows desktop launcher
+
+Use [SolveAloud.bat](../SolveAloud.bat) on Windows x64. The file is an unsigned batch script. Inspect it before running. Leave Windows security protections enabled. It sets no startup task or permanent system policy. The initial app is fetched from an exact GitHub commit, checked against a SHA-256 manifest and stored in a versioned folder under `%LOCALAPPDATA%\SolveAloud`. The menu installs a private Python, NumPy and llama.cpp runtime on demand. The download scripts check each runtime archive before extraction. The launcher verifies the pinned project files whenever it opens. Later runtime files have separate checks.
+
+Opening the launcher normally places a copy next to your Desktop files. If a copy already exists, the launcher leaves it alone. For an update, verify the new file first, then replace the old desktop launcher yourself. The BAT stays on its pinned version until you replace it. Keep using the same Windows account for your personal vault.
+
+- Run `SolveAloud.bat --demo` to go straight to the temporary study session. Use only sample data there. For permanent notes choose **2** from the normal menu.
+- After installing, run `SolveAloud.bat --check` from Command Prompt to verify the installed files, dashboard assets, model server executable and headset package without downloading anything or connecting to USB. This does not load the model.
+- If verification fails, close the program and move the indicated app folder aside before retrying. To uninstall, remove the launcher and its versioned app folder. Keep your personal data, normally in `%USERPROFILE%\SolveAloud`, separate. Check any custom data or model location before removing files.
+
+On other systems, run `python3 demo.py` from an extracted project for the same temporary dashboard. Stop it with Enter in the terminal.
+
 ## Open your vault
 
 Use Python 3.9 or newer with SQLite and a current browser. No pip packages, model or USB tools are required. Open a terminal in the project folder. On Windows use Command Prompt.

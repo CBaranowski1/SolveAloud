@@ -67,7 +67,15 @@ python3 speech-source/test_speech.py
 
 The [continuous checks](.github/workflows/checks.yml) restore pinned components, rebuild the Quest APK with a temporary key, compare every packaged reader asset, verify the supplied APK, run browser, Java and Python tests, and check the real Windows launcher runtime. The Windows installer tests substitute an inert ADB executable. The Windows vault tests use native DPAPI. [The separate companion workflow](.github/workflows/glasses.yml) builds a debug APK and runs its Android unit tests without publishing the SDK or the build.
 
+### Windows launcher
+
+On a Windows x64 machine with internet access run `python tests/windows_download.py`. It starts from the single batch file in a temporary folder, downloads the pinned release, opens an isolated demo, exercises the authenticated API, checks cached files and tries an altered menu. Only hosted Windows CI exercises the real Desktop copy.
+
+A new BAT must refer to a previously published app commit, never to a moving branch. To refresh its pins, inspect that commit, verify its public ZIP against `git archive` and use its 40-character Git revision for `SA_REV`. For `SA_DIGEST`, sort all archive files by relative path in ordinal order. Remove the archive root directory from paths, keeping forward slashes. Each ASCII line contains the uppercase SHA-256 of the exact exported bytes, two spaces, the relative path and LF. Hash the concatenated lines with SHA-256. Verify the launcher on Windows before publishing.
+
 ### Integration tests
+
+Run `python3 tests/live_tutor.py --http` with the pinned model and server to test a live dashboard question, second-pass review, record storage and deletion without a headset. The [live workflow](.github/workflows/tutor-live.yml) runs this test with a temporary model on a hosted CPU. A single response checks integration and cannot establish model accuracy.
 
 `tests/integration_test.py` opens the actual reader in Chromium and talks to the PC bridge over HTTP. It checks SQLite sync, wrong credentials, tutor actions, formula notes, answer continuation, cards and deletion. It simulates the Android adapter and model output.
 
