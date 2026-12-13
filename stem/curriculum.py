@@ -1,4 +1,4 @@
-"""Rebuild Lumen's original miniature STEM curriculum using Python 3.9+.
+"""Rebuild SolveAloud's original miniature STEM curriculum using Python 3.9+.
 
 Run python3 curriculum.py. The examples use exact arithmetic wherever possible.
 Every program fragment is text for a learner to trace. No fragment is executed.

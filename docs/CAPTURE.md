@@ -1,6 +1,6 @@
 # Bring a reading into the desktop vault
 
-Open the dashboard on the computer that runs Lumen and start a new reading. You can import and correct pages without starting the tutor model.
+Open the dashboard on the computer that runs SolveAloud and start a new reading. You can import and correct pages without starting the tutor model.
 
 ## Pick an input
 
@@ -25,9 +25,9 @@ The camera selector lists devices the browser can use. Glasses that expose only 
 
 - The desktop performs English text recognition with its bundled scanner. The camera starts on request. Taking a photo, stopping the preview or closing the editor releases the camera. If permission is denied, allow access in the system and browser settings or import a file instead.
 - Closing the editor discards the unsaved draft. If a save fails, the draft stays open so you can correct it. A photo can still contain visible personal details after its metadata is removed.
-- A photo can be up to 20 MiB before conversion. Lumen scales it to at most 2,400 pixels on its longer edge and about 3.8 million pixels. Vault attachments are limited to 1.5 MB each and 8 MB combined. Uncheck the photo option or split a large reading.
+- A photo can be up to 20 MiB before conversion. SolveAloud scales it to at most 2,400 pixels on its longer edge and about 3.8 million pixels. Vault attachments are limited to 1.5 MB each and 8 MB combined. Uncheck the photo option or split a large reading.
 - Each reading can hold up to 4,000 pages and 2 million characters. For PDF import, use at most 40 MiB, 600 pages and 60 scanned pages per file. Split larger documents before import.
-- If the scanner or PDF tools fail to start, restore the matching Lumen-Quest.apk from the same release. The desktop loads the local scanner and PDF assets from that file.
+- If the scanner or PDF tools fail to start, restore the matching SolveAloud-Quest.apk from the same release. The desktop loads the local scanner and PDF assets from that file.
 
 ## Check the capture workflow
 

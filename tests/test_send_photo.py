@@ -69,7 +69,7 @@ class PhotoBridge(TestCase):
         self.assertEqual(calls[3][:-2], ["adb", "-s", "USB123", "push"])
         self.assertFalse(Path(calls[3][-2]).exists())
         self.assertEqual(self.path.read_bytes(), JPEG)
-        self.assertRegex(calls[3][-1], r"^/sdcard/Download/Lumen-[a-f0-9]{24}\.jpg$")
+        self.assertRegex(calls[3][-1], r"^/sdcard/Download/SolveAloud-[a-f0-9]{24}\.jpg$")
         self.assertIn("metadata", self.answer.call_args.args[0])
         self.assertTrue(self.path.exists())
 

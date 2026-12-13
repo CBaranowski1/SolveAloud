@@ -13,6 +13,8 @@ import sqlite3
 import stat
 
 _WINDOWS = os.name == 'nt'
+# Persistent format and DPAPI entropy from the original release. Renaming
+# these values or the lumen_vault table would lock users out of existing data.
 _TAG = b'Lumen/DPAPI/v1\0'
 _OWNER = 'Lumen reading archive v1'
 
@@ -147,5 +149,5 @@ def prepare(db):
             for action in ('INSERT', 'UPDATE'):
                 db.execute(f"""CREATE TRIGGER protect_{table}_{action} BEFORE {action} ON {table}
                                WHEN typeof(NEW.{column}) <> 'blob'
-                               BEGIN SELECT RAISE(ABORT,'Protected fields require the current Lumen version'); END""")
+                               BEGIN SELECT RAISE(ABORT,'Protected fields require the current SolveAloud version'); END""")
         db.execute('INSERT INTO lumen_vault VALUES(1,?)', (owner,))

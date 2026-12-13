@@ -21,7 +21,8 @@ ROOT = Path(__file__).resolve().parent
 # Embedded Windows Python may have an isolated module search path.
 sys.path.insert(0,str(ROOT))
 import hardware
-CHAT_TEMPLATE = ROOT / "model" / "lumen-chat.jinja"
+import solvealoud_paths as paths
+CHAT_TEMPLATE = ROOT / "model" / "solvealoud-chat.jinja"
 MODEL = "OBLITERATUS/Qwen4-35B-A3B-OBLITERATED"
 FILE = "Qwen4-35B-A3B-OBLITERATED-Q4_K_M.gguf"
 COMMIT = "f0e908ccd78b6138c1282bf95c45c3750c72a148"
@@ -36,7 +37,7 @@ SERVER_HELP = ("Get current llama.cpp with qwen4exp support from "
                "Keep llama-server and its libraries together in the llama.cpp folder "
                "beside this script, on PATH or supply --server PATH.")
 USB_HELP = ("Connect just one Quest 3 by USB, enable Developer Mode and approve USB debugging. "
-            "Run the Lumen installer first.\n"
+            "Run the SolveAloud installer first.\n"
             "https://developers.meta.com/vr/documentation/native/android/mobile-device-setup/")
 
 
@@ -122,13 +123,13 @@ def verify(path):
                 progress("Checking SHA-256", f.tell())
                 update = time.monotonic() + 1
     if digest.hexdigest() != DIGEST:
-        raise Problem("Checksum mismatch. Lumen will not load {}. Move it aside and retry.".format(path))
+        raise Problem("Checksum mismatch. SolveAloud will not load {}. Move it aside and retry.".format(path))
 
 
 def transfer(part):
     """Strict byte ranges prevent a reused partial download from corrupting the file."""
     offset = part.stat().st_size if part.exists() else 0
-    req = urllib.request.Request(URL, headers={"Accept-Encoding": "identity", "User-Agent": "LumenTutor/1"})
+    req = urllib.request.Request(URL, headers={"Accept-Encoding": "identity", "User-Agent": "SolveAloudTutor/1"})
     if offset:
         req.add_header("Range", "bytes={}-".format(offset))
     with urllib.request.urlopen(req, timeout=90) as response:
@@ -255,11 +256,11 @@ def server_command(server, model, help_text, hw=None, adapter=None, deep=False, 
         args.append("--no-webui")
     elif "--no-ui" in help_text:
         args.append("--no-ui")
-    # The upstream template always opens a reasoning block. Lumen only
+    # The upstream template always opens a reasoning block. SolveAloud only
     # sends text roles and needs the request's enable_thinking flag to apply.
     if "--chat-template-file" in help_text and "--jinja" in help_text:
         if not CHAT_TEMPLATE.is_file():
-            raise Problem("Restore model/lumen-chat.jinja from the Lumen project.")
+            raise Problem("Restore model/solvealoud-chat.jinja from the SolveAloud project.")
         args.extend(["--jinja","--chat-template-file",str(CHAT_TEMPLATE)])
     if "--reasoning " in help_text:
         # The regular tutor selects thinking per request. Evaluation stays explicit.
@@ -313,7 +314,7 @@ def run_session(adb, target, args, env, code, *, dashboard=False, open_browser=T
                 raise Problem("{}\nUSB port 18931 could not be reserved. Close other sessions and reconnect USB.".format(e)) from e
             connected = True
             print("\nQwen is ready. Keep this window open and the USB cable connected.")
-            print("On Quest, open Lumen > Tutor settings > Computer via USB.")
+            print("On Quest, open SolveAloud > Tutor settings > Computer via USB.")
             print("Enter this temporary code: " + code)
         if view:
             view.start(open_browser)
@@ -360,9 +361,9 @@ def run_session(adb, target, args, env, code, *, dashboard=False, open_browser=T
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", default=os.getenv("LUMEN_MODEL"), help="Exact Q4_K_M GGUF file path or download destination")
-    parser.add_argument("--server", default=os.getenv("LUMEN_SERVER"), help="Path to llama-server")
-    parser.add_argument("--adb", default=os.getenv("LUMEN_ADB"), help="Path to Android platform-tools adb")
+    parser.add_argument("--model", default=paths.env("MODEL"), help="Exact Q4_K_M GGUF file path or download destination")
+    parser.add_argument("--server", default=paths.env("SERVER"), help="Path to llama-server")
+    parser.add_argument("--adb", default=paths.env("ADB"), help="Path to Android platform-tools adb")
     parser.add_argument("--adapter", help="Path to a trusted GGUF LoRA adapter for this exact model")
     parser.add_argument("--backend", choices=["auto","vulkan","cuda","metal","cpu"], default="auto")
     parser.add_argument("--deep",action="store_true",help="Enable bounded reasoning on supported models")
@@ -373,15 +374,12 @@ def main():
     parser.add_argument("--dashboard", action="store_true", help="Open the study dashboard alongside Quest USB")
     parser.add_argument("--no-open", action="store_true", help="Print a private dashboard link instead of opening it")
     opt = parser.parse_args()
-    print(("Lumen | Qwen desktop\n" if opt.desktop else "Lumen | Qwen on your computer over USB\n") + MODEL)
+    print(("SolveAloud | Qwen desktop\n" if opt.desktop else "SolveAloud | Qwen on your computer over USB\n") + MODEL)
     print("The model file is 35.52 GB (33.08 GiB). Allow extra memory for context, the OS and other apps.")
     print("Speed depends on hardware and GPU support. Use a private computer. A new code is generated each session.")
     suffix = ".exe" if os.name == "nt" else ""
     home = Path.home()
-    candidates = [ROOT / FILE, ROOT / "models" / FILE, home / "Lumen" / "models" / FILE]
-    path = Path(opt.model).expanduser() if opt.model else next((p for p in candidates if p.is_file()), candidates[-1])
-    if path.is_dir():
-        path = path / FILE
+    path = paths.model_path(ROOT, FILE, opt.model)
     if opt.download_only:
         get_model(path)
         print("Verified", path)
@@ -389,7 +387,7 @@ def main():
     hw = hardware.detect()
     env = {k:v for k,v in os.environ.items() if not k.upper().startswith(("LLAMA_", "HF_TOKEN", "ADB_SERVER_",
                                                                           "ANDROID_ADB_SERVER_", "ANDROID_SERIAL"))}
-    status = ["Lumen desktop diagnostics", "Python: {}.{}.{}".format(*sys.version_info[:3])]
+    status = ["SolveAloud desktop diagnostics", "Python: {}.{}.{}".format(*sys.version_info[:3])]
     try:
         server = executable("llama-server" + suffix, opt.server, [
             ROOT / "llama.cpp", ROOT, Path("/opt/homebrew/bin"), Path("/usr/local/bin")], SERVER_HELP)
@@ -426,12 +424,12 @@ def main():
                 raise
             status.append("USB: check ADB, data cable, Developer Mode and debugging authorization")
     if opt.diagnose:
-        folder = home / "Lumen"
+        folder = paths.install_home()
         folder.mkdir(exist_ok=True)
         status.append("Model: " + ("expected size, checksum pending" if path.is_file() and path.stat().st_size==SIZE else "missing or unexpected size"))
         disk = next((d for d in path.parents if d.is_dir()),folder)
         status.append("Disk space on model drive: {:.1f} GiB available".format(shutil.disk_usage(disk).free/2**30))
-        report = folder / "Lumen-hardware.txt"
+        report = folder / "SolveAloud-hardware.txt"
         output = "\n".join(status)+"\n"
         print(output)
         report.write_text(output,encoding="utf-8")
@@ -456,7 +454,7 @@ def main():
             guard.bind((HOST, PORT))
             guard.listen(1)
         except OSError as e:
-            raise Problem("Local port 18932 is busy. Stop any earlier Lumen session first.") from e
+            raise Problem("Local port 18932 is busy. Stop any earlier SolveAloud session first.") from e
         get_model(path)
     code = str(10**11 + secrets.randbelow(9 * 10**11))
     args = server_command(server, path.absolute(), help_text, hw, adapter, opt.deep, adaptive=True)
@@ -476,4 +474,4 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         print("\nStopped.")
     except (Problem, OSError, ValueError, EOFError, http.client.HTTPException, subprocess.TimeoutExpired) as e:
-        sys.exit("\nLumen could not continue. " + str(e))
+        sys.exit("\nSolveAloud could not continue. " + str(e))

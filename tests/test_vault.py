@@ -39,7 +39,7 @@ class StorageTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.home = Path(temp.name) / 'readings'
-        env = patch.dict(os.environ, LUMEN_HOME=str(self.home))
+        env = patch.dict(os.environ, SOLVEALOUD_HOME=str(self.home))
         env.start()
         self.addCleanup(env.stop)
         self.path = harness.db_path()
@@ -65,6 +65,32 @@ class StorageTests(unittest.TestCase):
             db.execute('INSERT INTO book VALUES(?,?,123)',('R1',self.book['title']))
             db.executemany('INSERT INTO page VALUES(?,?,?)',
                            [('R1',i,s) for i,s in enumerate(self.book['pages'],1)])
+
+    def test_reopen_pre_rename_dpapi_profile_with_original_format(self):
+        self.windows()
+        self.legacy()
+        # Build the original format directly, without using today's seal()
+        # helper or constants. The profile, row binding and marker must survive.
+        marker = b'Lumen/DPAPI/v1\0'
+
+        def old_value(text, scope):
+            return marker + self.api(marker + text.encode(), marker + scope, False)
+
+        with contextlib.closing(sqlite3.connect(str(self.path))) as db, db:
+            db.execute('CREATE TABLE lumen_vault(singleton INTEGER PRIMARY KEY, owner BLOB NOT NULL)')
+            owner = old_value('Lumen reading archive v1', b'-1:')
+            db.execute('INSERT INTO lumen_vault VALUES(1,?)', (owner,))
+            db.execute('UPDATE book SET title=?', (old_value(self.book['title'], b'0:R1'),))
+            for i, page in enumerate(self.book['pages'], 1):
+                db.execute('UPDATE page SET body=? WHERE n=?', (old_value(page, f'{i}:R1'.encode()), i))
+        encrypted = self.values()
+        self.assertEqual(harness.load('R1'), self.book['pages'])
+        self.assertEqual(vault.unseal('R1', 0, encrypted[0]), self.book['title'])
+        self.assertEqual(self.values(), encrypted)
+        self.api.user = 'different'
+        with self.assertRaises(vault.VaultError):
+            harness.sync(dict(self.book, pages=['replacement']))
+        self.assertEqual(self.values(), encrypted)
 
     def test_round_trip_and_no_plaintext(self):
         self.windows()

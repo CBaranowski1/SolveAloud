@@ -60,7 +60,7 @@ class DashboardBenchmarkTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.home = Path(folder.name)
-        env = patch.dict(os.environ, LUMEN_HOME=str(self.home))
+        env = patch.dict(os.environ, SOLVEALOUD_HOME=str(self.home))
         env.start()
         self.addCleanup(env.stop)
         self.math = self.home / "math-report.json"
@@ -315,14 +315,39 @@ class DashboardBenchmarkTests(unittest.TestCase):
         self.assertEqual(snapshot["warnings"], [])
         self.assertEqual([r["correct"] for r in snapshot["local"]], [1, 45])
 
+    def test_existing_lumen_reports_and_history_load_without_copying_or_reapproval(self):
+        old = self.home / "Lumen"
+        new = self.home / "SolveAloud"
+        new.mkdir()
+        math = old / "math-report.json"
+        stem = old / "stem" / "report.json"
+        self.write(math, math_report())
+        paired = paired_report()
+        # Pinned bytes of the original Lumen chat template.
+        paired["identity"]["template_sha256"] = "ee425181b1e507c5c30a1bcc46000889050bea42318e22ad1c15ffc259f27ea4"
+        self.write(stem, paired)
+        before = (math.read_bytes(), stem.read_bytes())
+        with patch.object(Path, "home", return_value=self.home), patch.dict(os.environ, SOLVEALOUD_HOME=""):
+            snapshot = benchmarks.snapshot()
+            self.assertEqual([run["correct"] for run in snapshot["local"]], [1, 43])
+            history = (old / benchmarks.HISTORY).read_bytes()
+            self.assertEqual(len(json.loads(history)["points"]), 3)
+            benchmarks.snapshot()
+            self.assertEqual((old / benchmarks.HISTORY).read_bytes(), history)
+        self.assertFalse((stem.parent / "approval.json").exists())
+        self.assertEqual((math.read_bytes(), stem.read_bytes()), before)
+        self.assertEqual(list(new.iterdir()), [])
+
     def test_cli_report_and_approval_paths_respect_the_same_override(self):
         script = ("import json, os, sys; sys.path.insert(0, os.getcwd()); "
+                  "from unittest.mock import patch; from pathlib import Path; "
+                  "patch.object(Path,'home',return_value=Path(sys.argv[1])).start(); "
                   "from stem import math_check as m, evaluate as e; "
                   "print(json.dumps(list(map(str,[m.REPORT, e.REPORT, e.APPROVAL, e.TRAINED]))))")
-        default = Path.home() / "Lumen"
+        default = self.home / "SolveAloud"
         for selected in (default, self.home):
-            env = dict(os.environ, LUMEN_HOME="" if selected == default else str(selected))
-            raw = subprocess.check_output([sys.executable, "-c", script], cwd=ROOT, env=env)
+            env = dict(os.environ, SOLVEALOUD_HOME="" if selected == default else str(selected))
+            raw = subprocess.check_output([sys.executable, "-c", script, str(self.home)], cwd=ROOT, env=env)
             self.assertEqual(list(map(Path, json.loads(raw))),
                              [selected / "math-report.json", selected / "stem/report.json",
                               selected / "stem/approval.json", default / "stem"])

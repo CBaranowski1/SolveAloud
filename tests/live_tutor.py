@@ -36,8 +36,8 @@ QUESTION = ("Using the bicycle row, calculate its average speed in meters per se
 
 def weights(opts):
     locations = [ROOT / tutor.FILE, ROOT / "models" / tutor.FILE,
-                 Path.home() / "Lumen" / "models" / tutor.FILE]
-    chosen = opts.test_model or opts.model or os.getenv("LUMEN_MODEL")
+                 Path.home() / "SolveAloud" / "models" / tutor.FILE]
+    chosen = opts.test_model or opts.model or os.getenv("SOLVEALOUD_MODEL")
     path = Path(chosen).expanduser() if chosen else next((p for p in locations if p.is_file()), locations[-1])
     if path.is_dir() and not opts.test_model:
         path /= tutor.FILE
@@ -77,7 +77,7 @@ def launch(stack, opts, path, *, desktop_key=None):
     hw = tutor.hardware.detect()
     devices = tutor.command([exe, "--list-devices"], env) if "--list-devices" in help_text else ""
     tutor.hardware.choose(hw, devices, opts.backend)
-    # The test uses separate ports from any normal Lumen session.
+    # The test uses separate ports from any normal SolveAloud session.
     with socket.socket() as probe:
         probe.bind((tutor.HOST, 0))
         port = probe.getsockname()[1]
@@ -101,7 +101,7 @@ def run_dashboard(opts):
     path = weights(opts)
     with ExitStack() as stack:
         folder = stack.enter_context(TemporaryDirectory())
-        stack.enter_context(patch.dict(os.environ, {"LUMEN_HOME": folder}))
+        stack.enter_context(patch.dict(os.environ, {"SOLVEALOUD_HOME": folder}))
         key = secrets.token_hex(24)
         _, bridge = launch(stack, opts, path, desktop_key=key)
         server = dashboard_server.Dashboard(bridge=bridge, key=key)
@@ -146,7 +146,7 @@ def run(opts):
     path = weights(opts)
     with ExitStack() as stack:
         folder = stack.enter_context(TemporaryDirectory())
-        stack.enter_context(patch.dict(os.environ, {"LUMEN_HOME": folder}))
+        stack.enter_context(patch.dict(os.environ, {"SOLVEALOUD_HOME": folder}))
         code, port = launch(stack, opts, path)
         assets = stack.enter_context(serving(partial(Assets, directory=ROOT / "app/src/main/assets")))
         quest = Quest(port, timeout=300)
@@ -221,7 +221,7 @@ def run(opts):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--server", default=os.getenv("LUMEN_SERVER"), help="Local llama-server binary")
+    parser.add_argument("--server", default=os.getenv("SOLVEALOUD_SERVER"), help="Local llama-server binary")
     parser.add_argument("--backend", choices=["auto", "cpu", "vulkan", "cuda", "metal"], default="auto")
     parser.add_argument("--dashboard", action="store_true", help="Exercise the desktop UI instead of the Quest reader")
     group = parser.add_mutually_exclusive_group()

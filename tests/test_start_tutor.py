@@ -137,7 +137,7 @@ class Tests(unittest.TestCase):
             stack.enter_context(patch.object(Path,"home",return_value=self.path.parent))
             stack.enter_context(patch.object(sys,"argv",["launcher","--diagnose"]))
             t.main()
-            report=(self.path.parent / "Lumen/Lumen-hardware.txt").read_text()
+            report=(self.path.parent / "SolveAloud/SolveAloud-hardware.txt").read_text()
             self.assertNotIn("SECRETSERIAL",report)
             self.assertNotIn("Private",report)
             self.assertIn("one authorized Quest 3",report)

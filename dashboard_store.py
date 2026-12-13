@@ -1,4 +1,4 @@
-"""Local study history in the existing Lumen archive, with book-scoped deletion.
+"""Local study history in the existing SolveAloud archive, with book-scoped deletion.
 
 Only final summaries are retained as text. A tutor turn is bound to the exact
 reading revision loaded at its start. No user questions, other replies, engine

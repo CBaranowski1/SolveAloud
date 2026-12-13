@@ -7,8 +7,8 @@ const {dateOf, dateLabel, daysAgo, offset, palette, accuracy, sum, mean, buckets
 let token = location.hash.slice(1);
 history.replaceState(null,'',location.pathname);
 try {
-  if (/^[a-f0-9]{64}$/.test(token)) sessionStorage.setItem('lumen-key',token);
-  else token = sessionStorage.getItem('lumen-key');
+  if (/^[a-f0-9]{64}$/.test(token)) sessionStorage.setItem('solvealoud-key',token);
+  else token = sessionStorage.getItem('solvealoud-key');
 } catch { /* A private window may disable session storage. */ }
 async function api(path, data) {
   const options = {headers:{Authorization:'Bearer '+token}, credentials:'omit', redirect:'error'};
@@ -17,7 +17,7 @@ async function api(path, data) {
     options.method='POST';
     options.body=JSON.stringify(data);
   }
-  const response = await fetch('/api/'+path,options).catch(() => { throw Error('Lumen disconnected. Restart the launcher to reconnect.'); });
+  const response = await fetch('/api/'+path,options).catch(() => { throw Error('SolveAloud disconnected. Restart the launcher to reconnect.'); });
   if (response.ok && path.startsWith('image/')) return response.blob();
   const result = await response.json();
   if (!response.ok) throw Error(result.error || 'The request could not be completed.');
@@ -61,7 +61,7 @@ function toast(message) {
   clearTimeout(timeout);
   timeout=setTimeout(()=>{t.hidden=true;},5000);
 }
-window.LumenToast=toast;
+window.SolveAloudToast=toast;
 function fail(e) {
   const dialog = $('dialog[open] .error');
   if (dialog) dialog.textContent=e.message;
@@ -90,7 +90,7 @@ function navItem(k) {
   return action('go',icon(nav[k][0])+nav[k][1]+(k==='vault'?`<span class="count">${books.length}</span>`:''),'navItem',`data-to="${k}" ${active?'aria-current="page"':''}`);
 }
 function shell() {
-  $('#sidebar').innerHTML=`<div class="brand"><img src="/lumen.svg" width="34" height="34" alt="">Lumen${action('menu',icon('x'),'mobile iconBtn','aria-label="Close menu"')}</div>
+  $('#sidebar').innerHTML=`<div class="brand"><img src="/solvealoud.svg" width="34" height="34" alt="">SolveAloud${action('menu',icon('x'),'mobile iconBtn','aria-label="Close menu"')}</div>
     <nav><div class="eyebrow">Workspace</div>${['overview','vault','summaries','images'].map(navItem).join('')}
     <div class="eyebrow">Insights</div>${['progress','benchmarks'].map(navItem).join('')}
     ${subjects.length?`<div class="eyebrow">Subjects</div>${subjects.slice(0,5).map(([name,n],i)=>
@@ -105,7 +105,7 @@ function shell() {
 }
 function voiceButton() {
   $('#voiceStop')?.remove();
-  if (LumenVoice.speaking || LumenVoice.listening) $('.barRight')?.insertAdjacentHTML('afterbegin',action('stop',icon('square',14)+'Stop','stop','id="voiceStop"'));
+  if (SolveAloudVoice.speaking || SolveAloudVoice.listening) $('.barRight')?.insertAdjacentHTML('afterbegin',action('stop',icon('square',14)+'Stop','stop','id="voiceStop"'));
 }
 function announceCapture(g) {
   $('#incoming')?.remove();
@@ -170,7 +170,7 @@ function latest() {
 function overview() {
   const title=heading('Study overview',daysAgo(0).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}),books.length?range():'');
   if (!books.length) return title+`<section class="panel welcome"><div><span class="eyebrow">Your knowledge vault</span><h2>Start with one page.</h2><p>Scan a page, import a document or paste your notes. Keep the original beside every summary and practice what you read.</p>
-    <div class="row">${captureButton('Add a reading')}${link('Connect glasses','devices')}</div></div><div class="orbit"><img src="/lumen.svg" alt=""></div></section>
+    <div class="row">${captureButton('Add a reading')}${link('Connect glasses','devices')}</div></div><div class="orbit"><img src="/solvealoud.svg" alt=""></div></section>
     <div class="emptyGrid">${[['library','Build your vault','Organize readings by subject, add tags and choose which page photos to keep.','vault'],['chart-no-axes-combined','Measure recall','Practice without a model. Track your daily answers and quiz results over time.','progress'],['gauge','Review the model','Explore the published STEM tests and compare compatible local runs.','benchmarks']].map(([i,t,d,k])=>action('go',icon(i,24)+`<h3>${t}</h3><p>${d}</p>`+icon('arrow-right'),'panel intro',`data-to="${k}"`)).join('')}</div>`;
   return title+stats()+`<div class="split">${activity()}${breakdown()}
     ${panel('Recent readings',books.slice(0,4).map(b=>readingRow(b)).join(''),link('View vault','vault'),'recent')}${latest()}</div>`;
@@ -276,7 +276,7 @@ function runCard(r) {
     <p>${esc(r.note)}</p>${pairs(metrics)}${missing}
     ${rows?`<details><summary>Results by subject</summary>${rows}</details>`:''}
     <div class="between">${[['Published report',r.url],['Worked solutions',r.guide]]
-      .filter(([,url])=>url?.startsWith('https://github.com/CBaranowski1/Lumen-Technologies/'))
+      .filter(([,url])=>url?.startsWith('https://github.com/CBaranowski1/SolveAloud/'))
       .map(([label,url])=>`<a href="${esc(url)}" target="_blank" rel="noreferrer">${label} ${icon('arrow-up-right',15)}</a>`).join('')}</div>`,badge(r.complete?'Complete':'Incomplete',r.complete?palette[1]:palette[3]),'run');
 }
 function benchmarks(data) {
@@ -306,7 +306,7 @@ function devices() {
         ${pairToken?`<details><summary>Reveal temporary key</summary><code>${esc(pairToken)}</code>${action('copy',icon('copy',15)+'Copy key','link')}</details>`:'<p>Disable and pair again if you need a new key.</p>'}
         <div class="row">${action('disable','Revoke access','dangerBtn')}${action('incoming','Check inbox','secondary')}</div>`:
       action('enable',icon('link',16)+'Enable pairing','secondary')}
-      <p>Only send a reply if you want the paired app to receive that text. See the glasses port guide included with Lumen.</p>`,badge(g.enabled?'Enabled':'Off',g.enabled?palette[1]:palette[3]))}
+      <p>Only send a reply if you want the paired app to receive that text. See the glasses port guide included with SolveAloud.</p>`,badge(g.enabled?'Enabled':'Off',g.enabled?palette[1]:palette[3]))}
     ${panel('This computer',`<p>${state.tutor?'The desktop tutor is available for questions, explanations, summaries and translation.':'Start Desktop with Qwen for tutoring. You can still search, extract passages, practice and listen in local mode.'}</p>
        <p>For a Quest 3 and desktop together, start the USB tutor with the <code>--dashboard</code> option. Refresh the vault after a headset sync.</p><p>On macOS and Linux the database is stored as a private file. Use disk encryption for sensitive material.</p>`,icon('laptop'))}
     </div>`;
@@ -345,7 +345,7 @@ function reading() {
        ${action('score','Log score','secondary')}</div>
        <div id="result">${result()}</div>
        ${book.words?`<form id="ask" autocomplete="off"><div class="row"><input id="question" required maxlength="12000" aria-label="Question" placeholder="${state.tutor?'Ask about this reading…':'Find a passage…'}">
-        ${LumenVoice.canListen?tool('mic','mic','Dictate a question'):''}<button class="primary" ${pending?'disabled':''} aria-label="Send">${icon('send',16)}</button></div>
+        ${SolveAloudVoice.canListen?tool('mic','mic','Dictate a question'):''}<button class="primary" ${pending?'disabled':''} aria-label="Send">${icon('send',16)}</button></div>
         ${state.tutor?'<select id="task" aria-label="Tutor task"><option value="ask">Ask tutor</option><option value="verify">Check a solution</option><option value="translate">Translate page into…</option></select>':'<small>Offline mode uses quoted passages. Launch Start-Desktop for Qwen.</small>'}</form>`:''}`,
         badge(plural(book.summaryCount,'version')))}
     </div>`;
@@ -412,8 +412,8 @@ async function render({keep=false,only=false}={}) {
   if(id!==renderId) return;
   if(['progress','overview'].includes(view)&&state.eventCount>events.length) html+=`<p>Activity uses the latest ${number(events.length)} of ${number(state.eventCount)} events.</p>`;
   main.innerHTML=html;
-  document.title='Lumen · '+(nav[view]?.[1]||'Reading');
-  if (view==='devices') cleanupVoice=LumenVoice.mount($('#voice'));
+  document.title='SolveAloud · '+(nav[view]?.[1]||'Reading');
+  if (view==='devices') cleanupVoice=SolveAloudVoice.mount($('#voice'));
   if (view==='reading') typeset();
   loadImages(main);
   if(!keep) { window.scrollTo(0,0); main.focus({preventScroll:true}); }
@@ -427,7 +427,7 @@ function reset() {search=subject=source='';sort='newest';pagination=60;}
 function leave() {
   ++requestId;
   menu(false);
-  LumenVoice.stop();
+  SolveAloudVoice.stop();
   Engine.clear();
   book=null;
   reply=null;
@@ -466,7 +466,7 @@ async function refresh() {
   await render({keep:true});
 }
 function capture(initial) {
-  cleanupCapture=LumenCapture.mount(captureModal,{
+  cleanupCapture=SolveAloudCapture.mount(captureModal,{
     initial,
     onClose:()=>captureModal.close(),
     onSave:async data=>{
@@ -573,7 +573,7 @@ async function dispatch(b) {
     case 'capture': return capture();
     case 'prev': case 'next': case 'cite':
       page=a==='cite'?Number(b.dataset.page):page+(a==='next'?1:-1);
-      LumenVoice.stop();
+      SolveAloudVoice.stop();
       await render({keep:true,only:true});
       if(a==='cite') $('.readerPage').scrollIntoView({block:'nearest'});
       return;
@@ -582,10 +582,10 @@ async function dispatch(b) {
       dialog('Page '+(page+1),picture(book.id,page+1));
       $('#modal img').src=$('.pageImage img').src;
       return;
-    case 'listen': return LumenVoice.speak(book.pages[page]);
-    case 'listenAnswer': return LumenVoice.speak((reply||book.summaries[selected]).text);
-    case 'mic': return LumenVoice.listen(t=>{if($('#question')) $('#question').value=t;});
-    case 'stop': return LumenVoice.stop();
+    case 'listen': return SolveAloudVoice.speak(book.pages[page]);
+    case 'listenAnswer': return SolveAloudVoice.speak((reply||book.summaries[selected]).text);
+    case 'mic': return SolveAloudVoice.listen(t=>{if($('#question')) $('#question').value=t;});
+    case 'stop': return SolveAloudVoice.stop();
     case 'saved': reply=null;return showAnswer();
     case 'edit': return edit();
     case 'delete':
@@ -731,8 +731,8 @@ function tip(e) {
 document.addEventListener('pointerover',tip);
 document.addEventListener('focusin',tip);
 window.addEventListener('scroll',()=>{$('#tip').hidden=true;});
-window.addEventListener('lumenvoicechange',voiceButton);
-window.addEventListener('pagehide',()=>{LumenVoice.stop();releaseImages();});
+window.addEventListener('solvealoudvoicechange',voiceButton);
+window.addEventListener('pagehide',()=>{SolveAloudVoice.stop();releaseImages();});
 async function boot() {
   updateData(await api('overview'));
   await render();

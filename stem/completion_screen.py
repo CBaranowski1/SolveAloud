@@ -143,7 +143,7 @@ def emit(record):
     # encoded chunks so model output cannot be a workflow command.
     raw = json.dumps(record, ensure_ascii=True, allow_nan=False, separators=(',',':'))
     for pos in range(0, len(raw), 2000):
-        print('LUMEN_ROW', json.dumps([record['suite'], record['id'], pos, raw[pos:pos+2000]]), flush=True)
+        print('SOLVEALOUD_ROW', json.dumps([record['suite'], record['id'], pos, raw[pos:pos+2000]]), flush=True)
 
 
 def run_bank(key, mode, out):
@@ -151,7 +151,7 @@ def run_bank(key, mode, out):
     header = dict(model=tutor.MODEL, model_sha256=tutor.DIGEST, suite=mode, seed=SEED,
                   slots=SLOTS, count=len(rows),
                   questions_sha256=hashlib.sha256(json.dumps([r['question'] for r in rows]).encode()).hexdigest())
-    print('LUMEN_SCREEN',json.dumps(header),flush=True)
+    print('SOLVEALOUD_SCREEN',json.dumps(header),flush=True)
     results = []
     with (out/(mode+'.jsonl')).open('x', encoding='utf-8') as dest, ThreadPoolExecutor(SLOTS) as pool:
         jobs = {pool.submit(measure, key, mode, row['question']):row for row in rows}
@@ -163,7 +163,7 @@ def run_bank(key, mode, out):
             emit(record)
     returned = sum(r['attempts'][-1]['status']=='returned' for r in results)
     correct = sum(r.get('correct',False) for r in results) if mode!='graduate' else None
-    print('LUMEN_TOTAL',json.dumps(dict(suite=mode, returned=returned, total=len(rows), correct=correct)),flush=True)
+    print('SOLVEALOUD_TOTAL',json.dumps(dict(suite=mode, returned=returned, total=len(rows), correct=correct)),flush=True)
     return returned == len(rows)
 
 

@@ -1,4 +1,4 @@
-package study.lumen.glasses
+package study.solvealoud.glasses
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity() {
             }
             column.addView(this)
         }
-        text("Lumen Glasses", 28)
+        text("SolveAloud Glasses", 28)
         text("Capture one page from your paired glasses. A short camera stream opens only when you tap Capture. No audio recording or automatic upload.", 16)
         status = text("", 17).apply {
             setTextColor(Color.rgb(153, 236, 202))
@@ -124,7 +124,7 @@ class MainActivity : ComponentActivity() {
         save = action("Save JPEG…") {
             exporting = true
             show("Choose on-device storage for a local copy. A cloud folder uploads your image.")
-            chooseFile.launch("Lumen-page-" + System.currentTimeMillis() + ".jpg")
+            chooseFile.launch("SolveAloud-page-" + System.currentTimeMillis() + ".jpg")
         }
         discard = action("Discard preview") {
             clearImage()

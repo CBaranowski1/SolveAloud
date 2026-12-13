@@ -1,4 +1,4 @@
-/* Lumen page rectification and local contrast filters. All pixel data stays in this WebView. */
+/* SolveAloud page rectification and local contrast filters. All pixel data stays in this WebView. */
 (() => {
   'use strict';
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));

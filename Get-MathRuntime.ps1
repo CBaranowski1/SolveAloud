@@ -1,9 +1,9 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-Install optional checks for an existing Lumen Windows x64 runtime.
+Install optional checks for an existing SolveAloud Windows x64 runtime.
 .DESCRIPTION
-Close Lumen before installation. No admin rights, system Python or pip needed.
+Close SolveAloud before installation. No admin rights, system Python or pip needed.
 Run .\Get-MathRuntime.ps1 for all checks, or pass -SkipLean for SymPy only.
 Pass -CheckOnly to check installed tools without changing files or downloading.
 #>
@@ -21,7 +21,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $pythonDir = Join-Path $PSScriptRoot 'python-embed'
 $python = Join-Path $pythonDir 'python.exe'
 $leanDir = Join-Path $PSScriptRoot 'lean-runtime'
-$stage = Join-Path $PSScriptRoot ('.lumen-runtime-' + [Guid]::NewGuid().ToString('N'))
+$stage = Join-Path $PSScriptRoot ('.solvealoud-runtime-' + [Guid]::NewGuid().ToString('N'))
 
 function Expand-VerifiedArchive {
     param([string]$Uri, [string]$Sha256, [string]$Folder)
@@ -65,7 +65,7 @@ function Install-Symbolic {
         return
     }
     if ($present.Count -gt 0) {
-        throw 'Partial or conflicting math installation. Existing files were preserved. Use a clean Lumen runtime.'
+        throw 'Partial or conflicting math installation. Existing files were preserved. Use a clean SolveAloud runtime.'
     }
     if ($CheckOnly) { throw 'The symbolic math dependencies are missing.' }
 
@@ -119,7 +119,7 @@ function Install-Lean {
 }
 
 if (-not [IO.File]::Exists($python) -or -not [IO.File]::Exists((Join-Path $pythonDir 'python313._pth'))) {
-    throw 'Run Get-WindowsRuntime.ps1 or Setup-Lumen.cmd to prepare embedded Python first.'
+    throw 'Run Get-WindowsRuntime.ps1 or Setup-SolveAloud.cmd to prepare embedded Python first.'
 }
 $oldProtocol = [Net.ServicePointManager]::SecurityProtocol
 if (-not $CheckOnly) { [void][IO.Directory]::CreateDirectory($stage) }

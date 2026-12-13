@@ -56,7 +56,7 @@ navigator.mediaDevices.enumerateDevices = async () => [
 window.draft = initial => {
   window.saved = null;
   window.disposed = false;
-  window.cleanup = LumenCapture.mount(document.querySelector('main'), {
+  window.cleanup = SolveAloudCapture.mount(document.querySelector('main'), {
     initial,
     onClose: () => { window.disposed = true; },
     onSave: async data => {
@@ -69,7 +69,7 @@ window.draft = initial => {
 
 
 def test_capture():
-    with TemporaryDirectory() as folder, patch.dict(os.environ, LUMEN_HOME=folder):
+    with TemporaryDirectory() as folder, patch.dict(os.environ, SOLVEALOUD_HOME=folder):
         exercise_capture()
 
 

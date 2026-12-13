@@ -1,4 +1,4 @@
-package study.lumen.glasses
+package study.solvealoud.glasses
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory

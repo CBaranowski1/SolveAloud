@@ -1,3 +1,3 @@
-8dddb1810242997f3a32fe9b372b825916ed602332881a56da6d25b3c228a8b3  Lumen-Quest.apk
+62d5d36c6771063852d24ebbf3917a0ff2d715290c382ccb8a0ce4913653551b  SolveAloud-Quest.apk
 4f3170f40362cf18cb80e2bf97fe46a5f6905b53ea5f8d21a1ee19664f58179e  speech-source/mespeak-2.0.2-source.tar.gz
 1b63b6ad84dec8bfed55bdd44f1f5b8652d8a2ce80a9f4cdba710773390bc358  speech-source/speak-js-1.45.04-source.tar.gz

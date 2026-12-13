@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local paired STEM checks for Lumen. No Quest, training framework or internet needed."""
+"""Local paired STEM checks for SolveAloud. No Quest, training framework or internet needed."""
 import argparse
 from collections import Counter
 from decimal import Decimal
@@ -22,10 +22,11 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 import answer_review
 import hardware
+import solvealoud_paths as paths
 import start_tutor as tutor
 
-TRAINED = Path.home() / "Lumen" / "stem"
-STORE = Path(os.getenv("LUMEN_HOME") or Path.home() / "Lumen") / "stem"
+TRAINED = paths.install_home("stem/reader-head.gguf") / "stem"
+STORE = paths.data_home() / "stem"
 REPORT = STORE / "report.json"
 APPROVAL = STORE / "approval.json"
 DATA = HERE / "heldout.jsonl"
@@ -247,10 +248,7 @@ def check_approval(identity,questions):
 
 
 def model_path(selected):
-    choices = [ROOT/tutor.FILE,ROOT/"models"/tutor.FILE,Path.home()/"Lumen/models"/tutor.FILE]
-    path = Path(selected).expanduser() if selected else next((f for f in choices if f.is_file()),choices[-1])
-    if path.is_dir():
-        path = path/tutor.FILE
+    path = paths.model_path(ROOT, tutor.FILE, selected)
     if not path.is_file():
         raise Problem("First obtain the exact Q4_K_M weights via the standard launcher, or pass --model PATH.")
     return path.resolve()
@@ -260,8 +258,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--launch",action="store_true",help="Launch a previously approved candidate on Quest")
     parser.add_argument("--adapter",type=Path,default=TRAINED/"reader-head.gguf")
-    parser.add_argument("--model",default=os.getenv("LUMEN_MODEL"))
-    parser.add_argument("--server",default=os.getenv("LUMEN_SERVER"))
+    parser.add_argument("--model",default=paths.env("MODEL"))
+    parser.add_argument("--server",default=paths.env("SERVER"))
     parser.add_argument("--backend",choices=["auto","cpu","vulkan","metal","cuda"],default="auto")
     opt = parser.parse_args()
     adapter = opt.adapter.expanduser().resolve()

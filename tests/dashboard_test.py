@@ -131,6 +131,12 @@ def check_insights(page):
     assert page.evaluate('document.body.scrollWidth <= innerWidth')
     page.get_by_label('Open menu').click()
     expect(page.locator('#sidebar')).to_be_visible()
+    brand = page.locator('#sidebar .brand')
+    expect(brand).to_have_text('SolveAloud')
+    assert brand.locator('img').evaluate('image => image.naturalWidth > 0')
+    close = brand.get_by_label('Close menu').bounding_box()
+    assert close['width'] >= 44 and close['height'] >= 44
+    assert brand.evaluate('row => row.scrollWidth <= row.clientWidth')
     page.keyboard.press('Escape')
     expect(page.locator('#sidebar')).to_be_hidden()
     page.set_viewport_size({'width': 1440, 'height': 950})
@@ -161,11 +167,11 @@ def check_insights(page):
     expect(worked.locator('dl')).to_contain_text('First try correct19')
     expect(worked.locator('dl')).to_contain_text('Retried2')
     expect(worked.get_by_text('Published report')).to_have_attribute(
-        'href', 'https://github.com/CBaranowski1/Lumen-Technologies/blob/main/docs/RERUN.md#worked')
+        'href', 'https://github.com/CBaranowski1/SolveAloud/blob/main/docs/RERUN.md#worked')
     paired = page.locator('.run').filter(has_text='Paired STEM')
     expect(paired.locator('.runScores strong')).to_have_text(['38/45 · 84.4%', '39/45 · 86.7%'])
     expect(paired.get_by_text('Worked solutions')).to_have_attribute(
-        'href', 'https://github.com/CBaranowski1/Lumen-Technologies/blob/main/docs/STEM-SOLUTIONS.md')
+        'href', 'https://github.com/CBaranowski1/SolveAloud/blob/main/docs/STEM-SOLUTIONS.md')
     paired.locator('summary').click()
     expect(paired.locator('details .between').first).to_contain_text('5/9 → 6/9')
     expect(paired.locator('details .between').first).to_be_visible()
@@ -254,7 +260,7 @@ def cleanup_workflow(page):
 
 
 def test_dashboard():
-    with TemporaryDirectory() as folder, patch.dict(os.environ, LUMEN_HOME=folder), sync_playwright() as pw:
+    with TemporaryDirectory() as folder, patch.dict(os.environ, SOLVEALOUD_HOME=folder), sync_playwright() as pw:
         server = dashboard_server.Dashboard()
         server.port = glasses_port.Port(port=0)
         threading.Thread(target=server.serve_forever, daemon=True).start()

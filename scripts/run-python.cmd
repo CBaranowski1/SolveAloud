@@ -6,7 +6,7 @@ py -3 -c "import sys;sys.exit(sys.version_info < (3,9))" >nul 2>&1
 if not errorlevel 1 goto py
 python -c "import sys;sys.exit(sys.version_info < (3,9))" >nul 2>&1
 if not errorlevel 1 goto python
-echo Lumen needs Python 3.9 or newer. Install Python or run Setup-Desktop.cmd --tutor
+echo SolveAloud needs Python 3.9 or newer. Install Python or run Setup-Desktop.cmd --tutor
 exit /b 1
 :embedded
 "%root%python-embed\python.exe" %*

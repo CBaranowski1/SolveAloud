@@ -14,7 +14,7 @@ This screenshot uses illustrative data. A new vault starts empty. The dashboard 
 | Start-Desktop | The same dashboard with the local Qwen tutor. Use it without a headset. |
 | Start-Qwen-on-Windows, Start-Qwen-on-Mac or Start-Qwen-on-Linux with `--dashboard` | The dashboard and a connected Quest 3 sharing the same tutor and archive. Disconnecting the headset ends this session. |
 
-The default archive is `~/Lumen/readings.sqlite3` under the account that starts Lumen. Set the same absolute `LUMEN_HOME` for each launcher if you use another private folder. Close Lumen and make a protected backup before upgrading. Existing readings appear automatically. Lumen cannot recover unrecorded activity from previous versions.
+Fresh installations store the archive at `~/SolveAloud/readings.sqlite3` under the account that starts SolveAloud. If you are [upgrading from Lumen](PLATFORMS.md#upgrading-from-lumen), back up your private data first. SolveAloud can open the existing `~/Lumen` archive in place. Set the same absolute `SOLVEALOUD_HOME` for each launcher if you use another private folder. Earlier activity appears only if it was recorded.
 
 ## A first study session
 

@@ -2,11 +2,11 @@
 
 **[Full rerun and problem-by-problem review](RERUN.md)**. The model finished all 32 worked questions and got 21 final numbers right. Four of those explanations contained clear errors. The same questions with integer-only output scored 4/32. The separate STEM test scored 38/45, and all eight graduate answers received a review. Use the earlier runs below to understand why the test changed.
 
-Lumen uses the [Q4_K_M model](../model/README.md). The tests below used the unmodified, SHA-256 verified weights with llama.cpp b13171 on temporary Ubuntu CPU runners on December 12, 2026. They used synthetic questions and no personal readings.
+SolveAloud uses the [Q4_K_M model](../model/README.md). The tests below used the unmodified, SHA-256 verified weights with llama.cpp b13171 on temporary Ubuntu CPU runners on December 12, 2026. They used synthetic questions and no personal readings.
 
 **These tests do not establish a highest reliable course or a half-second response time.** The [32 original questions](../stem/math_levels.json) have exact integer answers, four per subject. [An independent calculation](../tests/check_math_key.py) checked the key. The scorer requires a completed response with a final line in the requested format. It grades the final integer only. It does not assess explanations, teaching quality or proof validity.
 
-These historical results predate the new [answer checks](VERIFICATION.md) and graduate formula entries. The [eight graduate responses](https://github.com/CBaranowski1/Lumen-Technologies/blob/validation/graduate-math/docs/GRADUATE-RESULTS.md) are a separate benchmark. The numerical screen in Test-Math.cmd tests the model and its prompt directly. It bypasses the PC display checks so that a local solver cannot silently improve the model's score.
+These historical results predate the new [answer checks](VERIFICATION.md) and graduate formula entries. The [eight graduate responses](https://github.com/CBaranowski1/SolveAloud/blob/87dbd50179ff4ea82a80eb11c3c101576de91a2d/docs/GRADUATE-RESULTS.md) are a separate benchmark. The numerical screen in Test-Math.cmd tests the model and its prompt directly. It bypasses the PC display checks so that a local solver cannot silently improve the model's score.
 
 ## Finish an interrupted test
 
@@ -20,7 +20,7 @@ The model, question order, settings, backend, runtime and runner must match the 
 
 **Both previously incomplete problems finished with the correct integer.** The requests took 10 minutes 15 seconds and 15 minutes 34 seconds on a shared CPU. They ran concurrently. The two results show that the model can solve these particular problems. Testing a wider range of unseen questions and grading the steps would be necessary to assess overall proficiency.
 
-The first test cut off both questions below. We selected these two problems for the [adaptive pilot](https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/48994290346) to check two different topics. The pilot used two concurrent requests with separate 16,384-token contexts. Lumen supplied the relevant formulas and assumptions, used its difficulty rules and requested a final integer for grading. The model could finish early. The real analysis request also enabled reasoning mode. Other changes included the system prompt and parallelism, so the retry cannot isolate the effect of any single change.
+The first test cut off both questions below. We selected these two problems for the [adaptive pilot](https://github.com/CBaranowski1/SolveAloud/actions/runs/48994290346) to check two different topics. The pilot used two concurrent requests with separate 16,384-token contexts. SolveAloud supplied the relevant formulas and assumptions, used its difficulty rules and requested a final integer for grading. The model could finish early. The real analysis request also enabled reasoning mode. Other changes included the system prompt and parallelism, so the retry cannot isolate the effect of any single change.
 
 | Question | Reference | Limit | Expected | Returned | Result | Wall time |
 | --- | --- | ---: | ---: | ---: | --- | ---: |
@@ -35,7 +35,7 @@ The first test cut off both questions below. We selected these two problems for 
 
 ## First run with short answers
 
-The [first run](https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/48992128328) allowed 192 generated tokens per question in a 1,536-token window, with four concurrent requests and a 32-minute job limit including model download and loading. The job was canceled at its time limit after returning 24 results. Of these, 3 matched the key, 0 finished with a wrong integer, 21 hit the token cap and 0 could not be scored. The remaining 8 questions had no result when the job ended. The sample is too incomplete to rank these courses.
+The [first run](https://github.com/CBaranowski1/SolveAloud/actions/runs/48992128328) allowed 192 generated tokens per question in a 1,536-token window, with four concurrent requests and a 32-minute job limit including model download and loading. The job was canceled at its time limit after returning 24 results. Of these, 3 matched the key, 0 finished with a wrong integer, 21 hit the token cap and 0 could not be scored. The remaining 8 questions had no result when the job ended. The sample is too incomplete to rank these courses.
 
 | Subject | Correct | Incorrect | Cut off | Unscored | Unfinished |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -48,11 +48,11 @@ The [first run](https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/
 | Real analysis | 0 | 0 | 3 | 0 | 1 |
 | Abstract algebra | 0 | 0 | 3 | 0 | 1 |
 
-The [integer-only attempt](https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/48993349684) ended when the hosted runner received a shutdown signal before any score was recorded. It contributes no scores. The [numeric run records](math-results.json) exclude free-form responses. Request times include waiting for other requests on the shared CPU. They do not measure Quest or Windows performance.
+The [integer-only attempt](https://github.com/CBaranowski1/SolveAloud/actions/runs/48993349684) ended when the hosted runner received a shutdown signal before any score was recorded. It contributes no scores. The [numeric run records](math-results.json) exclude free-form responses. Request times include waiting for other requests on the shared CPU. They do not measure Quest or Windows performance.
 
 ## Test your own PC
 
-Stop the usual tutor and open [Test-Math.cmd](../Test-Math.cmd) after setting up the runtime and model. No headset is needed. It runs the 32 adaptive questions one at a time by default. Individual times, full visible replies and results stay in `%USERPROFILE%\Lumen\math-report.json`. Save a copy before repeating a test. The adaptive test uses the tutor’s topic matcher and context planner, with temperature zero and a fixed seed for grading.
+Stop the usual tutor and open [Test-Math.cmd](../Test-Math.cmd) after setting up the runtime and model. No headset is needed. It runs the 32 adaptive questions one at a time by default. Individual times, full visible replies and results stay in `math-report.json` in the [vault folder](PLATFORMS.md#upgrading-from-lumen), which defaults to `%USERPROFILE%\SolveAloud` on a new installation. Save a copy before repeating a test. The adaptive test uses the tutor’s topic matcher and context planner, with temperature zero and a fixed seed for grading.
 
 To retry only the two questions above in Command Prompt, use the following from the project folder.
 

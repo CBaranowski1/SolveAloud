@@ -61,7 +61,7 @@ def _unique_fields(pairs):
 
 
 class _Handler(BaseHTTPRequestHandler):
-    server_version = "Lumen"
+    server_version = "SolveAloud"
     sys_version = ""
 
     def log_message(self, *args):

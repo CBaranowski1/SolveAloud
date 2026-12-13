@@ -12,4 +12,4 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "LumenGlasses"
+rootProject.name = "SolveAloudGlasses"

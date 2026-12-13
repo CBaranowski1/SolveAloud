@@ -1,4 +1,4 @@
-LUMEN   |   Desktop dashboard on Windows, macOS and Linux
+SOLVEALOUD   |   Desktop dashboard on Windows, macOS and Linux
 
 Extract the full project and keep the APK beside the launchers.
 Use the commands for your platform in the project folder.
@@ -11,15 +11,15 @@ To include the Qwen runtime, add --tutor to setup and launch Start-Desktop
 using the same extension. For a paired Quest and the dashboard together,
 add --dashboard to the USB tutor launcher after setting up your headset.
 Read docs/PLATFORMS.md and docs/GLASSES-PORT.md for details.
-Before updating, close Lumen and back up your private Lumen folder.
+Upgrading from Lumen? Keep it installed on Quest. See the steps below.
 
-LUMEN   |   Quest 3 + Windows x64
-Version 1.1    |    Read README.md for the repository setup steps.
+SOLVEALOUD   |   Quest 3 + Windows x64
+Version 1.2    |    Read README.md for the repository setup steps.
 
 First launch
 
 1. Extract or clone the full project as shown in README.md. Use a folder such as
-   C:\LumenApp. Keep its files together. Allow 46 GB free on the drive
+   C:\SolveAloudApp. Keep its files together. Allow 46 GB free on the drive
    that holds your Windows user profile. An SSD is preferable.
 
 2. Use a USB data cable. Enable Quest Developer Mode in the Meta Horizon
@@ -30,12 +30,12 @@ First launch
    Meta's directions
    https://developers.meta.com/vr/documentation/android-apps/enable-developer-mode/
 
-3. Double-click Setup-Lumen.cmd. It checks the APK and offers to restore
+3. Double-click Setup-SolveAloud.cmd. It checks the APK and offers to restore
    the verified Windows runtime. At the math prompt choose A for both
    local checkers, S for SymPy only or N to skip. Setup then runs the
    installer. If Google Platform-Tools are missing, it offers to open
    Google's download page. Review the terms, get the Windows ZIP, and put
-   its extracted platform-tools folder beside Setup-Lumen.cmd. Check that
+   its extracted platform-tools folder beside Setup-SolveAloud.cmd. Check that
    platform-tools\adb.exe exists. Return to the setup window and continue.
 
 4. Accept the one-time 35.52 GB Q4_K_M model download when ready. The PC
@@ -43,9 +43,9 @@ First launch
    The original model is OBLITERATUS/Qwen4-35B-A3B-OBLITERATED.
    The model file is fetched from the pinned Hugging Face revision.
 
-5. When the PC prints a temporary 12-digit code, open Lumen in the headset.
+5. When the PC prints a temporary 12-digit code, open SolveAloud in the headset.
    Choose Connect PC, select Computer via USB, enter the code and tap Apply.
-   Look for Qwen · PC. If Lumen is hidden, find it under Unknown Sources.
+   Look for Qwen · PC. If SolveAloud is hidden, find it under Unknown Sources.
    Leave the server window open, the computer awake and USB connected.
    A new server session uses a new code.
 
@@ -53,12 +53,25 @@ For later sessions, double-click Start-Qwen-on-Windows.cmd and pair again.
 Press Enter in the server window to stop. Start-Deep-Reasoning.cmd uses a
 larger reasoning budget. Start-CPU.cmd skips GPU placement.
 
-Updating an existing installation
+Upgrading from Lumen
 
-Stop the PC tutor. Update the files in the project folder. Keep your
-python-embed folder and model. Run Install-Math-Checks.cmd, choose A and
-restart Start-Qwen-on-Windows.cmd. No headset reinstall is needed for
-this PC update. If you use a fresh folder, use Setup-Lumen.cmd instead.
+Do not uninstall Lumen on Quest. SolveAloud installs alongside it and
+has a separate library. Your cards, progress and chat stay in Lumen.
+To copy a reading, choose Library, then Export text in Lumen. Save the
+file privately. In SolveAloud, use Add reading, then Open file. The text
+includes discussions and flashcards but cannot restore review schedules.
+
+Stop the tutor and dashboard. Back up your private PC data folder.
+New installations use %USERPROFILE%\SolveAloud. The launcher detects an
+existing local vault in %USERPROFILE%\Lumen. To choose the data folder,
+set SOLVEALOUD_HOME to its full path. LUMEN_HOME still works if the new
+setting is absent. See docs/PLATFORMS.md if both folders contain data.
+
+You can keep using Lumen with the updated PC tutor. In a fresh project
+folder, run Setup-Desktop.cmd --tutor to prepare the runtime. Keep your
+existing model and make sure Platform-Tools are available. For optional
+checks, run Install-Math-Checks.cmd and choose A. Connect the headset,
+run Start-Qwen-on-Windows.cmd and pair Lumen with the new code.
 
 First lesson
 
@@ -98,8 +111,8 @@ docs/VERIFICATION.md for the exact scope of each check.
 
 Run Test-Math.cmd with the normal tutor stopped to try all 32 arithmetic
 and higher math questions. This can take a long time. It checks the pinned
-model, uses the adaptive tutor and saves a report under your Windows
-profile in Lumen. This test does not need a headset.
+model, uses the adaptive tutor and saves math-report.json in your PC
+data folder. This test does not need a headset.
 
 The optional glasses workflow is described in glasses/README.md. It
 requires an Android phone, separate setup and manual photo transfer.
@@ -108,14 +121,14 @@ Privacy and storage
 
 The camera operates during a scan. The microphone listens one turn at a time.
 There is no continuous screen recording or access to other apps. Physical
-camera improvements apply inside Lumen. Lumen saves recognized text, the
+camera improvements apply inside SolveAloud. SolveAloud saves recognized text, the
 last page and up to 80 question/answer turns per reading on the headset.
 Quest scans keep the corrected text. A manually transferred photo remains
 in shared Downloads until you delete it.
 
 Computer mode copies readings you open or save to the paired computer.
-Recent turns accompany each question. The PC stores page text and titles in
-%USERPROFILE%\Lumen\readings.sqlite3. Windows binds title and page text
+Recent turns accompany each question. The PC stores page text and titles
+in readings.sqlite3 in your data folder. Windows binds title and page text
 to your account with DPAPI. Protect your account and back up material before
 changing computers. The tutor uses loopback addresses only.
 It needs internet for initial downloads. There is no paid AI service or
@@ -130,7 +143,7 @@ The model and adapter live in separate folders.
 Troubleshooting
 
 * Diagnose-PC.cmd reports CPU, GPU, memory, USB and disk information to
-  %USERPROFILE%\Lumen\Lumen-hardware.txt. The report omits device serial
+  %USERPROFILE%\SolveAloud\SolveAloud-hardware.txt. The report omits device serial
   numbers. It does not launch Qwen or start a model download.
 * If you see a runtime DLL error, install the Microsoft Visual C++ x64
   redistributable. Use the following official directions.

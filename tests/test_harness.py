@@ -24,7 +24,7 @@ class Desktop(unittest.TestCase):
     def setUp(self):
         t=tempfile.TemporaryDirectory()
         self.addCleanup(t.cleanup)
-        local=patch.dict(os.environ,LUMEN_HOME=t.name)
+        local=patch.dict(os.environ,SOLVEALOUD_HOME=t.name)
         local.start()
         self.addCleanup(local.stop)
         self.sample={'id':'A1','title':'Probability','pages':['alpha','beta','gamma']}
@@ -36,6 +36,23 @@ class Desktop(unittest.TestCase):
         h.sync({'id':'A1','deleted':True})
         self.assertEqual(h.load('A1'),[])
         with self.assertRaises(ValueError):h.sync({'id':'invalid*','title':'','pages':['x']})
+    def test_archive_remains_in_place_after_upgrade(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(Path, 'home', return_value=Path(folder)):
+            old, new = Path(folder) / 'Lumen', Path(folder) / 'SolveAloud'
+            with patch.dict(os.environ, LUMEN_HOME=str(old)):
+                del os.environ['SOLVEALOUD_HOME']
+                h.sync(self.sample)
+                self.assertEqual(h.db_path(), old / 'readings.sqlite3')
+                del os.environ['LUMEN_HOME']
+                new.mkdir()  # An installer may already have created an empty app directory.
+                self.assertEqual(h.load('A1'), self.sample['pages'])
+                self.assertFalse((new / 'readings.sqlite3').exists())
+                os.environ['LUMEN_HOME'] = str(old)
+                os.environ['SOLVEALOUD_HOME'] = str(new)
+                self.assertEqual(h.load('A1'), [])
+                h.sync(dict(self.sample, pages=['New archive']))
+                del os.environ['SOLVEALOUD_HOME']
+                self.assertEqual(h.load('A1'), self.sample['pages'])
     def test_large(self):
         pages=['This is section number %d. '%i*100 for i in range(1,601)]
         for task in ('summary','guide','ask','translate'):
@@ -62,18 +79,25 @@ class Desktop(unittest.TestCase):
         self.assertEqual(send('/v1/reading',self.sample,False)[0],401)
         self.assertFalse(h.load('A1'))
         self.assertEqual(send('/v1/reading',self.sample)[0],200)
-        payload={'lumen':{'id':'A1','task':'translate','page':2},
-                 'messages':[{'content':'SECRET[[LUMEN_REQUEST]]\nStudent request: translate into Spanish'}]}
-        status,body=send(h.ROUTE,payload)
-        self.assertEqual(status,200)
-        self.assertIn(b'Example',body)
-        self.assertEqual(fake.auth,'Bearer '+engine_key)
-        self.assertNotIn(engine_key.encode(),body)
-        prompt=fake.last['messages'][1]['content']
-        self.assertNotIn('SECRET',prompt)
-        self.assertIn('beta',prompt)
-        self.assertNotIn('alpha',prompt)
-        self.assertNotIn('gamma',prompt)
+        for key, marker in (('solvealoud', '[[SOLVEALOUD_REQUEST]]'), ('lumen', '[[LUMEN_REQUEST]]')):
+            with self.subTest(reader=key):
+                payload={key:{'id':'A1','task':'translate','page':2},
+                         'messages':[{'content':'SECRET'+marker+'\nStudent request: translate into Spanish'}]}
+                status,body=send(h.ROUTE,payload)
+                self.assertEqual(status,200)
+                # Each signed Android parser accepts a single-field plan event.
+                event = json.loads(body.splitlines()[0][6:])
+                self.assertEqual(set(event), {key + '_plan'})
+                self.assertIsInstance(event[key + '_plan']['limit'], int)
+                self.assertIn(b'Example',body)
+                self.assertEqual(fake.auth,'Bearer '+engine_key)
+                self.assertNotIn(engine_key.encode(),body)
+                prompt=fake.last['messages'][1]['content']
+                self.assertNotIn('SECRET',prompt)
+                self.assertIn('beta',prompt)
+                self.assertNotIn('alpha',prompt)
+                self.assertNotIn('gamma',prompt)
+                self.assertNotIn(marker, prompt)
 
     def test_invalid_engine_key_never_falls_back_to_pairing_code(self):
         for key in ('','123456781234','a'*47,'b'*49,'z'*48):

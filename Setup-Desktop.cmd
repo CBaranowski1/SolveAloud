@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Lumen - Desktop setup
+title SolveAloud - Desktop setup
 rem A check must never trigger downloads. Only explicit installs do.
 if not "%~1"=="" goto options
 if exist "%~dp0python-embed\python.exe" goto verify

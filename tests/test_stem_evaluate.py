@@ -1,4 +1,4 @@
-"""Checks for Lumen's held-out scoring, comparison and launch gate. No models required."""
+"""Checks for SolveAloud's held-out scoring, comparison and launch gate. No models required."""
 import sys
 import tempfile
 from pathlib import Path

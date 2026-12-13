@@ -12,6 +12,7 @@ import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -37,7 +38,7 @@ class Response(io.BytesIO):
 
 class PlatformInstaller(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory(prefix="Lumen desktop ")
+        tmp = tempfile.TemporaryDirectory(prefix="SolveAloud desktop ")
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.target = self.root / "llama.cpp"
@@ -120,10 +121,23 @@ class PlatformInstaller(unittest.TestCase):
         setup.check_dashboard()
         self.download.assert_not_called()
 
+    def test_release_uses_separate_quest_package(self):
+        apk = ROOT / "SolveAloud-Quest.apk"
+        checksum = hashlib.sha256(apk.read_bytes()).hexdigest()
+        line = (ROOT / "SHA256SUMS.txt").read_text("ascii").splitlines()[0]
+        self.assertEqual(line, f"{checksum}  {apk.name}")
+        with ZipFile(apk) as release:
+            manifest = release.read("AndroidManifest.xml")
+        # Compiled manifests can have a UTF-8 or UTF-16LE string pool. A renamed
+        # legacy APK must not be shipped under the new filename and checksum.
+        encodings = ("utf-8", "utf-16le")
+        self.assertTrue(any("study.solvealoud.quest".encode(enc) in manifest for enc in encodings))
+        self.assertFalse(any("study.lumen.quest".encode(enc) in manifest for enc in encodings))
+
     def test_bad_apk_blocks_offline_assets(self):
         shutil.copyfile(ROOT / "SHA256SUMS.txt", self.root / "SHA256SUMS.txt")
-        (self.root / "Lumen-Quest.apk").write_bytes(b"corrupted")
-        with patch("dashboard_server.ROOT", self.root), self.assertRaisesRegex(ValueError, "Lumen-Quest.apk"):
+        (self.root / "SolveAloud-Quest.apk").write_bytes(b"corrupted")
+        with patch("dashboard_server.ROOT", self.root), self.assertRaisesRegex(ValueError, "SolveAloud-Quest.apk"):
             setup.check_dashboard()
         self.download.assert_not_called()
 
@@ -134,7 +148,8 @@ class PlatformInstaller(unittest.TestCase):
             (self.root / (script + ".py")).write_text(
                 "import json, sys\nprint(json.dumps(sys.argv))\nsys.exit(7)\n", encoding="ascii")
         cases = {"Setup-Linux.sh": "desktop_setup", "Setup-Mac.command": "desktop_setup",
-                 "Start-Qwen-on-Linux.sh": "start_tutor"}
+                 "Start-Qwen-on-Linux.sh": "start_tutor",
+                 "Start-Qwen-on-Mac.command": "start_tutor"}
         for suffix in (".sh", ".command"):
             cases["Start-Dashboard" + suffix] = "dashboard_server"
             cases["Start-Desktop" + suffix] = "start_tutor"
@@ -149,35 +164,63 @@ class PlatformInstaller(unittest.TestCase):
                     str(self.root.resolve() / (script + ".py")), *flags, "--option", "path with spaces"])
 
     @unittest.skipIf(os.name == "nt", "POSIX USB installer")
-    def test_linux_usb_installer_checks_the_target_before_install(self):
+    def test_usb_installers_check_the_package_and_target_before_install(self):
         for name in ("Install-on-Linux.sh", "Install-on-Mac.command"):
             shutil.copyfile(ROOT / name, self.root / name)
-        (self.root / "Lumen-Quest.apk").write_bytes(b"fixture")
+        apk = self.root / "SolveAloud-Quest.apk"
+        apk.write_bytes(b"fixture")
+        checksum = hashlib.sha256(apk.read_bytes()).hexdigest()
+        sums = self.root / "SHA256SUMS.txt"
         adb = self.root / "test adb"
         adb.write_text("""#!/bin/bash
+echo "$*" >> calls
 case "$*" in
     "-d get-serialno") echo QUEST42 ;;
     "-s QUEST42 get-state") echo device ;;
     "-s QUEST42 shell getprop ro.product.model") echo "$SIM_MODEL" ;;
     "-s QUEST42 shell getprop ro.product.device") echo other ;;
-    "-s QUEST42 install -r "*) echo Success; touch installed ;;
-    "-s QUEST42 shell am start "*) echo "Status: ok"; touch launched ;;
+    "-s QUEST42 install -r $PWD/SolveAloud-Quest.apk") echo Success ;;
+    "-s QUEST42 shell am start -W -n study.solvealoud.quest/.MainActivity") echo "Status: ok" ;;
     *) exit 1 ;;
 esac
 """, encoding="ascii")
         adb.chmod(0o700)
-        for model in ("Phone", "Quest 3"):
-            run = subprocess.run(["bash", "Install-on-Linux.sh"], cwd=self.root,
-                                 env=dict(os.environ, LUMEN_ADB=str(adb), SIM_MODEL=model),
-                                 stdin=subprocess.DEVNULL, text=True, capture_output=True, timeout=15)
-            self.assertEqual(run.returncode == 0, model == "Quest 3", run.stdout + run.stderr)
-            for action in ("installed", "launched"):
-                self.assertEqual((self.root / action).exists(), model == "Quest 3")
+        calls = self.root / "calls"
+        env = dict(os.environ, SIM_MODEL="Quest 3", LUMEN_ADB=str(adb))
+        env.pop("SOLVEALOUD_ADB", None)
+        for wrapper in ("Install-on-Mac.command", "Install-on-Linux.sh"):
+            def invoke(*args):
+                calls.unlink(missing_ok=True)
+                return subprocess.run(["bash", wrapper, *args], cwd=self.root, env=env,
+                                      stdin=subprocess.DEVNULL, text=True, capture_output=True, timeout=15)
+
+            with self.subTest(wrapper=wrapper):
+                for invalid in [f"{checksum}  Lumen-Quest.apk", "0" * 64 + "  SolveAloud-Quest.apk"]:
+                    sums.write_text(invalid + "\n", encoding="ascii")
+                    self.assertNotEqual(invoke().returncode, 0)
+                    self.assertFalse(calls.exists())
+                sums.write_bytes(f"{checksum}  {apk.name}\r\n".encode("ascii"))
+                self.assertEqual(invoke("--check").returncode, 0)
+                self.assertFalse(calls.exists())
+                env["SIM_MODEL"] = "Phone"
+                self.assertNotEqual(invoke().returncode, 0)
+                self.assertNotIn("install", calls.read_text())
+                env["SIM_MODEL"] = "Quest 3"
+                run = invoke()
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                commands = calls.read_text().splitlines()
+                self.assertEqual(commands[-2:], [
+                    f"-s QUEST42 install -r {apk.resolve()}",
+                    "-s QUEST42 shell am start -W -n study.solvealoud.quest/.MainActivity"])
+                self.assertFalse(any("uninstall" in cmd or "study.lumen." in cmd for cmd in commands))
+                # The second wrapper must prefer the current override over a stale legacy one.
+                env.update(SOLVEALOUD_ADB=str(adb), LUMEN_ADB=str(self.root / "missing"))
 
     @unittest.skipUnless(os.name == "nt", "Requires cmd.exe")
     def test_windows_launchers_without_model_or_adb(self):
         cmd = str(Path(os.environ["SystemRoot"]) / "System32" / "cmd.exe")
         for wrapper, flag in (("Setup-Desktop.cmd", "--check"), ("Start-Dashboard.cmd", "--help"),
+                              ("Start-Qwen-on-Windows.cmd", "--help"), ("Install-on-Windows.cmd", "--check"),
                               ("Start-Desktop.cmd", "--help")):
             with self.subTest(wrapper=wrapper):
                 result = subprocess.run([cmd, "/d", "/c", wrapper, flag], cwd=ROOT, text=True,

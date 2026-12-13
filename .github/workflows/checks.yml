@@ -1,7 +1,7 @@
-name: Lumen app and desktop checks
+name: SolveAloud app and desktop checks
 on:
   push:
-    branches: [main, validation/lumen-math, feature/verified-stem, feature/desktop-observatory, validation/complete-screen]
+    branches: [main, feature/solvealoud, validation/solvealoud-math, feature/verified-stem, feature/desktop-observatory, validation/complete-screen]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -69,7 +69,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Check the setup path without USB or model downloads
         shell: cmd
-        run: call Setup-Lumen.cmd --check
+        run: call Setup-SolveAloud.cmd --check
       - name: Run launcher, native vault and study tests
         shell: pwsh
         run: |
@@ -92,10 +92,15 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           python3 fetch_assets.py
           bash build.sh
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Lumen-Quest.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs SolveAloud-Quest.apk
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 SolveAloud-Quest.apk
+          info="$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging SolveAloud-Quest.apk)"
+          grep -F "package: name='study.solvealoud.quest' versionCode='3' versionName='1.2'" <<< "$info"
+          grep -F "application-label:'SolveAloud'" <<< "$info"
+          grep -F "launchable-activity: name='study.solvealoud.quest.MainActivity'" <<< "$info"
           python3 - <<'PY'
           from zipfile import ZipFile
-          with ZipFile('Lumen-Quest.apk') as release, ZipFile('build/Lumen-Quest.apk') as fresh:
+          with ZipFile('SolveAloud-Quest.apk') as release, ZipFile('build/SolveAloud-Quest.apk') as fresh:
               def assets(z):
                   return {p:z.read(p) for p in z.namelist() if p.startswith('assets/')}
               assert assets(release)==assets(fresh), 'Rebuild the signed APK with the current assets.'

@@ -20,6 +20,7 @@ ROOT=HERE.parent
 sys.path.insert(0,str(ROOT))
 sys.path.insert(0,str(HERE))
 import start_tutor
+import solvealoud_paths as paths
 from features import Features, K
 from evaluate import load_questions, write_json
 
@@ -37,7 +38,7 @@ def gguf(path,arch,A,B):
     if A.shape[0]!=B.shape[1] or not np.isfinite(A).all() or not np.isfinite(B).all():
         raise ValueError("Invalid low-rank update")
     meta={"general.architecture":arch,"general.type":"adapter","adapter.type":"lora",
-          "general.name":"Lumen STEM output projection","adapter.lora.alpha":float(A.shape[0])}
+          "general.name":"SolveAloud STEM output projection","adapter.lora.alpha":float(A.shape[0])}
     header=b"GGUF"+struct.pack("<IQQ",3,2,len(meta))
     for k,v in meta.items():
         header+=string(k)+(struct.pack("<I",8)+string(v) if isinstance(v,str) else struct.pack("<If",6,v))
@@ -272,21 +273,19 @@ def reload_check(model, path, A, B):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--model', type=Path, default=os.getenv('LUMEN_MODEL'))
+    p.add_argument('--model', type=Path, default=paths.env('MODEL'))
     p.add_argument('--runtime', type=Path, default=ROOT / 'llama.cpp')
     p.add_argument('--threads', type=int, default=12)
     p.add_argument('--limit', type=int, default=0, help='Optional subset size, at least 10')
     p.add_argument('--data', type=Path, default=HERE / 'train.jsonl')
     p.add_argument('--focus', choices=('all', 'verified'), default='all',
                    help='verified selects only the independently checked advanced examples')
-    p.add_argument('--output-dir', type=Path, default=Path.home() / 'Lumen' / 'stem')
+    p.add_argument('--output-dir', type=Path, default=paths.install_home() / 'stem')
     p.add_argument('--test-reload', action='store_true',
                    help='Verify native LoRA reload and compare unseen token predictions')
     opt = p.parse_args()
     dest = opt.output_dir.expanduser().resolve()
-    paths = [ROOT / start_tutor.FILE, ROOT / 'models' / start_tutor.FILE,
-             Path.home() / 'Lumen' / 'models' / start_tutor.FILE]
-    base = opt.model or next((f for f in paths if f.is_file()), paths[-1])
+    base = paths.model_path(ROOT, start_tutor.FILE, opt.model)
     if not base.is_file():
         raise SystemExit('Run the normal Qwen launcher once to get the model first.')
     if not 1 <= opt.threads <= 64:

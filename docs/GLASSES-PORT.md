@@ -2,7 +2,7 @@
 
 Pick the connection your glasses actually provide.
 
-| What the computer sees | How to use Lumen |
+| What the computer sees | How to use SolveAloud |
 | --- | --- |
 | A camera in the browser's device list | Open desktop capture, select that camera, and take a still. No adapter needed. |
 | Bluetooth or USB headphones | Select the glasses as the computer's sound output. Use the desktop reader or the adapter's optional speech. |

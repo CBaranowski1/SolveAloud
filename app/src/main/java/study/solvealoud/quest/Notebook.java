@@ -1,4 +1,4 @@
-package study.lumen.quest;
+package study.solvealoud.quest;
 
 import android.app.Activity;
 import org.json.JSONArray;

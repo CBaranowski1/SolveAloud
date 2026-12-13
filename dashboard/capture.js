@@ -424,5 +424,5 @@
     return dispose;
   }
 
-  window.LumenCapture = Object.freeze({mount});
+  window.SolveAloudCapture = Object.freeze({mount});
 })();

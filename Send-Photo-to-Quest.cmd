@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Lumen - Send one exported photo by USB
+title SolveAloud - Send one exported photo by USB
 if not "%~2"=="" (
     echo Select one exported photo at a time.
     pause

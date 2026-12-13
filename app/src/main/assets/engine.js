@@ -1,4 +1,4 @@
-/* Lumen's local reading tools. Only the current document index lives in RAM.
+/* SolveAloud's local reading tools. Only the current document index lives in RAM.
  * All quotations and citations come from the supplied text. No model or network.
  */
 (function (root) {

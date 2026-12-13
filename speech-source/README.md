@@ -1,4 +1,4 @@
-# Lumen offline speech fallback
+# SolveAloud offline speech fallback
 
 The headset normally uses Android speech output. The included English US voice works without an Android voice pack or network service. It sounds synthetic. Math symbols, unusual names and formulas can be mispronounced.
 
@@ -28,7 +28,7 @@ The rate ranges from 0.75 to 1.5. Errors are reported as plain strings. Stop any
 
 The speech component is distributed under GNU General Public License version 3, without warranty. See COPYING.txt. Keep these sources and notices with the component.
 
-- `fallback-entry.js` is the Lumen Web Audio adapter and worker code, December 2026.
+- `fallback-entry.js` is the SolveAloud Web Audio adapter and worker code, December 2026.
 - `mespeak-2.0.2-source.tar.gz` holds the matching upstream meSpeak files for the prebuilt APK. To unpack these offline, run `tar xzf mespeak-2.0.2-source.tar.gz` from this folder. The dependency fetcher also restores the same files.
 - `mespeak/` contains the original JavaScript inputs, configuration and English US voice used by the build. The [meSpeak npm release 2.0.2](https://www.npmjs.com/package/mespeak/v/2.0.2) packages meSpeak 1.9.6 by Norbert Landsteiner (2011–2014) with a CommonJS wrapper by Mikola Lysenko. Only the voice used by the app is included. These source files are unchanged. See the included upstream README.md and source headers.
 - `speak-js-1.45.04-source.tar.gz` contains the [speak.js upstream source](https://github.com/kripken/speak.js), including eSpeak 1.45.04 by Jonathan Duddington, the JavaScript port by Alon Zakai (Mozilla Foundation), dictionary sources, upstream authors, license and build information. It is provided for reference and modification of the underlying engine. To reproduce this app's browser bundle, use the specific JavaScript engine in `mespeak/src/ESpeak.js` and the build command above.

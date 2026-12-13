@@ -27,7 +27,7 @@ class LocalArchive(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        env = patch.dict(os.environ, LUMEN_HOME=temp.name)
+        env = patch.dict(os.environ, SOLVEALOUD_HOME=temp.name)
         env.start()
         self.addCleanup(env.stop)
         self.quest = {'id': 'sample', 'title': 'Calculus', 'pages': ['two words', 'page two']}
@@ -208,7 +208,7 @@ class TutorTests(LocalArchive):
 
     def ask(self, key, task, replies, token=None, question='Prompt text is private'):
         self.model.replies = list(replies)
-        return self.send({'lumen': {'id': key, 'task': task, 'origin': 'desktop'},
+        return self.send({'solvealoud': {'id': key, 'task': task, 'origin': 'desktop'},
                           'messages': [{'role': 'user', 'content': question}]}, token or self.code)
 
     def test_trust_boundary_and_dashboard_chat(self):
@@ -217,6 +217,11 @@ class TutorTests(LocalArchive):
             with self.assertRaises(ValueError):
                 harness.start_bridge(self.code, 0, engine_key=self.engine, desktop_key=token)
         self.assertEqual(self.ask(key, 'summary', [transport.wire('private')])[0], 400)
+        # Neither the old field name nor a caller-supplied origin can upgrade a
+        # paired headset token into permission to read a desktop import.
+        legacy = {'lumen': {'id': key, 'task': 'summary', 'origin': 'desktop'},
+                  'messages': [{'role': 'user', 'content': '[[LUMEN_REQUEST]]Student request: Summary'}]}
+        self.assertEqual(self.send(legacy, self.code)[0], 400)
         self.assertEqual(self.send({'id': key, 'deleted': True}, self.code, '/v1/reading')[0], 400)
         self.assertEqual(self.send(dict(self.quest, id=key), self.code, '/v1/reading')[0], 400)
         self.assertEqual(self.send(self.quest, self.desktop, '/v1/reading')[0], 401)

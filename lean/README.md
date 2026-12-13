@@ -1,6 +1,6 @@
 # Lean proof checks on the PC
 
-When a question fits the grammar below, Lumen asks the tutor to finish its explanation with `FINAL: true` or `FINAL: false`. The [checker](../lean_check.py) independently formalizes the **question** and compares Lean’s result to that last verdict. An accepted proof covers the formalized claim. The tutor’s written reasoning and the accuracy of the camera transcription still need review.
+When a question fits the grammar below, SolveAloud asks the tutor to finish its explanation with `FINAL: true` or `FINAL: false`. The [checker](../lean_check.py) independently formalizes the **question** and compares Lean’s result to that last verdict. An accepted proof covers the formalized claim. The tutor’s written reasoning and the accuracy of the camera transcription still need review.
 
 ## Try a proof
 
@@ -15,7 +15,7 @@ On Windows, run `Install-Math-Checks.cmd` after setup, choose **A** for all chec
 | `Prove ∑_{k=1}^n k^2 = n(n+1)(2n+1)/6` | True for every nonnegative integer |
 | `Prove (x+1)² = x² + 1` | False at x = 1, since 4 differs from 2 |
 
-For example, Lean proves the sum of squares by induction. The checker defines the empty sum to be zero. It clears the denominator 6, checks the base case, and proves the step by adding the next square to the previous sum. For a false claim, Lumen tries small values and requires Lean to prove that a specific counterexample refutes the universal statement. Passing the sample never suffices for verification.
+For example, Lean proves the sum of squares by induction. The checker defines the empty sum to be zero. It clears the denominator 6, checks the base case, and proves the step by adding the next square to the previous sum. For a false claim, SolveAloud tries small values and requires Lean to prove that a specific counterexample refutes the universal statement. Passing the sample never suffices for verification.
 
 ## Scope and limits
 
@@ -28,7 +28,7 @@ For example, Lean proves the sum of squares by induction. The checker defines th
 
 ## Runtime and tests
 
-The Windows installer downloads and checks the hash of Lean 4.36.0. The checker uses `lean-runtime/bin/lean.exe` on Windows or `lean-runtime/bin/lean` on Unix. Developers can set `LUMEN_LEAN` to the absolute path of a trusted Lean 4.36.0 executable. Use the distribution binary directly. The checker skips the system search path and requires no Mathlib installation or network connection.
+The Windows installer downloads and checks the hash of Lean 4.36.0. The checker uses `lean-runtime/bin/lean.exe` on Windows or `lean-runtime/bin/lean` on Unix. Developers can set `SOLVEALOUD_LEAN` to the absolute path of a trusted Lean 4.36.0 executable. Use the distribution binary directly. The checker skips the system search path and requires no Mathlib installation or network connection.
 
 The checker builds a theorem from bounded numeric data, generated variable names, fixed operators and local proof templates. It runs Lean in a fresh working directory through standard input, with a five-second timeout per process, one worker, and explicit memory and heartbeat limits. Compiler warnings are errors. It checks the reported dependencies of the theorem and permits only Lean’s standard foundations `propext`, `Classical.choice` and `Quot.sound`. Keep the local compiler and its libraries trusted.
 

@@ -75,7 +75,7 @@ async function receivePhoto(src){
 }
 function scanReview(src){
   modal('Straighten the page','<div id="scanbox"><canvas id="crop" aria-label="Move each handle to a corner of the printed area"></canvas>'+
-    '<div><h3>Drag the four corners</h3><p>Line the handles up with the edges of the text. Lumen will straighten the page before transcription.</p><div class="row"><button id="rotate" class="border"><i data-i="rotate-cw"></i>Rotate</button><button class="border" id="resetCrop">Full page</button></div>'+
+    '<div><h3>Drag the four corners</h3><p>Line the handles up with the edges of the text. SolveAloud will straighten the page before transcription.</p><div class="row"><button id="rotate" class="border"><i data-i="rotate-cw"></i>Rotate</button><button class="border" id="resetCrop">Full page</button></div>'+
     '<label>Image filter<select id="filterType"><option value="paper">Even lighting</option><option value="ink">High contrast</option><option value="original">Original</option></select></label>'+
     '<canvas id="filter"></canvas><p id="quality" class="error"></p>'+
     '<div class="row"><button id="retake">Retake</button><button class="primary" id="recognize">Read text</button></div></div></div>',true);

@@ -30,7 +30,7 @@ public class Activity {
 }
 """
 HARNESS = r"""
-package study.lumen.quest;
+package study.solvealoud.quest;
 import android.app.Activity;
 import java.util.concurrent.TimeUnit;
 import org.json.JSONObject;
@@ -171,9 +171,9 @@ class Server(BaseHTTPRequestHandler):
             mode = req['messages'][1]['content']
             assert 'max_tokens' not in req and 'max_completion_tokens' not in req
             if mode in ('verify', 'summary', 'continue'):
-                assert req['lumen'] == {'id': 'bayes', 'page': 2, 'task': mode}
+                assert req['solvealoud'] == {'id': 'bayes', 'page': 2, 'task': mode}
             else:
-                assert 'lumen' not in req
+                assert 'solvealoud' not in req
             SEEN.append(mode)
             self.send_response({'auth': 401, 'redirect': 307}.get(mode, 200))
             self.send_header('Content-Type', 'text/event-stream')
@@ -196,10 +196,10 @@ class Server(BaseHTTPRequestHandler):
                 self.wfile.write(frame('late', 'stop').encode())
                 return
             if mode == 'planning':
-                data = (packet({'lumen_plan': {'level': 'x' * 6100}})
-                        + packet({'lumen_plan': {'level': 'HIDDEN'}, 'choices': []})
-                        + packet({'lumen_plan': PLAN})
-                        + packet({'lumen_plan': {'level': 'HIDDEN'}})
+                data = (packet({'solvealoud_plan': {'level': 'x' * 6100}})
+                        + packet({'solvealoud_plan': {'level': 'HIDDEN'}, 'choices': []})
+                        + packet({'solvealoud_plan': PLAN})
+                        + packet({'solvealoud_plan': {'level': 'HIDDEN'}})
                         + frame('Visible ') + frame('answer.', 'stop'))
                 self.wfile.write(data.encode())
                 return
@@ -231,7 +231,7 @@ def main():
     parser.add_argument('--ecj')
     args = parser.parse_args()
     compiler = ['java', '-jar', args.ecj, '-8', '-proc:none'] if args.ecj else ['javac']
-    source = ROOT / 'app/src/main/java/study/lumen/quest'
+    source = ROOT / 'app/src/main/java/study/solvealoud/quest'
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
         (base / 'Activity.java').write_text(STUB, encoding='utf-8')
@@ -244,7 +244,7 @@ def main():
             thread.start()
             try:
                 from os import pathsep
-                result = subprocess.run(['java', '-cp', tmp + pathsep + args.json_jar, 'study.lumen.quest.MockTurn'],
+                result = subprocess.run(['java', '-cp', tmp + pathsep + args.json_jar, 'study.solvealoud.quest.MockTurn'],
                                         stdout=subprocess.PIPE, encoding='utf-8', timeout=30, check=True)
             finally:
                 server.shutdown()

@@ -1,4 +1,4 @@
-package study.lumen.glasses
+package study.solvealoud.glasses
 
 import org.junit.Assert.*
 import org.junit.Test

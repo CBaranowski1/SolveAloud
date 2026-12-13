@@ -100,7 +100,7 @@ def speak(text):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Send one local capture to Lumen for review.")
+    parser = argparse.ArgumentParser(description="Send one local capture to SolveAloud for review.")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--image", type=Path, help="A JPEG no larger than 1,500,000 bytes")
     source.add_argument("--text-file", type=Path, help="A short UTF-8 passage or transcript")
@@ -115,10 +115,10 @@ def main(argv=None):
     data = {"jpeg": raw} if args.image else {"text": raw.decode("utf-8-sig")}
     with warnings.catch_warnings():
         warnings.simplefilter("error", getpass.GetPassWarning)
-        token = getpass.getpass("Glasses token from Lumen (hidden): ").strip()
+        token = getpass.getpass("Glasses token from SolveAloud (hidden): ").strip()
     client = Adapter(token)
     receipt = client.capture(**data)
-    print("Sent for review. Open the pending capture on the Lumen dashboard.")
+    print("Sent for review. Open the pending capture on the SolveAloud dashboard.")
     if args.wait or args.speak:
         print("Waiting for you to share an answer from the dashboard. Ctrl+C stops waiting.")
         text = client.wait(receipt)

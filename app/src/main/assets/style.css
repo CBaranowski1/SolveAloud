@@ -128,6 +128,8 @@ body[data-tab=reader] #tutor,body[data-tab=tutor] #reader,#focus{display:none}
 #talkstop,#selection{left:50%}#text{padding:22px}#text h1{font-size:34px}
 #body{padding:16px}#body .item{gap:0}}
 @media(max-width:600px){header button{font-size:14px;padding:8px}#scan span,#add span{display:none}#add,#scan{min-width:43px}footer,.bar{gap:4px;padding:5px 9px}#text{font-size:calc(var(--size) * .9)}.actions button{font-size:13px;padding:8px 6px}.actions{gap:5px}#question{font-size:15px}}
+@media(max-width:430px){.brand{font-size:clamp(16px,5vw,21px);gap:6px;padding-right:0}#library i{display:none}}
+@media(max-width:372px){.brand svg{display:none}}
 @media(max-height:550px){header{padding:3px 14px}main{padding-bottom:6px}#mobile{margin-bottom:2px}.bar,footer,#tutor .bar{padding-top:2px;padding-bottom:2px}#thread{padding-top:10px}.actions{margin-bottom:5px}#ask{padding:3px 6px}#controls{padding-top:3px}}
 @media(max-height:415px){body:focus-within header{display:none}body:focus-within .actions{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -31,7 +31,7 @@ python stem/train.py metadata
 python stem/train.py check
 ```
 
-The metadata command fetches about 13.5 MB of configuration, index and tokenizer data. The check matches the model layout to all 1,435 keys and tokenizes the training data without downloading model weights. Use `--base PATH` consistently on metadata, check, download, train and export to select another SSD. The default directory is `~/.cache/lumen-stem/<revision>`.
+The metadata command fetches about 13.5 MB of configuration, index and tokenizer data. The check matches the model layout to all 1,435 keys and tokenizes the training data without downloading model weights. Use `--base PATH` consistently on metadata, check, download, train and export to select another SSD. The default directory is `~/.cache/solvealoud-stem/<revision>`.
 
 Review `stem/train.jsonl` first. Each UTF-8 line must contain a question, worked answer and domain. A custom input can be supplied with `--data PATH` to both check and train. Keep the evaluation questions out of training. The default ceiling is 512 tokens per example including the prompt. Longer examples raise an error. Correct the row or use a larger `--tokens` setting with adequate memory.
 

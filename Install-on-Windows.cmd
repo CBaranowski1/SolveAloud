@@ -1,13 +1,21 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Lumen for Quest 3
-echo Lumen for Quest 3 ^| USB installation
-set "apk=%~dp0Lumen-Quest.apk"
+title SolveAloud for Quest 3
+echo SolveAloud for Quest 3 ^| USB installation
+set "apk=%~dp0SolveAloud-Quest.apk"
 set "download=https://developer.android.com/tools/releases/platform-tools/"
 set "status=1"
 set "probe="
+if /i "%~1"=="--check" set "SOLVEALOUD_FROM_PS=1"
 if not exist "%apk%" goto missing
-set "adb=%LUMEN_ADB%"
+if not exist "%~dp0SHA256SUMS.txt" goto missing
+rem Verify the named artifact before launching USB tools, even when run directly.
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $dir=[IO.Path]::GetDirectoryName($env:apk); $line=Get-Content -LiteralPath (Join-Path $dir 'SHA256SUMS.txt') -TotalCount 1; $hash=(Get-FileHash -Algorithm SHA256 -LiteralPath $env:apk).Hash; if ($line -ne ($hash + '  SolveAloud-Quest.apk')) { exit 1 }"
+if errorlevel 1 goto corrupt
+echo Quest package checksum matches.
+if /i "%~1"=="--check" exit /b 0
+set "adb=%SOLVEALOUD_ADB%"
+if not defined adb set "adb=%LUMEN_ADB%"
 if defined adb goto check
 if defined ANDROID_HOME if exist "%ANDROID_HOME%\platform-tools\adb.exe" set "adb=%ANDROID_HOME%\platform-tools\adb.exe"
 if not defined adb if defined ANDROID_SDK_ROOT if exist "%ANDROID_SDK_ROOT%\platform-tools\adb.exe" set "adb=%ANDROID_SDK_ROOT%\platform-tools\adb.exe"
@@ -27,7 +35,7 @@ pause
 set "adb=%~dp0platform-tools\adb.exe"
 :check
 if not exist "%adb%" goto noadb
-set "scratch=%TEMP%\Lumen-%RANDOM%-%RANDOM%-%RANDOM%"
+set "scratch=%TEMP%\SolveAloud-%RANDOM%-%RANDOM%-%RANDOM%"
 md "%scratch%" 2>nul
 if errorlevel 1 goto tempError
 set "probe=%scratch%\result.txt"
@@ -55,22 +63,22 @@ if errorlevel 1 goto usb
 "%SystemRoot%\System32\findstr.exe" /i /l /x /c:"eureka" "%probe%" >nul
 if errorlevel 1 goto wrong
 :install
-echo Quest 3 found. Installing Lumen and keeping existing app data...
+echo Installing SolveAloud on Quest 3. Your existing Lumen app and its data stay separate.
 "%adb%" -s "%serial%" install -r "%apk%" > "%probe%"
 if errorlevel 1 goto failed
 "%SystemRoot%\System32\findstr.exe" /l /c:"Success" "%probe%" >nul
 if errorlevel 1 goto failed
-echo Lumen installed. Opening it now...
-"%adb%" -s "%serial%" shell am start -W -n study.lumen.quest/.MainActivity > "%probe%"
+echo SolveAloud installed. Opening it now...
+"%adb%" -s "%serial%" shell am start -W -n study.solvealoud.quest/.MainActivity > "%probe%"
 if errorlevel 1 goto manual
 "%SystemRoot%\System32\findstr.exe" /l /c:"Status: ok" "%probe%" >nul
 if errorlevel 1 goto manual
-echo Lumen launched. Keep the USB cable connected for Qwen.
+echo SolveAloud launched. Keep the USB cable connected for Qwen.
 set "status=0"
 goto finish
 :manual
 type "%probe%"
-echo Lumen is installed. Open it from Unknown Sources if the window did not appear.
+echo SolveAloud is installed. Open it from Unknown Sources if the window did not appear.
 goto finish
 :failed
 type "%probe%"
@@ -87,8 +95,11 @@ echo Install Meta's Oculus ADB Drivers for Windows if needed.
 echo In your headset, approve USB debugging for your own computer and try again.
 echo https://developers.meta.com/vr/documentation/native/android/mobile-device-setup/
 goto finish
+:corrupt
+echo The Quest package could not be verified. Get a fresh copy of the whole project.
+goto finish
 :missing
-echo Extract the whole ZIP. Keep Lumen-Quest.apk next to this installer.
+echo Extract the whole ZIP. Keep SolveAloud-Quest.apk and SHA256SUMS.txt next to this installer.
 goto finish
 :noadb
 echo Could not find adb.exe. Place the extracted platform-tools folder here and run again.
@@ -98,5 +109,5 @@ echo Could not create a temporary folder. Check that you can write to TEMP.
 :finish
 if defined probe if exist "%probe%" del /q "%probe%"
 if defined probe rd "%scratch%" 2>nul
-if not defined LUMEN_FROM_PS pause
+if not defined SOLVEALOUD_FROM_PS pause
 exit /b %status%

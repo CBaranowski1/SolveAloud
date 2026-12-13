@@ -29,7 +29,7 @@ class DashboardHTTP(unittest.TestCase):
         self.stack = ExitStack()
         self.addCleanup(self.stack.close)
         folder = self.stack.enter_context(TemporaryDirectory())
-        self.stack.enter_context(patch.dict(os.environ, LUMEN_HOME=folder))
+        self.stack.enter_context(patch.dict(os.environ, SOLVEALOUD_HOME=folder))
 
     def serve(self, **options):
         self.server = app.Dashboard(**options)

@@ -9,10 +9,14 @@ import math
 import os
 import random
 import shutil
+import sys
 import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+import solvealoud_paths as paths
+
 REPO = "OBLITERATUS/Qwen4-35B-A3B-OBLITERATED"
 REV = "f0e908ccd78b6138c1282bf95c45c3750c72a148"
 INDEX = "model.safetensors.index.json"
@@ -406,7 +410,7 @@ def smoke():
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("action", choices=["smoke", "metadata", "check", "download", "train", "export"])
-    p.add_argument("--base", type=Path, default=Path.home() / ".cache" / "lumen-stem" / REV)
+    p.add_argument("--base", type=Path, default=paths.training_cache(REV))
     p.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
     p.add_argument("--data", type=Path, default=HERE / "train.jsonl")
     p.add_argument("--epochs", type=int, default=1)

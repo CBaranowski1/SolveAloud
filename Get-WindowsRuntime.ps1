@@ -1,14 +1,14 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-Restore the Lumen Windows x64 runtime beside this script.
+Restore the SolveAloud Windows x64 runtime beside this script.
 .DESCRIPTION
 From a fresh Git clone, review this file, then run from the repository root:
   powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Get-WindowsRuntime.ps1
 No administrator privileges or system Python are required. Allow 400 MB free.
 This downloads Python, NumPy, the llama.cpp Vulkan server and license notices.
 Run Get-MathRuntime.ps1 for optional local SymPy and Lean checks.
-Keep the APK in the project root. Setup-Lumen.cmd handles the headset and model setup.
+Keep the APK in the project root. Setup-SolveAloud.cmd handles the headset and model setup.
 #>
 [CmdletBinding()]
 param()
@@ -35,7 +35,7 @@ foreach ($target in @($pythonDir, $serverDir)) {
     }
 }
 
-$stage = Join-Path $PSScriptRoot ('.lumen-runtime-' + [Guid]::NewGuid().ToString('N'))
+$stage = Join-Path $PSScriptRoot ('.solvealoud-runtime-' + [Guid]::NewGuid().ToString('N'))
 $oldProtocol = [Net.ServicePointManager]::SecurityProtocol
 [void][IO.Directory]::CreateDirectory($stage)
 try {
@@ -85,7 +85,7 @@ try {
         [IO.Directory]::Move($pythonDir, $python)
         throw
     }
-    Write-Host 'Windows x64 runtime ready. Run Start-Desktop.cmd, or use Setup-Lumen.cmd for Quest.'
+    Write-Host 'Windows x64 runtime ready. Run Start-Desktop.cmd, or use Setup-SolveAloud.cmd for Quest.'
 }
 finally {
     [Net.ServicePointManager]::SecurityProtocol = $oldProtocol

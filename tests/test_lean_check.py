@@ -65,14 +65,14 @@ class LeanBoundary(unittest.TestCase):
             first, second = kernel.call_args_list
             self.assertEqual(first, second)
             source = first.args[1]
-            self.assertIn("#print axioms lumenClaim", source)
+            self.assertIn("#print axioms solvealoudClaim", source)
             self.assertNotIn("sorry", source)
             self.assertNotIn("#eval", source)
             self.assertNotIn("Verify", source)
 
     def test_never_search_path_or_accept_shell_commands(self):
         for override in ("lean", "lean.exe", "/bin/sh", "../lean", "lean --run file"):
-            with patch.dict(os.environ, {"LUMEN_LEAN": override}), patch("subprocess.run") as run:
+            with patch.dict(os.environ, {"SOLVEALOUD_LEAN": override}), patch("subprocess.run") as run:
                 self.assertEqual(lc.check(IDENTITY, "true")["status"], "unchecked")
                 run.assert_not_called()
 
@@ -88,9 +88,9 @@ class LeanBoundary(unittest.TestCase):
     def test_pin_compiler_and_require_clean_foundation_audit(self):
         for outputs in (
             [b"4.0.0"], [VERSION, b""], [VERSION, b"unrelated success"],
-            [VERSION, b"'lumenClaim' depends on axioms: [sorryAx]"],
-            [VERSION, b"'lumenClaim' depends on axioms: [Quot.sound, untrusted]"],
-            [VERSION, b"warning: unexpected\n'lumenClaim' does not depend on any axioms"],
+            [VERSION, b"'solvealoudClaim' depends on axioms: [sorryAx]"],
+            [VERSION, b"'solvealoudClaim' depends on axioms: [Quot.sound, untrusted]"],
+            [VERSION, b"warning: unexpected\n'solvealoudClaim' does not depend on any axioms"],
         ):
             processes = [subprocess.CompletedProcess([], 0, value) for value in outputs]
             with patch("subprocess.run", side_effect=processes) as run:
@@ -98,7 +98,7 @@ class LeanBoundary(unittest.TestCase):
                 self.assertEqual(run.call_count, len(outputs))
 
 
-@unittest.skipUnless(lc.executable(), "Install Lean 4.36.0 or set LUMEN_LEAN")
+@unittest.skipUnless(lc.executable(), "Install Lean 4.36.0 or set SOLVEALOUD_LEAN")
 class LeanProofs(unittest.TestCase):
     def test_polynomial_identities_and_inequalities(self):
         for question in (IDENTITY, "∀ a, b : Int, (a+b)*(a-b)=a²-b²",

@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 import start_tutor as tutor
 import photo_clean
+import solvealoud_paths as paths
 
 MAX_BYTES = 25 * 1024 * 1024  # Same limit as capture.js.
 PICKER = r"""
@@ -18,7 +19,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 $d = New-Object System.Windows.Forms.OpenFileDialog
 try {
-    $d.Title = 'Select one previously exported photo for Lumen'
+    $d.Title = 'Select one previously exported photo for SolveAloud'
     $d.Filter = 'Photos (*.jpg, *.jpeg, *.png, *.webp)|*.jpg;*.jpeg;*.png;*.webp'
     $d.Multiselect = $false
     $d.CheckFileExists = $true
@@ -70,7 +71,7 @@ def find_adb():
             Path.home() / "Android/Sdk/platform-tools", Path.home() / "Library/Android/sdk/platform-tools"]
     dirs.extend(Path(os.environ[key]) / "platform-tools" for key in
                 ("ANDROID_HOME", "ANDROID_SDK_ROOT") if os.environ.get(key))
-    return tutor.executable("adb.exe" if os.name == "nt" else "adb", os.getenv("LUMEN_ADB"),
+    return tutor.executable("adb.exe" if os.name == "nt" else "adb", paths.env("ADB"),
                             dirs, "Install Google Android SDK Platform-Tools.")
 
 
@@ -96,19 +97,19 @@ def main(args):
     del raw
     print("Selected", path.name)
     print("A new copy will go to shared Downloads on your Quest 3.")
-    print("The copy excludes EXIF, GPS tags, profiles and comments. Use Rotate in Lumen if needed.")
+    print("The copy excludes EXIF, GPS tags, profiles and comments. Use Rotate in SolveAloud if needed.")
     print("Visible details remain. Other apps with access to Downloads may read the image.")
     if input("Copy this photo with metadata removed by USB? [y/N] ").strip().lower() not in ("y", "yes"):
         print("Cancelled. No file sent.")
         return
     adb = find_adb()
     target = tutor.quest(adb)
-    name = "Lumen-" + secrets.token_hex(12) + suffix
+    name = "SolveAloud-" + secrets.token_hex(12) + suffix
     # Check the selection again in case the original changed while waiting for consent.
     if path.stat() != selected or photo_type(path) != suffix:
         raise tutor.Problem("The selected file changed. Select it again.")
     try:
-        with tempfile.TemporaryDirectory(prefix="lumen-") as private:
+        with tempfile.TemporaryDirectory(prefix="solvealoud-") as private:
             copy = Path(private) / name
             with copy.open("xb") as stream:
                 stream.write(cleaned)
@@ -117,7 +118,7 @@ def main(args):
         raise tutor.Problem("Transfer interrupted. Check USB and look for a partial copy named "
                             + name + " in Quest Downloads.") from None
     print("Copied", name)
-    print("On Quest, open Lumen > Add reading > Open file > Downloads and select that name.")
+    print("On Quest, open SolveAloud > Add reading > Open file > Downloads and select that name.")
     print("Review the OCR and save your reading. Delete the photo from Downloads when finished.")
 
 

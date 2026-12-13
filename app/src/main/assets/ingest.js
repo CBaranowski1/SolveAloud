@@ -38,7 +38,7 @@
         script.onerror = () => {
           script.remove();
           scriptLoad = null;
-          reject(new Error('The built-in scanner could not load. Reopen Lumen or paste the text.'));
+          reject(new Error('The built-in scanner could not load. Reopen SolveAloud or paste the text.'));
         };
         document.head.appendChild(script);
       });
@@ -56,7 +56,7 @@
   async function startOCR(job, signal) {
     if (worker) return worker;
     report(job.notify, signal, 'Starting the English scanner…');
-    const t = await wait(loadOCR(), signal, 20, 'The scanner did not start. Reopen Lumen and try again.');
+    const t = await wait(loadOCR(), signal, 20, 'The scanner did not start. Reopen SolveAloud and try again.');
     check(signal);
     const options = {
       corePath: asset('ocr/'), workerPath: asset('ocr/worker.min.js'),
@@ -79,7 +79,7 @@
       return w;
     });
     return wait(Promise.race([starting, job.failed]), signal, 45,
-      'The scanner took too long to start. Reopen Lumen and try again.');
+      'The scanner took too long to start. Reopen SolveAloud and try again.');
   }
 
   function fit(width, height, maxSide, maxPixels, maxScale = 1) {

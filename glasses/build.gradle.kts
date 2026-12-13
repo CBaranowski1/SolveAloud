@@ -8,14 +8,14 @@ plugins {
 check(gradle.gradleVersion == "8.14.1") { "Use Gradle 8.14.1 for this standalone project." }
 
 android {
-    namespace = "study.lumen.glasses"
+    namespace = "study.solvealoud.glasses"
     compileSdk = 36
     defaultConfig {
-        applicationId = "study.lumen.glasses"
+        applicationId = "study.solvealoud.glasses"
         minSdk = 31
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1-dev"
+        versionCode = 2
+        versionName = "0.2-dev"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

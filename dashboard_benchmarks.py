@@ -17,15 +17,16 @@ import tempfile
 import threading
 
 from stem import evaluate, math_check
+import solvealoud_paths as paths
 
 ROOT = Path(__file__).resolve().parent
 DOCS = ROOT / "docs"
-REPO = "https://github.com/CBaranowski1/Lumen-Technologies/blob/"
+REPO = "https://github.com/CBaranowski1/SolveAloud/blob/"
 MAIN = REPO + "b50e75dbbe8c1e8c46d6653ce46fefcb494a1aab/docs/"
 GRAD = REPO + "87dbd50179ff4ea82a80eb11c3c101576de91a2d/docs/"
 PINNED = {
     "rerun-results.json": "8e26a30ce0f6d244a1ed5f1b2a651c07641e4665a43f4d6948642eea45cb83d7",
-    "math-results.json": "cb2c820719bdb1361422b617565652da156efc7b67c566bf4a39f4e7dcb7f1eb",
+    "math-results.json": "97e54fedaf4120cf6fa882f35e1596f744e5cd275bbefc053a5c311502b31c7a",
     "paired-numeric.json": "0401fe441338d68608037351cfbcc89c4de9c289dfad68e85b4817b81fcc6bd4",
 }
 MODES = {"adaptive tutor": "Adaptive math", "integer only": "Integer-only math",
@@ -80,7 +81,7 @@ def _run(key, title, mode, source, note, url=None):
 
 def _graduate():
     # Pinned grades and elapsed_s from validation/graduate-math. Exclude all answers.
-    run = _run("graduate-math", "Graduate mathematics", "Rubric review", "Lumen 1.1",
+    run = _run("graduate-math", "Graduate mathematics", "Rubric review", "Original 1.1 release",
                "Three full, four partial and one ungradeable response. Two of the seven "
                "university problems received full credit. The eighth was a modified problem.",
                GRAD + "GRADUATE-RESULTS.md")
@@ -432,7 +433,7 @@ def _import(home, warnings, selected=None):
 def record_completed(path):
     """Capture the default report before another run can replace it, even with the UI closed."""
     warnings = []
-    _import(Path(os.getenv("LUMEN_HOME") or Path.home() / "Lumen"), warnings, selected=path)
+    _import(paths.data_home(), warnings, selected=path)
     for warning in warnings:
         print(warning, file=sys.stderr)
 
@@ -441,7 +442,7 @@ def snapshot(home=None):
     """Only a complete local run can create an aggregate history point."""
     warnings = []
     published = _published(warnings)
-    local, trends = _import(Path(home or os.getenv("LUMEN_HOME") or Path.home() / "Lumen"), warnings)
+    local, trends = _import(Path(home) if home is not None else paths.data_home(), warnings)
     for run in published + local:
         if run["id"] in ("graduate-math", "rerun-graduate"):
             subject = "GRADUATE"

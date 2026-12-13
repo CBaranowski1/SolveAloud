@@ -1,10 +1,10 @@
 # Local data and security
 
-Lumen is intended for a personally controlled computer and trusted devices. Keep your devices locked, patched and disconnected from untrusted debugging hosts. Revoke USB debugging authorization on computers you stop using. Use a separate operating system account for each student.
+SolveAloud is intended for a personally controlled computer and trusted devices. Keep your devices locked, patched and disconnected from untrusted debugging hosts. Revoke USB debugging authorization on computers you stop using. Use a separate operating system account for each student.
 
 ## What crosses the cable
 
-When you pair, Lumen sends the current reading and future readings you open or save during that session. The desktop receives the title, reading ID and page text. Questions include selected text and a limited amount of recent chat. The headset sends a short teaching instruction when a plan is active. Card schedules and raw ratings stay on the headset. The built-in scan workflow sends corrected text. A separate optional photo workflow copies a user-selected image to the Quest.
+When you pair, SolveAloud sends the current reading and future readings you open or save during that session. The desktop receives the title, reading ID and page text. Questions include selected text and a limited amount of recent chat. The headset sends a short teaching instruction when a plan is active. Card schedules and raw ratings stay on the headset. The built-in scan workflow sends corrected text. A separate optional photo workflow copies a user-selected image to the Quest.
 
 The USB bridge and inference server bind to loopback. The launcher generates a temporary pairing code and a separate random key for the local model. Neither goes into launcher command arguments. An administrator or a process with sufficient local access can inspect process memory or environment variables. Loopback HTTP over ADB assumes trusted devices. Do not forward the ports to a network.
 
@@ -20,7 +20,7 @@ The [glasses adapter](docs/GLASSES-PORT.md) has a separate, optional loopback po
 
 ## Math tools and model training
 
-The PC holds recognized math drafts in memory before sending a reply. The time-limited SymPy worker builds a restricted expression tree from allowed tokens. Lean receives a generated theorem and fixed proof tactics. The checker runs the pinned compiler in a temporary folder and inspects the proof dependencies. Avoid pointing LUMEN_LEAN at an untrusted executable. Neither tool runs student or tutor source code. These limits reduce risk and do not provide an operating system sandbox.
+The PC holds recognized math drafts in memory before sending a reply. The time-limited SymPy worker builds a restricted expression tree from allowed tokens. Lean receives a generated theorem and fixed proof tactics. The checker runs the pinned compiler in a temporary folder and inspects the proof dependencies. Avoid pointing SOLVEALOUD_LEAN at an untrusted executable. Neither tool runs student or tutor source code. These limits reduce risk and do not provide an operating system sandbox.
 
 Checks apply to the interpreted problem. A transcription error, ambiguous notation or a misleading explanation may still produce an incorrect lesson. A model review uses the same local weights and can repeat the same mistake. The reader displays ordinary text, so model-written claims can resemble a check label. Recheck consequential results independently.
 

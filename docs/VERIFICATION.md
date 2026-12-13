@@ -1,6 +1,6 @@
-# How Lumen checks math
+# How SolveAloud checks math
 
-The checks run on the paired computer. For an existing Lumen 1.1 installation, stop the tutor, update the project files in place, run [Install-Math-Checks.cmd](../Install-Math-Checks.cmd) and choose **A**. Restart [Start-Qwen-on-Windows.cmd](../Start-Qwen-on-Windows.cmd). No new APK or model is required. For a new installation, [Setup-Lumen.cmd](../Setup-Lumen.cmd) offers the same choices.
+The checks run on the computer. If you are [upgrading from Lumen](PLATFORMS.md#upgrading-from-lumen), you can keep the signed Lumen 1.1 app and the existing model. On Windows, stop the tutor, run [Install-Math-Checks.cmd](../Install-Math-Checks.cmd) in the prepared SolveAloud folder and choose **A**. Restart [Start-Qwen-on-Windows.cmd](../Start-Qwen-on-Windows.cmd). For a new Quest installation, [Setup-SolveAloud.cmd](../Setup-SolveAloud.cmd) offers the same choices.
 
 | Choice | Downloads | What it adds |
 | --- | --- | --- |
@@ -25,11 +25,11 @@ Correct the scan first. Select one complete problem or type it directly. For a s
 
 ## Read the label before relying on the answer
 
-Lumen sends the topic estimate first. It holds recognized math drafts and **Check my work** replies on the PC before sending text to the reader and voice system. General reading, summaries, translation and quizzes keep their normal streaming behavior. Checking a detailed explanation can increase the time to first text.
+SolveAloud sends the topic estimate first. It holds recognized math drafts and **Check my work** replies on the PC before sending text to the reader and voice system. General reading, summaries, translation and quizzes keep their normal streaming behavior. Checking a detailed explanation can increase the time to first text.
 
 - **SymPy confirmed** means a separate symbolic calculation agreed with the stated result. Supported cases include exact rational arithmetic, expression equivalence, real linear and quadratic solution sets, selected first and second derivatives, polynomial integrals and simple antiderivatives. A simplification check compares values. It cannot guarantee the most useful form.
 - **Lean 4 proved** or **refuted** applies to a [restricted mathematical statement](../lean/README.md) built from the question. Lean checks its own proof or counterexample. It does not check every sentence of the tutor's explanation.
-- **Caught an error** means Lumen withheld the original draft and returned a result from the checker. If a supported draft has no usable final line, Lumen may display only the independently computed result. Conflicting formal verdicts cause Lumen to ask for clarification.
+- **Caught an error** means SolveAloud withheld the original draft and returned a result from the checker. If a supported draft has no usable final line, SolveAloud may display only the independently computed result. Conflicting formal verdicts cause SolveAloud to ask for clarification.
 - **Qwen’s second pass** means the same local model reviewed the problem and draft in a new request. This is a second opinion. It can miss errors. If it identifies a specific mistake, the reader gets the concern and the draft stays on the PC. If the review is inconclusive, fails or exceeds the context budget, the reply is marked unverified.
 - **Incomplete** means the tutor could not finish. For a recognized STEM problem, a cut-off, empty or interrupted draft first triggers an independent calculation when supported. Otherwise the tutor tries once more from the original problem, keeping its conditions intact. The second request uses a larger allowance when it fits and asks for a concise answer. If neither attempt finishes, the reader offers **Continue answer**. Treat any fragment as unverified. A disconnected model or an unreadable scan may still require reconnecting or correcting the page.
 

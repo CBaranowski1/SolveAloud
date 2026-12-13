@@ -38,10 +38,10 @@ CSP = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'sel
 
 def assets():
     """Serve known app resources, never a directory or a caller-supplied file path."""
-    data = (ROOT / "Lumen-Quest.apk").read_bytes()
+    data = (ROOT / "SolveAloud-Quest.apk").read_bytes()
     digest = (ROOT / "SHA256SUMS.txt").read_text("ascii").split()[0]
     if hashlib.sha256(data).hexdigest() != digest:
-        raise ValueError("Restore Lumen-Quest.apk for the offline reading tools.")
+        raise ValueError("Restore SolveAloud-Quest.apk for the offline reading tools.")
     files = {}
     with ZipFile(io.BytesIO(data)) as apk:
         for name in apk.namelist():
@@ -50,7 +50,7 @@ def assets():
                 if not name.endswith("/"):
                     files[name[6:]] = apk.read(name)
     for name in ("index.html", "app.js", "style.css", "charts.js", "voice.js", "capture.js",
-                 "capture.css", "icons.svg", "geist.woff2", "lumen.svg"):
+                 "capture.css", "icons.svg", "geist.woff2", "solvealoud.svg"):
         files["/" + name] = (ROOT / "dashboard" / name).read_bytes()
     files["/"] = files["/index.html"]
     return files
@@ -73,8 +73,8 @@ def ask(bridge, key, data):
             and type(page) is int and 1 <= page <= 4000 and isinstance(question, str)
             and 0 < len(question.strip()) <= 12000 and isinstance(prior, str) and len(prior) <= 9000):
         raise ValueError()
-    content = "[[LUMEN_REQUEST]]\n" + (prior + "\n" if prior else "") + "Student request: " + question
-    body = json.dumps({"lumen": {"task": task, "id": reading, "page": page, "revision": data.get("revision")},
+    content = "[[SOLVEALOUD_REQUEST]]\n" + (prior + "\n" if prior else "") + "Student request: " + question
+    body = json.dumps({"solvealoud": {"task": task, "id": reading, "page": page, "revision": data.get("revision")},
                        "messages": [{"role": "user", "content": content}]}).encode()
     headers = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
     try:
@@ -88,7 +88,7 @@ def ask(bridge, key, data):
             if res.status != 200:
                 raise Problem(502, "The tutor could not answer. Check the model window or try a shorter request.")
             plan = res.readline(65536)
-            if not plan.startswith(b"data: ") or not isinstance(json.loads(plan[6:]).get("lumen_plan"), dict):
+            if not plan.startswith(b"data: ") or not isinstance(json.loads(plan[6:]).get("solvealoud_plan"), dict):
                 raise ValueError()
             answer, partial = answer_review.collect(res, lambda: None)
             return {"text": answer, "partial": partial}
@@ -105,7 +105,7 @@ def change_stamp():
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Lumen"
+    server_version = "SolveAloud"
     sys_version = ""
     timeout = 12
 
@@ -136,7 +136,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.headers.get_all("Host") != [server.address] or
                 self.headers.get_all("Origin", [] if post else [server.origin]) != [server.origin] or
                 self.headers.get("Sec-Fetch-Site") not in (None, "none", "same-origin")):
-            raise Problem(403, "Open the local link from Lumen.")
+            raise Problem(403, "Open the local link from SolveAloud.")
         if not post and self.path in server.files:
             mime = TYPES.get(Path(self.path).suffix, "text/html; charset=utf-8" if self.path == "/"
                              else "application/octet-stream")

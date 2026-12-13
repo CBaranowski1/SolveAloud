@@ -1,4 +1,4 @@
-"""Run an eight-topic numerical screen on the verified, unmodified Lumen model."""
+"""Run an eight-topic numerical screen on the verified, unmodified SolveAloud model."""
 import argparse
 from collections import Counter
 import concurrent.futures
@@ -19,13 +19,14 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 import start_tutor as tutor
+import solvealoud_paths as paths
 import harness
 import answer_review
 import context_budget
 import tutor_plan
 
 BANK = HERE / "math_levels.json"
-REPORT = Path(os.getenv("LUMEN_HOME") or Path.home() / "Lumen") / "math-report.json"
+REPORT = paths.data_home() / "math-report.json"
 SYSTEM = ("You are a careful mathematics tutor. Solve this one problem independently. "
           "Use up to three short calculation steps, under 80 words. "
           "The answer is an integer. End with a separate line FINAL: followed by "
@@ -76,7 +77,7 @@ def payload(question, tokens, direct=False):
 
 
 def adaptive_payload(question, key):
-    data, plan = harness.prepare_turn({'lumen':{'task':'ask'},'messages':[{'role':'user','content':question}]})
+    data, plan = harness.prepare_turn({'solvealoud':{'task':'ask'},'messages':[{'role':'user','content':question}]})
     data['messages'][0]['content'] += (
         ' For this numerical check, give a concise worked solution, then finish with a separate '
         'line FINAL: followed only by the signed integer. No punctuation, units or LaTeX on that line.')
@@ -303,7 +304,7 @@ def _save(out, settings, by_id):
     report = dict(settings, results=results, settings_sha256=_digest(settings),
                   **_progress(settings["items"], results))
     report["report_sha256"] = _digest(report)
-    with tempfile.TemporaryDirectory(dir=out.parent, prefix=".lumen-math-") as tmp:
+    with tempfile.TemporaryDirectory(dir=out.parent, prefix=".solvealoud-math-") as tmp:
         staged = Path(tmp) / "checkpoint.json"
         with staged.open("x", encoding="utf-8") as handle:
             if os.name != "nt":
@@ -378,14 +379,7 @@ def run(args):
     if out.is_symlink() or (out.exists() and not out.is_file()):
         raise ValueError("Select a regular local report file.")
     out.parent.mkdir(parents=True, exist_ok=True)
-    model = Path(args.model or Path.home() / "Lumen" / "models" / tutor.FILE).expanduser()
-    if model.is_dir():
-        model = model / tutor.FILE
-    if not args.model and not model.is_file():
-        for d in (ROOT, ROOT / "models"):
-            if (d / tutor.FILE).is_file():
-                model = d / tutor.FILE
-                break
+    model = paths.model_path(ROOT, tutor.FILE, args.model)
     server = tutor.executable("llama-server.exe" if os.name == "nt" else "llama-server",
                               args.server, [ROOT / "llama.cpp"], tutor.SERVER_HELP)
     env = {k:v for k,v in os.environ.items() if not k.upper().startswith(("LLAMA_", "HF_TOKEN"))}
@@ -448,8 +442,8 @@ def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model",default=os.getenv("LUMEN_MODEL"))
-    parser.add_argument("--server",default=os.getenv("LUMEN_SERVER"))
+    parser.add_argument("--model",default=paths.env("MODEL"))
+    parser.add_argument("--server",default=paths.env("SERVER"))
     parser.add_argument("--output",default=str(REPORT))
     parser.add_argument("--resume", action="store_true", help="Continue the same v2 screen with matching settings. Retains correct and wrong submissions.")
     parser.add_argument("--backend",choices=["auto","cpu","vulkan","cuda","metal"],default="auto")

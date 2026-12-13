@@ -1,4 +1,4 @@
-package study.lumen.quest;
+package study.solvealoud.quest;
 
 import android.app.Activity;
 import android.content.*;
@@ -161,7 +161,7 @@ public final class MainActivity extends Activity {
                         case "export":
                             export=j.getString("text");
                             startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                                .setType("text/plain").putExtra(Intent.EXTRA_TITLE,"Lumen-reading.txt"),13);
+                                .setType("text/plain").putExtra(Intent.EXTRA_TITLE,"SolveAloud-reading.txt"),13);
                             break;
                         case "exit":finish();break;
                     }

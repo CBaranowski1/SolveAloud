@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-CAMERA = Path(__file__).resolve().parents[1] / 'app/src/main/java/study/lumen/quest/PageCamera.java'
+CAMERA = Path(__file__).resolve().parents[1] / 'app/src/main/java/study/solvealoud/quest/PageCamera.java'
 HEAD = """
 import java.nio.ByteBuffer;
 import java.util.Arrays;

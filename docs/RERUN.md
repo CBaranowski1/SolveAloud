@@ -1,6 +1,6 @@
 # Qwen4 math and STEM rerun
 
-We tested 85 distinct questions. The same 32 math problems appear in two formats, so the four rows represent 117 requests before retries. The [recorded responses and grades](rerun-results.json) come from a [public run](https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/49054964187) that started December 12, 2026, Central time. The test used the original Q4_K_M model. No trained adapter was active.
+We tested 85 distinct questions. The same 32 math problems appear in two formats, so the four rows represent 117 requests before retries. The [recorded responses and grades](rerun-results.json) come from a [public run](https://github.com/CBaranowski1/SolveAloud/actions/runs/49054964187) that started December 12, 2026, Central time. The test used the original Q4_K_M model. No trained adapter was active.
 
 | Format | Answered | Correct on first try | Questions retried | Final score | Median per question |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -91,7 +91,7 @@ The same [constrained STEM test](STEM-RESULTS.md) again scored 38/45 with the or
 
 ## Graduate
 
-We applied the [original grading rules](https://github.com/CBaranowski1/Lumen-Technologies/blob/dea492c49e41eb67a3541e5342318da6cd71cfb6/docs/GRADUATE-MATH.md). Seven prompts draw on university exam questions. X1 changes the order of a group in H1. See the [source questions](../stem/graduate_questions.json), [reference proofs and university sources](GRADUATE-SOLUTIONS.md) and [original grades](https://github.com/CBaranowski1/Lumen-Technologies/blob/87dbd50179ff4ea82a80eb11c3c101576de91a2d/docs/GRADUATE-RESULTS.md). Full credit requires a sound argument for every requested claim. A useful, correct step with an important gap earns partial credit. A wrong conclusion or fundamentally invalid argument earns no credit. A blank or unfinished response is unanswered. Only full credit enters the score. This is a project review. Neither university assessed the model.
+We applied the [original grading rules](https://github.com/CBaranowski1/SolveAloud/blob/dea492c49e41eb67a3541e5342318da6cd71cfb6/docs/GRADUATE-MATH.md). Seven prompts draw on university exam questions. X1 changes the order of a group in H1. See the [source questions](../stem/graduate_questions.json), [reference proofs and university sources](GRADUATE-SOLUTIONS.md) and [original grades](https://github.com/CBaranowski1/SolveAloud/blob/87dbd50179ff4ea82a80eb11c3c101576de91a2d/docs/GRADUATE-RESULTS.md). Full credit requires a sound argument for every requested claim. A useful, correct step with an important gap earns partial credit. A wrong conclusion or fundamentally invalid argument earns no credit. A blank or unfinished response is unanswered. Only full credit enters the score. This is a project review. Neither university assessed the model.
 
 | ID | Grade | Reason |
 | --- | --- | --- |

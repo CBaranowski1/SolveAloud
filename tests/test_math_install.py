@@ -21,17 +21,18 @@ class MathInstaller(unittest.TestCase):
             'sympy-1.14.0-py3-none-any.whl', 'mpmath-1.3.0-py3-none-any.whl',
             'lean-4.36.0-windows.zip'])
         self.assertEqual(len({digest for _, digest in downloads}), 3)
-        setup = (ROOT / 'Setup-Lumen.cmd').read_text(encoding='ascii')
+        setup = (ROOT / 'Setup-SolveAloud.cmd').read_text(encoding='ascii')
         self.assertLess(setup.index('if "%verifyOnly%"=="1" exit /b 0'),
                         setup.index('Install-Math-Checks.cmd'))
-        self.assertLess(setup.index('Install-Math-Checks.cmd'), setup.index('Install-on-Windows.cmd'))
+        self.assertLess(setup.index('Install-on-Windows.cmd" --check'), setup.index('Get-WindowsRuntime.ps1'))
+        self.assertLess(setup.index('Install-Math-Checks.cmd'), setup.rindex('Install-on-Windows.cmd'))
         self.assertIn('/lean-runtime/', (ROOT / '.gitignore').read_text().splitlines())
 
 
 @unittest.skipUnless(SHELL, 'Requires Windows PowerShell or pwsh')
 class MathInstallerFailureTests(unittest.TestCase):
     def setUp(self):
-        temp = tempfile.TemporaryDirectory(prefix='Lumen math ')
+        temp = tempfile.TemporaryDirectory(prefix='SolveAloud math ')
         self.addCleanup(temp.cleanup)
         self.folder = Path(temp.name)
         self.runtime = self.folder / 'python-embed'
@@ -56,7 +57,7 @@ function global:Invoke-WebRequest {
                                 cwd=self.folder)
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertEqual(self.path_file.read_bytes(), b'python313.zip\r\n.\r\n..\r\n')
-        self.assertFalse(list(self.folder.glob('.lumen-runtime-*')))
+        self.assertFalse(list(self.folder.glob('.solvealoud-runtime-*')))
         self.assertFalse((self.folder / 'lean-runtime').exists())
         return result.stdout + result.stderr
 

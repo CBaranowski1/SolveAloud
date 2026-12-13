@@ -4,7 +4,7 @@ echo Close the Qwen server first. This CPU training job may take hours.
 echo It uses the downloaded model and included examples. Your readings stay out of training.
 echo Run this again to resume feature extraction. The base model remains unchanged.
 if not exist "%~dp0python-embed\python.exe" (
-  echo Run Setup-Lumen.cmd first.
+  echo Run Setup-SolveAloud.cmd first.
   pause
   exit /b 1
 )

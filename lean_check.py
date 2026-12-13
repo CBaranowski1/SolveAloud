@@ -14,6 +14,8 @@ import subprocess
 import tempfile
 from typing import Callable
 
+import solvealoud_paths as paths
+
 LEAN_VERSION = "4.36.0"
 _ROOT = Path(__file__).resolve().parent
 _VARS = "abcijkmnxyz"
@@ -26,11 +28,11 @@ _QUANTIFIER = (rf"(?:∀|(?i:forall|for all|for every|for any))\s*"
 _PREFIX = re.compile(r"(?i)^(?:prove(?: or disprove)?|show|verify|check|is it true|identity)"
                      r"\b(?:\s+(?:by|using) (?:mathematical )?induction)?"
                      r"(?:\s+that|\s+(?:the )?identity)?\s*:?\s*")
-_TOTAL = """def lumenSum (f : Nat → Int) : Nat → Int
+_TOTAL = """def solvealoudSum (f : Nat → Int) : Nat → Int
   | 0 => 0
-  | n+1 => lumenSum f n + f (n+1)
+  | n+1 => solvealoudSum f n + f (n+1)
 """
-_AUDIT = re.compile(r"'lumenClaim' depends on axioms: \[([a-zA-Z., ]+)\]")
+_AUDIT = re.compile(r"'solvealoudClaim' depends on axioms: \[([a-zA-Z., ]+)\]")
 _FOUNDATIONS = {"propext", "Classical.choice", "Quot.sound"}
 
 
@@ -206,7 +208,7 @@ def _sum_claim(body):
         _require_product(numerator)
     factor = int(divisor) if slash else 1
     term = _polynomial(summand, {"k": "(k : Int)"})
-    total = _Expr(f"({factor} * lumenSum (fun k => {term.code}) v0)",
+    total = _Expr(f"({factor} * solvealoudSum (fun k => {term.code}) v0)",
                   lambda v: factor * sum(term.value({"k": i}) for i in range(1, v["n"] + 1)),
                   term.degree + 1)
     return total, _polynomial(numerator, {"n": "(v0 : Int)"})
@@ -260,7 +262,7 @@ def _statement(question):
     lhs = f"({left.code} % {modulus})" if modulus else left.code
     proposition = f"{binders}({lhs} : Int) {op} ({right.code} : Int)"
     # Python only proposes a witness. Lean must independently prove the
-    # negation before Lumen may report a failed claim.
+    # negation before SolveAloud may report a failed claim.
     sample = range(10) if natural else (0, 1, -1, 2, -2, 3, -3, 4, -4, 5)
     witness = None
     for values in product(sample, repeat=len(letters)):
@@ -276,7 +278,7 @@ def _statement(question):
         proposition = f"¬ ({proposition})"
     elif summation:
         proof = intro + ("  induction v0 with\n  | zero => decide\n"
-                         "  | succ n ih => simp only [lumenSum]; grind")
+                         "  | succ n ih => simp only [solvealoudSum]; grind")
     elif modulus:
         cases = " ∨ ".join(f"(v0 : Int) = {modulus} * ((v0 : Int) / {modulus}) + {i}"
                            for i in range(modulus))
@@ -297,8 +299,8 @@ def _statement(question):
             proof += f"  first | grind | {induction} <;> first | decide | grind"
         else:
             proof += "  grind"
-    code = ((_TOTAL if summation else "") + f"theorem lumenClaim : {proposition} := by\n"
-            + proof + "\n#print axioms lumenClaim\n")
+    code = ((_TOTAL if summation else "") + f"theorem solvealoudClaim : {proposition} := by\n"
+            + proof + "\n#print axioms solvealoudClaim\n")
     return code, witness, "nonnegative integers" if natural else "integers"
 
 
@@ -315,7 +317,7 @@ def executable():
     """Only launch a bundled compiler or a trusted, explicitly configured path."""
     name = "lean.exe" if os.name == "nt" else "lean"
     default = _ROOT / "lean-runtime" / "bin" / name
-    path = Path(os.environ.get("LUMEN_LEAN") or default)
+    path = Path(paths.env("LEAN", default))
     if path.name == name and path.is_absolute() and path.is_file():
         return path
     return None
@@ -325,7 +327,7 @@ def _kernel(path, code):
     # Use a fresh working directory and no LEAN_PATH or dynamic library overrides.
     env = {k: os.environ[k] for k in ("SYSTEMROOT", "WINDIR", "TMP", "TEMP") if k in os.environ}
     env["PATH"] = str(path.parent)
-    with tempfile.TemporaryDirectory(prefix="lumen-lean-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="solvealoud-lean-") as tmp:
         def lean(args, data=b""):
             return subprocess.run([str(path), *args], input=data, stdout=subprocess.PIPE,
                                   stderr=subprocess.DEVNULL, cwd=tmp, env=env, timeout=5,
@@ -333,7 +335,7 @@ def _kernel(path, code):
         if lean(["--short-version"]) != LEAN_VERSION:
             return False
         result = lean(["-j1", "-M512", "-T100000", "-E", "warning", "--stdin"], code.encode("utf-8"))
-    if result == "'lumenClaim' does not depend on any axioms":
+    if result == "'solvealoudClaim' does not depend on any axioms":
         return True
     match = _AUDIT.fullmatch(result)
     return bool(match and set(match[1].split(", ")) <= _FOUNDATIONS)

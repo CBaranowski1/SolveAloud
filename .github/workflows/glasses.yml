@@ -1,11 +1,12 @@
-name: Glasses Android build
+name: SolveAloud Glasses Android build
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
-      - validation/lumen-math
+      - feature/solvealoud
+      - validation/solvealoud-math
     paths:
       - 'glasses/**'
       - '.github/workflows/glasses.yml'

@@ -121,7 +121,7 @@ class CompletionScreen(unittest.TestCase):
                 self.assertEqual([a["status"] for a in row["attempts"]],["unavailable"]*2)
                 self.assertFalse(row["correct"])
             self.assertNotIn("private details", log.getvalue())
-            total = json.loads(log.getvalue().split("LUMEN_TOTAL ")[1])
+            total = json.loads(log.getvalue().split("SOLVEALOUD_TOTAL ")[1])
             self.assertEqual(total,dict(suite="numeric",total=32,returned=0,correct=0))
             with self.assertRaises(FileExistsError):
                 screen.run_bank("key","numeric",Path(folder))
@@ -154,7 +154,7 @@ class CompletionScreen(unittest.TestCase):
         self.assertGreater(len(rows),1)
         raw = ""
         for line in rows:
-            self.assertTrue(line.startswith("LUMEN_ROW "))
+            self.assertTrue(line.startswith("SOLVEALOUD_ROW "))
             suite, item, offset, chunk = json.loads(line.split(" ",1)[1])
             self.assertEqual((suite,item,offset),("graduate","H4",len(raw)))
             raw += chunk

@@ -1,6 +1,17 @@
-# Lumen on your computer
+# SolveAloud on your computer
 
-Extract the whole project into a writable folder, or clone it with Git. Keep `Lumen-Quest.apk` and `SHA256SUMS.txt` in place. The desktop dashboard reads the offline English OCR and PDF tools packaged in the signed APK. You can use these tools without installing the headset app.
+Extract the whole project into a writable folder, or clone it with Git. Keep `SolveAloud-Quest.apk` and `SHA256SUMS.txt` in place. The desktop dashboard reads the offline English OCR and PDF tools packaged in the signed APK. You can use these tools without installing the headset app.
+
+## Upgrading from Lumen
+
+**Keep Lumen installed on Quest.** SolveAloud 1.2 is signed separately and installs alongside it as `study.solvealoud.quest`. Your existing library, discussions, cards and review schedules stay in Lumen. Uninstalling Lumen can erase them.
+
+1. Stop the PC tutor and dashboard. Back up your private data folder, usually `~/Lumen` (`%USERPROFILE%\Lumen` on Windows). Use the same Windows account to open the protected vault.
+2. Extract the [SolveAloud project](https://github.com/CBaranowski1/SolveAloud/archive/refs/heads/main.zip) and follow the desktop setup below. A new installation defaults to `~/SolveAloud`. SolveAloud detects a private local vault in `~/Lumen` and uses it in place. If both folders contain vaults, it prefers `~/SolveAloud` and leaves the other vault separate. Open the dashboard to check your readings before adding new ones.
+3. To keep using Lumen on Quest, prepare the [tutor runtime](#add-qwen-for-local-tutoring), skip the Quest installer and run the [USB tutor](#connect-a-camera-or-headset). Pair Lumen using the new session code. Add `--dashboard` and open a reading to see its text on the computer.
+4. To try SolveAloud on Quest, install the new app. To copy a reading, open **Library → Export text** in Lumen and save the file privately. The plain text includes the pages, saved discussion and flashcard questions and answers. In SolveAloud, choose **Add reading → Open file** and select the TXT file. This creates a new reading. Interactive cards, chat threads and progress stay in Lumen.
+
+To select a vault explicitly, set `SOLVEALOUD_HOME` to the absolute folder containing `readings.sqlite3` for every launcher. To reuse a [model](../model/README.md) in a custom location, set `SOLVEALOUD_MODEL` to its full path. The old `LUMEN_*` settings still work. The new names take precedence over `LUMEN_HOME` and `LUMEN_MODEL` when both are set.
 
 ## Open your vault
 
@@ -30,7 +41,7 @@ Stop the offline dashboard before starting the tutor. These separate commands pr
 - Setup verifies [llama.cpp build b13171](https://github.com/ggml-org/llama.cpp/releases/tag/b13171) downloads by SHA-256. Windows uses [Get-WindowsRuntime.ps1](../Get-WindowsRuntime.ps1) for embedded Python, NumPy and llama.cpp. It also needs the [Microsoft Visual C++ x64 runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist). The Apple Silicon build includes Metal. Linux uses Ubuntu binaries. A distribution with a different C library or older system libraries may need a locally built server.
 - Launching the tutor asks before downloading the [pinned Q4_K_M model](../model/README.md) from Hugging Face. Allow 40 GB of free disk space and extra memory beyond the 33.08 GiB weights. A machine with 64 GB of memory is a practical starting point. Speed depends on the hardware and drivers. Rerun to resume an interrupted transfer.
 - To reuse a compatible installation, skip runtime setup and pass `--server "/path/to/llama-server"` or `--model "/path/to/model.gguf"` to the tutor launcher. The model checksum must match. Use `--backend cpu` to force CPU inference. The direct command is `python3 start_tutor.py --desktop`.
-- To verify a local runtime offline, append `--tutor --check` to the setup command in the first table. Setup leaves existing runtime folders in place. To change the runtime, stop Lumen and move `llama.cpp` aside first. On Windows also move `python-embed` aside. Restore the old folders if the new installation fails.
+- To verify a local runtime offline, append `--tutor --check` to the setup command in the first table. Setup leaves existing runtime folders in place. To change the runtime, stop SolveAloud and move `llama.cpp` aside first. On Windows also move `python-embed` aside. Restore the old folders if the new installation fails.
 
 ## Connect a camera or headset
 
@@ -54,8 +65,8 @@ source .venv/bin/activate
 python3 -m pip install --only-binary=:all: --require-hashes -r scripts/math-requirements.txt
 ```
 
-Activate the environment again in new terminals. If you already have Lean 4.36.0, set `LUMEN_LEAN` to its executable path for the [supported proof checks](../lean/README.md).
+Activate the environment again in new terminals. If you already have Lean 4.36.0, set `SOLVEALOUD_LEAN` to its executable path for the [supported proof checks](../lean/README.md).
 
 ## Data and removal
 
-The default vault is `Lumen/readings.sqlite3` under your home folder. Windows protects reading contents using your account. On macOS and Linux the local SQLite file is plaintext with restricted file permissions. Use disk encryption on shared devices and keep the vault outside public or synced folders. Stop Lumen before backing it up. To remove the portable installation, remove the application folder after saving any custom files. The default vault and model in your home folder remain in place.
+On a fresh installation the vault is `~/SolveAloud/readings.sqlite3`. Windows protects reading contents using your account. On macOS and Linux the local SQLite file is plaintext with restricted file permissions. Use disk encryption on shared devices and keep the vault outside public or synced folders. Stop SolveAloud before backing it up. To remove the portable installation, remove the application folder after saving any custom files. The default vault and model in your home folder remain in place.

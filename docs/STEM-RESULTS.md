@@ -12,7 +12,7 @@ The verified track fits on 60 examples and reserves two complete families, heat 
 
 ## Pilot on December 12, 2026
 
-The [first integration run](https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/49033942244) used the pinned model and llama.cpp b13171 on a Linux CPU. It fitted 10 examples, selected the fourth epoch with two development examples and reloaded the exported adapter. The maximum absolute difference between observed and predicted target-token logit changes was below 0.000001.
+The [first integration run](https://github.com/CBaranowski1/SolveAloud/actions/runs/49033942244) used the pinned model and llama.cpp b13171 on a Linux CPU. It fitted 10 examples, selected the fourth epoch with two development examples and reloaded the exported adapter. The maximum absolute difference between observed and predicted target-token logit changes was below 0.000001.
 
 | Two additional worked solutions | Original | Pilot adapter |
 | --- | ---: | ---: |
@@ -23,7 +23,7 @@ At every position, the model saw the correct preceding text. A difference of one
 
 ## Full verified training track
 
-The [full run](https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/49034871263) fitted the adapter on 3,874 target tokens from 60 solutions and used 842 tokens from the other 12 to choose the epoch. Development loss started at 1.6759, reached 1.5836 after epoch two and rose to 1.7429 by epoch four. The trainer kept epoch two. It verified the native reload with a maximum projection error below 0.000001. The same two additional worked solutions gave 36/56 original and 37/56 adapted next tokens, with mean negative log likelihood changing from 1.5009 to 1.4524.
+The [full run](https://github.com/CBaranowski1/SolveAloud/actions/runs/49034871263) fitted the adapter on 3,874 target tokens from 60 solutions and used 842 tokens from the other 12 to choose the epoch. Development loss started at 1.6759, reached 1.5836 after epoch two and rose to 1.7429 by epoch four. The trainer kept epoch two. It verified the native reload with a maximum projection error below 0.000001. The same two additional worked solutions gave 36/56 original and 37/56 adapted next tokens, with mean negative log likelihood changing from 1.5009 to 1.4524.
 
 The subsequent chat-format diagnostic in that run failed. None of the first 45 requests returned a scorable number, so there was no valid comparison. The follow-up used the saved adapter with a SHA-256 check, omitted the chat wrapper and closed the reasoning block before numeric decoding. It did not repeat training.
 
@@ -40,7 +40,7 @@ The [paired test](../stem/quick_compare.py) loads fresh servers, checks the acti
 
 ### Results on December 12, 2026
 
-**Keep the original model as the default.** The [completed paired run](https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/49036867655) produced 90 scorable answers on a temporary Linux CPU runner. The original gave 38 correct answers and the adapter gave 39. The net gain was one question. One previously correct answer became incorrect. This result falls short of both release criteria. No local launch approval was issued.
+**Keep the original model as the default.** The [completed paired run](https://github.com/CBaranowski1/SolveAloud/actions/runs/49036867655) produced 90 scorable answers on a temporary Linux CPU runner. The original gave 38 correct answers and the adapter gave 39. The net gain was one question. One previously correct answer became incorrect. This result falls short of both release criteria. No local launch approval was issued.
 
 | Subject | Original | Adapter |
 | --- | ---: | ---: |

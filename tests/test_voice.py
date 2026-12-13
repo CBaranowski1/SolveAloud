@@ -15,7 +15,7 @@ class DesktopVoice(unittest.TestCase):
         from playwright.sync_api import sync_playwright
 
         requests, errors = [], []
-        with ZipFile(ROOT / 'Lumen-Quest.apk') as apk:
+        with ZipFile(ROOT / 'SolveAloud-Quest.apk') as apk:
             fallback = apk.read('assets/fallback.js')
 
         def serve(route):
@@ -40,7 +40,7 @@ class DesktopVoice(unittest.TestCase):
             page.add_init_script("""
                 window.heard = [];
                 window.errors = [];
-                window.LumenToast = m => errors.push(m);
+                window.SolveAloudToast = m => errors.push(m);
                 window.parts = [];
                 window.installed = true;
                 window.starts = 0;
@@ -72,40 +72,40 @@ class DesktopVoice(unittest.TestCase):
                 Object.defineProperty(window, 'speechSynthesis', {value:fake});
             """)
             page.goto('https://local.test/')
-            page.evaluate("window.unmount = LumenVoice.mount(document.querySelector('div'))")
+            page.evaluate("window.unmount = SolveAloudVoice.mount(document.querySelector('div'))")
             self.assertNotIn('Remote', page.locator('select').first.text_content())
             page.locator('select').first.select_option('os:local')
             page.locator('select').last.select_option('1.5')
             result = page.evaluate("""() => {
                 const longText = 'Private'.repeat(21) + 'aa' + '📷' + ' Another sentence.'.repeat(20);
-                LumenVoice.speak(longText);
+                SolveAloudVoice.speak(longText);
                 for (let i = 0; i < parts.length && i < 20; ++i) parts[i].onend();
-                return [!LumenVoice.speaking, parts.length > 2,
+                return [!SolveAloudVoice.speaking, parts.length > 2,
                         parts.every(p => p.rate === 1.5 && p.voice.localService && p.text.isWellFormed()),
                         parts.map(p => p.text).join('').replaceAll(' ', '') === longText.replaceAll(' ', ''),
                         !JSON.stringify(localStorage).includes('Private')];
             }""")
             self.assertTrue(all(result), result)
             page.evaluate("""async () => {
-                LumenVoice.speak('Cancel '.repeat(100));
+                SolveAloudVoice.speak('Cancel '.repeat(100));
                 const before = parts.length;
-                LumenVoice.stop();
+                SolveAloudVoice.stop();
                 parts.at(-1).onend();
                 if (parts.length !== before) throw Error('Interrupted playback resumed');
-                LumenVoice.speak('Interrupted');
+                SolveAloudVoice.speak('Interrupted');
                 parts.at(-1).onerror({error:'interrupted'});
-                if (LumenVoice.speaking) throw Error('OS interruption ignored');
-                const pending = LumenVoice.listen(text => heard.push(text));
-                LumenVoice.stop();
+                if (SolveAloudVoice.speaking) throw Error('OS interruption ignored');
+                const pending = SolveAloudVoice.listen(text => heard.push(text));
+                SolveAloudVoice.stop();
                 await pending;
-                await LumenVoice.listen(text => heard.push(text));
+                await SolveAloudVoice.listen(text => heard.push(text));
                 installed = false;
-                await LumenVoice.listen(text => heard.push(text));
+                await SolveAloudVoice.listen(text => heard.push(text));
             }""")
-            self.assertEqual(page.evaluate('[heard, starts, LumenVoice.listening]'), [['A question'], 1, False])
+            self.assertEqual(page.evaluate('[heard, starts, SolveAloudVoice.listening]'), [['A question'], 1, False])
             self.assertIn('dictation', page.evaluate('errors.pop()'))
             page.reload()
-            page.evaluate("window.unmount = LumenVoice.mount(document.querySelector('div'))")
+            page.evaluate("window.unmount = SolveAloudVoice.mount(document.querySelector('div'))")
             self.assertEqual(page.locator('select').last.input_value(), '1.5')
             self.assertEqual(page.locator('select').first.input_value(), 'os:local')
             page.locator('select').first.select_option('bundled')
@@ -116,11 +116,11 @@ class DesktopVoice(unittest.TestCase):
                     for (const v of this.buffer.getChannelData(0)) peak = Math.max(peak, Math.abs(v));
                     return start.apply(this, args);
                 };
-                LumenVoice.speak('One plus one.');
+                SolveAloudVoice.speak('One plus one.');
             }""")
             page.evaluate("""() => new Promise((resolve, reject) => {
-                if (!LumenVoice.speaking) return resolve();
-                window.addEventListener('lumenvoicechange', () => resolve(), {once:true});
+                if (!SolveAloudVoice.speaking) return resolve();
+                window.addEventListener('solvealoudvoicechange', () => resolve(), {once:true});
                 setTimeout(() => reject('Playback timeout'), 10000);
             })""")
             self.assertGreater(page.evaluate('peak'), .015)

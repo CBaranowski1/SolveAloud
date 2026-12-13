@@ -32,7 +32,7 @@ class Recovery(unittest.TestCase):
         stack = ExitStack()
         cls.addClassCleanup(stack.close)
         folder = stack.enter_context(tempfile.TemporaryDirectory())
-        stack.enter_context(patch.dict(os.environ, {'LUMEN_HOME': folder}))
+        stack.enter_context(patch.dict(os.environ, {'SOLVEALOUD_HOME': folder}))
         cls.engine = stack.enter_context(ThreadingHTTPServer((harness.HOST, 0), Engine))
         Thread(target=cls.engine.serve_forever, args=(0.05,), daemon=True).start()
         stack.callback(cls.engine.shutdown)

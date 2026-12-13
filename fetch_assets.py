@@ -170,7 +170,7 @@ def main():
     names = packages + [binary, "apache", "llama", "speak"]
     with ThreadPoolExecutor(5) as pool:
         downloads = dict(zip(names, pool.map(fetch, names)))
-    with tempfile.TemporaryDirectory(dir=ROOT, prefix=".lumen-assets-") as temp:
+    with tempfile.TemporaryDirectory(dir=ROOT, prefix=".solvealoud-assets-") as temp:
         build(Path(temp), downloads, binary)
     print("App dependencies verified and speech bundle built.")
 

@@ -28,19 +28,19 @@ fi
 "$bt/d8" --min-api 29 --release --lib "$android" --output . java.jar
 zip -q unsigned.apk classes.dex
 "$bt/zipalign" -f -P 16 4 unsigned.apk aligned.apk
-key="${LUMEN_KEYSTORE:-$build/signing.p12}"
-if [[ -z "${LUMEN_PASSWORD:-}" ]];then
+key="${SOLVEALOUD_KEYSTORE:-$build/signing.p12}"
+if [[ -z "${SOLVEALOUD_PASSWORD:-}" ]];then
  if [[ ! -e "$build/password" && ! -e "$key" ]];then
   (umask 077; openssl rand -hex 24 > "$build/password")
  fi
- export LUMEN_PASSWORD="$(cat "$build/password")"
+ export SOLVEALOUD_PASSWORD="$(cat "$build/password")"
 fi
 if [[ ! -e "$key" ]];then
- (umask 077; keytool -genkeypair -keystore "$key" -storetype PKCS12 -storepass:env LUMEN_PASSWORD \
- -alias lumen -dname "CN=Lumen Personal Build" -validity 9125 -keyalg RSA -keysize 3072)
+ (umask 077; keytool -genkeypair -keystore "$key" -storetype PKCS12 -storepass:env SOLVEALOUD_PASSWORD \
+ -alias solvealoud -dname "CN=SolveAloud Personal Build" -validity 9125 -keyalg RSA -keysize 3072)
 fi
-"$bt/apksigner" sign --ks "$key" --ks-pass env:LUMEN_PASSWORD --out "$build/Lumen-Quest.apk" aligned.apk
-"$bt/apksigner" verify --verbose --print-certs "$build/Lumen-Quest.apk"
-"$bt/zipalign" -c -P 16 4 "$build/Lumen-Quest.apk"
-"$bt/aapt" dump badging "$build/Lumen-Quest.apk" | grep -E '^(package|sdkVersion|targetSdkVersion|native-code|launchable-activity)'
-echo "Built $build/Lumen-Quest.apk"
+"$bt/apksigner" sign --ks "$key" --ks-pass env:SOLVEALOUD_PASSWORD --out "$build/SolveAloud-Quest.apk" aligned.apk
+"$bt/apksigner" verify --verbose --print-certs "$build/SolveAloud-Quest.apk"
+"$bt/zipalign" -c -P 16 4 "$build/SolveAloud-Quest.apk"
+"$bt/aapt" dump badging "$build/SolveAloud-Quest.apk" | grep -E '^(package|sdkVersion|targetSdkVersion|native-code|launchable-activity)'
+echo "Built $build/SolveAloud-Quest.apk"

@@ -22,7 +22,7 @@ goto finish
 if errorlevel 1 goto failed
 goto finish
 :missing
-echo Extract the full package and run Setup-Lumen.cmd first.
+echo Extract the full package and run Setup-SolveAloud.cmd first.
 :failed
 set "status=1"
 echo Some optional checks are unavailable. Run Install-Math-Checks.cmd to retry.

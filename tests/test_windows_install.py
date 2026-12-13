@@ -4,6 +4,7 @@ cmd.exe chains into another batch file instead of returning from it, so the
 fixture must be a real executable. Windows' included .NET Framework compiler
 builds it in a temporary folder. No Android tools, USB access or APK are used.
 """
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -14,7 +15,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 INSTALLER = 'Install-on-Windows.cmd'
-SERIAL = 'LUMEN123'
+SERIAL = 'SOLVEALOUD123'
 FAKE = r"""
 using System;
 using System.IO;
@@ -23,23 +24,23 @@ class TestDevice {
     static int Main(string[] args) {
         File.AppendAllText("commands.txt", String.Join("\t", args) + Environment.NewLine);
         string command = String.Join(" ", args);
-        string mode = Environment.GetEnvironmentVariable("LUMEN_TEST_DEVICE");
+        string mode = Environment.GetEnvironmentVariable("SOLVEALOUD_TEST_DEVICE");
         if (command.StartsWith("/c VAN ") || command.StartsWith("/c ASN ")) {
             return 1 + args[1].IndexOf(mode);
         }
         if (command.EndsWith("fit_head.py --focus verified --test-reload") ||
             command.EndsWith("fit_head.py --focus all --test-reload")) return 0;
         if (command == "-d get-serialno") {
-            Console.WriteLine("LUMEN123");
-        } else if (command == "-s LUMEN123 get-state") {
+            Console.WriteLine("SOLVEALOUD123");
+        } else if (command == "-s SOLVEALOUD123 get-state") {
             Console.WriteLine(mode == "denied" ? "unauthorized" : "device");
-        } else if (command == "-s LUMEN123 shell getprop ro.product.model") {
+        } else if (command == "-s SOLVEALOUD123 shell getprop ro.product.model") {
             Console.WriteLine(mode == "quest" ? "Quest 3" : "Other device");
-        } else if (command == "-s LUMEN123 shell getprop ro.product.device") {
+        } else if (command == "-s SOLVEALOUD123 shell getprop ro.product.device") {
             Console.WriteLine(mode == "wrong" ? "other" : "eureka");
         } else if (args.Length == 5 && args[2] == "install" && args[3] == "-r") {
             Console.WriteLine(mode == "failed" ? "Failure [TEST]" : "Success");
-        } else if (command == "-s LUMEN123 shell am start -W -n study.lumen.quest/.MainActivity") {
+        } else if (command == "-s SOLVEALOUD123 shell am start -W -n study.solvealoud.quest/.MainActivity") {
             Console.WriteLine("Status: ok");
         } else {
             return 2;
@@ -67,20 +68,27 @@ class WindowsInstaller(unittest.TestCase):
         subprocess.run([str(compiler), '/nologo', '/target:exe', '/out:fixture.exe', 'fixture.cs'],
                        cwd=cls.root, check=True, timeout=45)
 
-    def run_installer(self, mode):
+    def run_installer(self, mode, *, legacy=False):
         with tempfile.TemporaryDirectory(prefix='Quest setup ', dir=self.root) as tmp:
             folder = Path(tmp)
             shutil.copyfile(ROOT / INSTALLER, folder / INSTALLER)
-            apk = folder / 'Lumen-Quest.apk'
+            apk = folder / 'SolveAloud-Quest.apk'
             apk.write_bytes(b'Empty test fixture')
+            checksum = hashlib.sha256(apk.read_bytes()).hexdigest()
+            (folder / 'SHA256SUMS.txt').write_text(f'{checksum}  {apk.name}\n', encoding='ascii')
             fake = folder / 'adb.exe'
             shutil.copyfile(self.root / 'fixture.exe', fake)
             # Restrict discovery to this fixture even if the runner has an Android SDK.
             system32 = self.system / 'System32'
             env = dict(os.environ)
             env.update(PATH=str(system32), ANDROID_HOME=tmp, ANDROID_SDK_ROOT=tmp,
-                       LOCALAPPDATA=tmp, TEMP=tmp, TMP=tmp, LUMEN_ADB=str(fake),
-                       LUMEN_FROM_PS='1', LUMEN_TEST_DEVICE=mode)
+                       LOCALAPPDATA=tmp, TEMP=tmp, TMP=tmp,
+                       LUMEN_ADB=str(fake) if legacy else str(folder/'missing.exe'),
+                       SOLVEALOUD_FROM_PS='1', SOLVEALOUD_TEST_DEVICE=mode)
+            if legacy:
+                env.pop('SOLVEALOUD_ADB', None)
+            else:
+                env['SOLVEALOUD_ADB'] = str(fake)
             run = subprocess.run([str(system32 / 'cmd.exe'), '/d', '/v:off', '/c', INSTALLER],
                                  cwd=folder, env=env, stdin=subprocess.DEVNULL,
                                  capture_output=True, text=True, errors='replace', timeout=30)
@@ -90,7 +98,7 @@ class WindowsInstaller(unittest.TestCase):
             self.assertEqual(calls[0], ['-d', 'get-serialno'])
             for call in calls[1:]:
                 self.assertEqual(call[:2], ['-s', SERIAL])
-            self.assertFalse([x for x in folder.glob('Lumen-*') if x.is_dir()])
+            self.assertFalse([x for x in folder.glob('SolveAloud-*') if x.is_dir()])
             return run, [args[2:] for args in calls[1:]], str(apk)
 
     def test_math_menus_run_only_the_chosen_commands(self):
@@ -108,7 +116,7 @@ class WindowsInstaller(unittest.TestCase):
                         "param([switch]$SkipLean)\n[IO.File]::WriteAllText((Join-Path $PWD 'mode.txt'),$SkipLean.ToString())\n",
                         encoding='ascii')
                     system = self.system/'System32'
-                    env = dict(os.environ, PATH=tmp+';'+str(system),LUMEN_TEST_DEVICE=key)
+                    env = dict(os.environ, PATH=tmp+';'+str(system),SOLVEALOUD_TEST_DEVICE=key)
                     run = subprocess.run([str(system/'cmd.exe'),'/d','/v:off','/c',menu],
                         cwd=dest,env=env,stdin=subprocess.DEVNULL,capture_output=True,text=True,timeout=30)
                     self.assertEqual(run.returncode,0,run.stdout+run.stderr)
@@ -125,26 +133,28 @@ class WindowsInstaller(unittest.TestCase):
     def test_setup_refuses_corrupt_package_before_install(self):
         with tempfile.TemporaryDirectory(prefix="setup check ",dir=self.root) as tmp:
             dest = Path(tmp)
-            for name in ("Setup-Lumen.cmd","SHA256SUMS.txt"):
+            for name in ("Setup-SolveAloud.cmd", INSTALLER, "SHA256SUMS.txt"):
                 shutil.copyfile(ROOT/name,dest/name)
-            (dest/"Lumen-Quest.apk").write_bytes(b"changed")
-            run = subprocess.run([str(self.system/'System32'/'cmd.exe'),'/d','/c','Setup-Lumen.cmd','--check'],
-                                 cwd=dest,stdin=subprocess.DEVNULL,capture_output=True,text=True,timeout=30)
-            self.assertEqual(run.returncode,1)
-            self.assertIn("could not be verified",run.stdout)
-            self.assertFalse((dest/"python-embed").exists())
+            (dest/"SolveAloud-Quest.apk").write_bytes(b"changed")
+            for wrapper in ('Setup-SolveAloud.cmd', INSTALLER):
+                with self.subTest(wrapper=wrapper):
+                    run = subprocess.run([str(self.system/'System32'/'cmd.exe'),'/d','/c',wrapper,'--check'],
+                                         cwd=dest,stdin=subprocess.DEVNULL,capture_output=True,text=True,timeout=30)
+                    self.assertEqual(run.returncode,1)
+                    self.assertIn("could not be verified",run.stdout)
+                    self.assertFalse((dest/"python-embed").exists())
 
     def test_install_and_launch_by_model_or_product(self):
         for mode in ('quest', 'eureka'):
             with self.subTest(mode=mode):
-                result, commands, apk = self.run_installer(mode)
+                result, commands, apk = self.run_installer(mode, legacy=mode == 'eureka')
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 expected = [['get-state'], ['shell', 'getprop', 'ro.product.model']]
                 if mode == 'eureka':
                     expected.append(['shell', 'getprop', 'ro.product.device'])
                 self.assertEqual(commands, expected + [
                     ['install', '-r', apk],
-                    ['shell', 'am', 'start', '-W', '-n', 'study.lumen.quest/.MainActivity']])
+                    ['shell', 'am', 'start', '-W', '-n', 'study.solvealoud.quest/.MainActivity']])
 
     def test_wrong_or_unauthorized_device_never_installs(self):
         for mode in ('wrong', 'denied'):

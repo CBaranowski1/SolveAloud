@@ -95,9 +95,10 @@ def serving(handler):
 
 class Quest:
     """Mirror Notebook and Computer request shapes. Forward each SSE delta separately."""
-    def __init__(self, port, timeout=5):
+    def __init__(self, port, timeout=5, *, legacy=False):
         self.port = port
         self.timeout = timeout
+        self.reader = "lumen" if legacy else "solvealoud"
         self.open_streams = {}
         self.statuses = []
         self.tasks = []
@@ -114,11 +115,19 @@ class Quest:
         else:
             assert q["op"] == "ask"
             self.tasks.append((q["task"], q["readingId"], q["page"]))
+            question = q["question"]
+            if self.reader == "lumen":
+                # Also exercise the previous signed client's wire contract when
+                # only current app assets are available in a fresh checkout.
+                question = question.replace("[[SOLVEALOUD_REQUEST]]", "[[LUMEN_REQUEST]]", 1)
+                assert "[[LUMEN_REQUEST]]" in question
+            else:
+                assert "[[SOLVEALOUD_REQUEST]]" in question
             path = harness.ROUTE
             body = {"model": harness.MODEL, "stream": True,
                     "messages": [{"role": "system", "content": q["system"]},
-                                 {"role": "user", "content": q["question"]}],
-                    "lumen": {"id": q["readingId"], "page": q["page"], "task": q["task"]}}
+                                 {"role": "user", "content": question}],
+                    self.reader: {"id": q["readingId"], "page": q["page"], "task": q["task"]}}
         conn = http.client.HTTPConnection(harness.HOST, self.port, timeout=self.timeout)
         try:
             conn.request("POST", path, json.dumps(body).encode(),
@@ -147,8 +156,9 @@ class Quest:
                 return None
             event = json.loads(line[6:])
             assert "error" not in event, "Inference stream returned an error"
-            if "lumen_plan" in event:
-                return {"plan":event["lumen_plan"]}
+            if "solvealoud_plan" in event or "lumen_plan" in event:
+                assert set(event) == {self.reader + "_plan"}
+                return {"plan":event[self.reader + "_plan"]}
             if not event.get("choices"):
                 continue  # Usage metadata
             choice = event["choices"][0]
@@ -198,18 +208,18 @@ window.Quest = {async command(raw) {
 """
 
 
-def run():
+def run(*, legacy=False):
     code = str(10**11 + secrets.randbelow(9 * 10**11))
     with ExitStack() as stack:
         folder = stack.enter_context(TemporaryDirectory())
-        stack.enter_context(patch.dict(os.environ, {"LUMEN_HOME": folder}))
+        stack.enter_context(patch.dict(os.environ, {"SOLVEALOUD_HOME": folder}))
         assets = stack.enter_context(serving(partial(Assets, directory=ROOT / "app/src/main/assets")))
         model = stack.enter_context(serving(Model))
         engine_key = secrets.token_hex(24)
         model.expected, model.requests = "Bearer " + engine_key, []
         bridge = harness.start_bridge(code, port=0, engine=model.server_port, engine_key=engine_key)
         stack.callback(bridge.shutdown)
-        quest = Quest(bridge.server_port)
+        quest = Quest(bridge.server_port, legacy=legacy)
         stack.callback(quest.close)
         pw = stack.enter_context(sync_playwright())
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_EXECUTABLE"))
@@ -387,8 +397,9 @@ def run():
         assert not harness.load(key)
         assert all(code == 200 for code in quest.statuses[1:])
         assert not errors, errors
-        print("Passed reader, pairing rejection, SQLite sync, page retrieval, SSE, adaptive feedback, quiz, voice events, summary, guide, verification, translation, cards, on-device arithmetic, formula notes, automatic retry, empty replies, continuation and deletion.")
+        print(f"Passed {quest.reader} reader, pairing rejection, SQLite sync, page retrieval, SSE, adaptive feedback, quiz, voice events, summary, guide, verification, translation, cards, on-device arithmetic, formula notes, automatic retry, empty replies, continuation and deletion.")
 
 
 if __name__ == "__main__":
     run()
+    run(legacy=True)

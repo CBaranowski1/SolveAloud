@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare Lumen's portable desktop tools. No model download or USB connection."""
+"""Prepare SolveAloud's portable desktop tools. No model download or USB connection."""
 import argparse
 import hashlib
 import os
@@ -102,7 +102,7 @@ def inspect_runtime(folder, vulkan=False):
 def install(name, target):
     if target.exists() or target.is_symlink():
         raise ValueError(f"Refusing to overwrite {target}.")
-    with tempfile.TemporaryDirectory(dir=target.parent, prefix=".lumen-runtime-") as stage:
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix=".solvealoud-runtime-") as stage:
         archive, folder = Path(stage) / "runtime.tar.gz", Path(stage) / "llama.cpp"
         download(name, archive)
         unpack(archive, folder)

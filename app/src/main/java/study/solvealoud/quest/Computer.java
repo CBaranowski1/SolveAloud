@@ -1,4 +1,4 @@
-package study.lumen.quest;
+package study.solvealoud.quest;
 
 import android.app.Activity;
 import org.json.JSONArray;
@@ -102,7 +102,7 @@ public final class Computer {
                 .put("stream", true)
                 .put("chat_template_kwargs", new JSONObject().put("enable_thinking", false));
         if ((readingId != null && !readingId.isEmpty()) || (task != null && !task.isEmpty())) {
-            body.put("lumen", new JSONObject().put("id", readingId == null ? "" : readingId)
+            body.put("solvealoud", new JSONObject().put("id", readingId == null ? "" : readingId)
                     .put("page", page).put("task", task == null ? "" : task));
         }
         return body.toString().getBytes(StandardCharsets.UTF_8);
@@ -219,8 +219,8 @@ public final class Computer {
             if (!event.isNull("error")) throw new JSONException("Error from model");
             // A standalone, bounded planning record describes the turn and never ends it.
             if (!planSent && event.length() == 1 && data.length() <= 6000
-                    && event.optJSONObject("lumen_plan") != null) {
-                String plan = event.getJSONObject("lumen_plan").toString();
+                    && event.optJSONObject("solvealoud_plan") != null) {
+                String plan = event.getJSONObject("solvealoud_plan").toString();
                 if (plan != null && plan.length() <= 6000) {
                     planSent = true;
                     send("plan", plan);

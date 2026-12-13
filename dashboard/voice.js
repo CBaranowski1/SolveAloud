@@ -6,7 +6,7 @@
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const canListen = !!Recognition?.available && 'processLocally' in Recognition.prototype;
   const rates = [0.75, 1, 1.15, 1.25, 1.5];
-  const storageKey = 'lumen.voice';
+  const storageKey = 'solvealoud.voice';
   let selected = '', rate = 1, active = null, loading;
   try {
     const prefs = JSON.parse(localStorage.getItem(storageKey));
@@ -21,8 +21,8 @@
     try { return synth.getVoices().filter(v => v.localService === true); }
     catch { return []; }
   }
-  function notify(message) { window.LumenToast?.(message); }
-  function changed() { window.dispatchEvent(new Event('lumenvoicechange')); }
+  function notify(message) { window.SolveAloudToast?.(message); }
+  function changed() { window.dispatchEvent(new Event('solvealoudvoicechange')); }
   function finish(job, error) {
     if (job !== active) return;
     active = null;
@@ -146,7 +146,7 @@
     const [voice, speed] = container.querySelectorAll('select');
     const [test, cancel] = container.querySelectorAll('button');
     function refresh() {
-      voice.replaceChildren(new Option('Automatic · local only', ''), new Option('Lumen · English (US)', 'bundled'));
+      voice.replaceChildren(new Option('Automatic · local only', ''), new Option('SolveAloud · English (US)', 'bundled'));
       for (const v of voices()) voice.add(new Option(v.name + ' · ' + v.lang, 'os:' + v.voiceURI));
       voice.value = selected;
       if (voice.selectedIndex < 0) voice.value = 'bundled';
@@ -157,13 +157,13 @@
     speed.value = String(rate);
     voice.onchange = () => { stop(); selected = voice.value; save(); };
     speed.onchange = () => { stop(); rate = Number(speed.value); save(); };
-    test.onclick = () => speak('Welcome to Lumen. I can read your notes and explain a new idea.');
+    test.onclick = () => speak('Welcome to SolveAloud. I can read your notes and explain a new idea.');
     cancel.onclick = stop;
     return () => { synth?.removeEventListener('voiceschanged', refresh); stop(); };
   }
 
   window.addEventListener('pagehide', stop);
-  window.LumenVoice = Object.freeze({
+  window.SolveAloudVoice = Object.freeze({
     mount, speak, stop, listen, canListen,
     get speaking() { return !!active && !active.listening; },
     get listening() { return !!active?.listening; },

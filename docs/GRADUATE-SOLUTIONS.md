@@ -130,7 +130,7 @@ Therefore $I=4\int_0^\infty (t^2+4)^{-1}\,dt=2[\arctan(t/2)]_0^\infty=\boxed{\pi
 
 ## X1 · Changing the order to 75
 
-**Original grade · full.** This additional Lumen problem changes H1. The conclusion changes too.
+**Original grade · full.** This additional SolveAloud problem changes H1. The conclusion changes too.
 
 Consider the additive group
 
@@ -147,8 +147,8 @@ The semidirect product $V\rtimes C_3$ has $25\cdot3=75$ elements. Its multiplica
 - H1, H3, H4 and H6 correspond to Harvard Department of Mathematics, [Fall 2025 qualifying examination, day 1](https://www.math.harvard.edu/wp-content/uploads/Quals-Fall-2025-final.pdf), problems 1, 3, 4 and 6. See the [department’s solutions](https://www.math.harvard.edu/wp-content/uploads/Quals-Fall-2025-final-with-solutions.pdf).
 - M1 corresponds to Robert Gallager, MIT OpenCourseWare, [6.262 Discrete Stochastic Processes](https://ocw.mit.edu/courses/6-262-discrete-stochastic-processes-spring-2011/pages/exams/), [Spring 2011 final, problem 3(a)](https://ocw.mit.edu/courses/6-262-discrete-stochastic-processes-spring-2011/a757b5212b81308570a3c9bdff7cbb13_MIT6_262S11_final11_sol.pdf#page=4). The benchmark omits the integer hint.
 - M2 and M3 correspond to Steven G. Johnson, MIT OpenCourseWare, [18.335J Introduction to Numerical Methods](https://ocw.mit.edu/courses/18-335j-introduction-to-numerical-methods-spring-2019/resources/exams/), [2019 midterm, problem 3](https://ocw.mit.edu/courses/18-335j-introduction-to-numerical-methods-spring-2019/c5965be416374a0e73af6191dc0ee5e7_MIT18_335JS19_exam19sol.pdf) and [2015 midterm, problem 3(a)](https://ocw.mit.edu/courses/18-335j-introduction-to-numerical-methods-spring-2019/701f1458203d924d48f9029d909ecbda_MIT18_335JS19_exam15sol.pdf#page=2). M2 focuses on accuracy and the algorithm.
-- The linked MIT materials retain their [OpenCourseWare terms](https://ocw.mit.edu/pages/privacy-and-terms-of-use/) and [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/). The explanations and checks above were written separately. Neither university graded or endorsed the Lumen evaluation.
+- The linked MIT materials retain their [OpenCourseWare terms](https://ocw.mit.edu/pages/privacy-and-terms-of-use/) and [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/). The explanations and checks above were written separately. Neither university graded or endorsed the SolveAloud evaluation.
 
-[questions]: https://github.com/CBaranowski1/Lumen-Technologies/blob/87dbd50179ff4ea82a80eb11c3c101576de91a2d/stem/graduate_questions.json
-[results]: https://github.com/CBaranowski1/Lumen-Technologies/blob/87dbd50179ff4ea82a80eb11c3c101576de91a2d/docs/graduate-results.json
-[grades]: https://github.com/CBaranowski1/Lumen-Technologies/blob/87dbd50179ff4ea82a80eb11c3c101576de91a2d/docs/GRADUATE-RESULTS.md
+[questions]: https://github.com/CBaranowski1/SolveAloud/blob/87dbd50179ff4ea82a80eb11c3c101576de91a2d/stem/graduate_questions.json
+[results]: https://github.com/CBaranowski1/SolveAloud/blob/87dbd50179ff4ea82a80eb11c3c101576de91a2d/docs/graduate-results.json
+[grades]: https://github.com/CBaranowski1/SolveAloud/blob/87dbd50179ff4ea82a80eb11c3c101576de91a2d/docs/GRADUATE-RESULTS.md

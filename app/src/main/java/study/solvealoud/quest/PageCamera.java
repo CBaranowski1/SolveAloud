@@ -1,4 +1,4 @@
-package study.lumen.quest;
+package study.solvealoud.quest;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -49,7 +49,7 @@ public final class PageCamera implements TextureView.SurfaceTextureListener {
     // Only the worker touches CameraDevice, CameraCaptureSession or ImageReader state.
     private static final Handler worker;
     static {
-        HandlerThread thread = new HandlerThread("Lumen.PageCamera");
+        HandlerThread thread = new HandlerThread("SolveAloud.PageCamera");
         thread.start();
         worker = new Handler(thread.getLooper());
     }

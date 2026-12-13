@@ -63,9 +63,9 @@ class Reviewer(unittest.TestCase):
         def select(q):
             return harness._prepare_turn({'messages':[{'content':q}]})[2]
         self.assertEqual(select('Solve x=4').tools,(sympy_check,))
-        q = '[[LUMEN_REQUEST]]Selected passage:\nDifferentiate x^3\nTeaching preference: patient\nStudent request:\nExplain this selected passage in plain language. Include any assumptions.'
+        q = '[[SOLVEALOUD_REQUEST]]Selected passage:\nDifferentiate x^3\nTeaching preference: patient\nStudent request:\nExplain this selected passage in plain language. Include any assumptions.'
         self.assertEqual(select(q).problem,'Differentiate x^3')
-        self.assertFalse(select('[[LUMEN_REQUEST]]'+q).tools)
+        self.assertFalse(select('[[SOLVEALOUD_REQUEST]]'+q).tools)
         self.assertFalse(select(q+'Student request: Solve x=4').tools)
 
     def test_no_certification_of_student_answers_as_problems(self):
@@ -127,7 +127,7 @@ class Transport(unittest.TestCase):
         stack = ExitStack()
         cls.addClassCleanup(stack.close)
         folder = stack.enter_context(TemporaryDirectory())
-        stack.enter_context(patch.dict(os.environ, {'LUMEN_HOME':folder}))
+        stack.enter_context(patch.dict(os.environ, {'SOLVEALOUD_HOME':folder}))
         cls.model = stack.enter_context(ThreadingHTTPServer((harness.HOST,0),Engine))
         Thread(target=cls.model.serve_forever,daemon=True).start()
         stack.callback(cls.model.shutdown)
@@ -142,7 +142,7 @@ class Transport(unittest.TestCase):
         self.model.replies = list(replies)
         conn = http.client.HTTPConnection(harness.HOST,self.bridge.server_port,timeout=30)
         try:
-            request = {'lumen':{'task':'ask'},'messages':[{'content':q}]}
+            request = {'solvealoud':{'task':'ask'},'messages':[{'content':q}]}
             conn.request('POST',harness.ROUTE,json.dumps(request),{'Authorization':'Bearer '+self.code})
             with conn.getresponse() as res:
                 self.assertEqual(res.status,200)
@@ -153,7 +153,7 @@ class Transport(unittest.TestCase):
         self.assertNotIn(b'REJECTED',raw)
         self.assertTrue(raw.endswith(b'data: [DONE]\n\n'))
         events = [json.loads(l[6:]) for l in raw.splitlines() if l.startswith(b'data: {')]
-        self.assertIn('lumen_plan',events[0])
+        self.assertIn('solvealoud_plan',events[0])
         self.finish = events[-1]['choices'][0].get('finish_reason')
         return ''.join(e['choices'][0]['delta'].get('content','') for e in events[1:])
 

@@ -1,4 +1,4 @@
-LUMEN   |   Optional STEM adapter
+SOLVEALOUD   |   Optional STEM adapter
 
 The normal tutor uses the original model. Its reference notes, SymPy,
 Lean and second opinion work independently of training. The adapter is
@@ -7,7 +7,7 @@ answers worse. See docs/STEM-RESULTS.md for the measured results.
 
 Train on Windows
 
-1. Download the original model through Setup-Lumen.cmd. Stop the tutor
+1. Download the original model through Setup-SolveAloud.cmd. Stop the tutor
    with Enter. Close memory-heavy applications and run Train-STEM.cmd.
    Choose V for the math track or A for the full set.
 
@@ -31,7 +31,7 @@ Train on Windows
    pass still has gaps, the command lists those IDs, exits with status 2
    and blocks approval. It cannot assess proof quality or working programs.
 
-3. Inspect %USERPROFILE%\Lumen\stem\report.json. The candidate must get
+3. Inspect stem\report.json in your PC data folder. The candidate must get
    at least two additional answers right and lose no previously correct
    answers. If it passes, Start-Tested-STEM.cmd checks the adapter, data
    and report before launch. Otherwise, use Start-Qwen-on-Windows.cmd.
@@ -46,9 +46,12 @@ using the correct token and 31 competing tokens with a sampled softmax
 loss. It chooses the best of four epochs by development loss. All
 original weights remain frozen. The update is saved as reader-head.gguf.
 
-The adapter, feature cache, fit-report.json, report.json and approval.json
-stay under %USERPROFILE%\Lumen\stem. Replacing a candidate preserves a
-copy named by its digest. A stale approval cannot activate a replacement.
+Training writes the adapter, feature cache and fit-report.json under
+%USERPROFILE%\SolveAloud\stem. Comparison writes report.json and approval.json
+under stem in the vault folder. This can still be %USERPROFILE%\Lumen
+after an upgrade. See docs/PLATFORMS.md for folder selection. Replacing a
+candidate preserves a copy named by its digest. A stale approval cannot
+activate a replacement.
 Do not tune to these 45 questions and then report them as an unseen test.
 
 The automated quick comparison uses short numeric answers. It cannot

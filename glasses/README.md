@@ -1,4 +1,4 @@
-# Lumen Glasses for Android phones
+# SolveAloud Glasses for Android phones
 
 This optional developer app takes a single still photo from compatible Meta smart glasses. It runs on the **paired Android phone**. The Quest reader and Windows tutor run independently. The phone app never connects to the tutor server. You decide which photo to export and transfer.
 
@@ -18,7 +18,7 @@ Run from the `glasses` folder using [Gradle 8.14.1](https://gradle.org/releases/
 gradle --no-daemon testDebugUnitTest assembleDebug
 ```
 
-Install the resulting debug APK under `build/outputs/apk/debug/` on the paired phone using Android Studio or the Android package installer. Verify the device before installing. Disconnect the phone from USB before using Lumen’s Quest installer or PC launcher.
+Install the resulting debug APK under `build/outputs/apk/debug/` on the paired phone using Android Studio or the Android package installer. Verify the device before installing. Disconnect the phone from USB before using SolveAloud’s Quest installer or PC launcher.
 
 The project pins Android Gradle Plugin 8.11.1, Kotlin 2.2.21 and Meta DAT 1.1.1. The manifest uses Meta’s zero placeholders for developer mode, a dedicated callback scheme and analytics opt-out. Release variants are disabled. A production integration needs its own Wearables Developer Center registration, app credentials, disclosure and review. See [Meta’s FAQ](https://developers.meta.com/wearables/faq/) and [Android SDK documentation](https://github.com/meta/meta-wearables-dat-android).
 
@@ -28,7 +28,7 @@ The project pins Android Gradle Plugin 8.11.1, Kotlin 2.2.21 and Meta DAT 1.1.1.
 2. Tap **Allow glasses camera in Meta AI**. Return to the companion, look at a page you can photograph, and keep people and private information out of view.
 3. Tap **Capture one page**. The app waits for the glasses and a live video frame, then requests a single still. **Stop camera** cancels the operation. Capture times out after 30 seconds. Leaving the foreground requests immediate cancellation. The app closes the camera session before preparing the still preview.
 4. Inspect the preview. Choose **Discard preview** or **Save JPEG**. Use a local folder such as Downloads. A cloud-backed provider can upload the image. Save before rotating or closing the app because the preview is held in memory.
-5. Copy the JPEG by USB file transfer to Windows. Disconnect the phone, connect one authorized Quest 3, then run [Send-Photo-to-Quest.cmd](../Send-Photo-to-Quest.cmd). In Lumen, open **Add reading → Open file → Downloads**, review the OCR and save the text.
+5. Copy the JPEG by USB file transfer to Windows. Disconnect the phone, connect one authorized Quest 3, then run [Send-Photo-to-Quest.cmd](../Send-Photo-to-Quest.cmd). In SolveAloud, open **Add reading → Open file → Downloads**, review the OCR and save the text.
 
 ## Privacy and limitations
 
@@ -40,4 +40,4 @@ If registration fails, check Meta AI, the glasses firmware, the selected account
 
 ## Verification
 
-The source was checked with the Kotlin compiler against Meta DAT’s actual Android libraries. Local unit tests cover image bounds and downsampling. A [hosted Android build](https://github.com/CBaranowski1/Lumen-Technologies/actions/runs/48992815565) passed its unit tests and assembled the debug APK with Gradle 8.14.1. Meta AI registration, Bluetooth, real image capture, orientation and provider-specific export require device validation. This build is for development and has no Meta production approval.
+The source was checked with the Kotlin compiler against Meta DAT’s actual Android libraries. Local unit tests cover image bounds and downsampling. A [hosted Android build](https://github.com/CBaranowski1/SolveAloud/actions/runs/48992815565) passed its unit tests and assembled the debug APK with Gradle 8.14.1. Meta AI registration, Bluetooth, real image capture, orientation and provider-specific export require device validation. This build is for development and has no Meta production approval.

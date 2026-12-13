@@ -12,7 +12,7 @@ password
 .env.*
 local.properties
 *.apk
-!/Lumen-Quest.apk
+!/SolveAloud-Quest.apk
 *.aab
 *.zip
 *.log
@@ -22,7 +22,7 @@ local.properties
 /python-embed/
 /lean-runtime/
 /platform-tools/
-.lumen-runtime-*/
+.solvealoud-runtime-*/
 __pycache__/
 *.py[cod]
 .venv/
@@ -35,14 +35,14 @@ Thumbs.db
 node_modules/
 
 # Never track private copies of books, recordings, hardware reports or training outputs.
-/Lumen/
+/SolveAloud/
 /readings/
 /captures/
 /recordings/
 /exports/
 *.db
 *.sqlite*
-Lumen-hardware.txt
+SolveAloud-hardware.txt
 *.gguf
 *.safetensors
 *.part
@@ -60,7 +60,7 @@ approval.json
 /app/src/main/assets/vendor/
 /app/src/main/assets/fallback.js
 /speech-source/mespeak/
-.lumen-assets-*/
+.solvealoud-assets-*/
 
 # Local evaluation and capture outputs
 math-report.json
@@ -69,3 +69,9 @@ math-report.json.tmp
 
 # Desktop dashboard
 benchmark-history-v1.json
+
+# Protect private data left by installations before the name change.
+/Lumen/
+Lumen-hardware.txt
+.lumen-assets-*/
+.lumen-runtime-*/

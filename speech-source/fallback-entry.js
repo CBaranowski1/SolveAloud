@@ -1,4 +1,4 @@
-/*! Lumen offline voice. Bundles meSpeak 1.9.6 © Norbert Landsteiner 2011–2014, its CommonJS wrapper by Mikola Lysenko and eSpeak. GNU GPL. Sources and notices in speech-source/. */
+/*! SolveAloud offline voice. Bundles meSpeak 1.9.6 © Norbert Landsteiner 2011–2014, its CommonJS wrapper by Mikola Lysenko and eSpeak. GNU GPL. Sources and notices in speech-source/. */
 if (typeof window === 'undefined') {
   // Generate a single utterance per message. The reader queues just one ahead.
   try {

@@ -1,4 +1,4 @@
-"""Fit the two-message Lumen prompt to the local Qwen context before generation."""
+"""Fit the two-message SolveAloud prompt to the local Qwen context before generation."""
 import http.client
 import json
 

@@ -1,16 +1,16 @@
-# Lumen Technologies
+# SolveAloud
 
 A free study companion for Windows, macOS, Linux and Meta Quest 3. Scan a page, check the transcription, listen to the text and practice what you read. Add a local Qwen4 tutor for explanations, translation and summaries across a reading. Use the desktop on its own, with a Quest over USB, or with a compatible camera and audio glasses.
 
 [Desktop guide](docs/DASHBOARD.md) · [Setup options](docs/PLATFORMS.md) · [Camera and imports](docs/CAPTURE.md) · [Glasses adapter](docs/GLASSES-PORT.md) · [Benchmark dashboard](docs/BENCHMARKS.md)
 
-![Lumen study overview showing illustrative activity and example readings](docs/dashboard.png)
+![SolveAloud study overview showing illustrative activity and example readings](docs/dashboard.png)
 
 *Example vault for the screenshot. Your own dashboard starts with your saved material.*
 
 ## Start on your computer
 
-Download and extract the [entire project](https://github.com/CBaranowski1/Lumen-Technologies/archive/refs/heads/main.zip). Keep the signed APK in the folder. The desktop uses its verified OCR, PDF and speech assets even without a headset. Run the commands in the project folder with Python 3.9 or later.
+Download and extract the [entire project](https://github.com/CBaranowski1/SolveAloud/archive/refs/heads/main.zip). Keep the signed APK in the folder. The desktop uses its verified OCR, PDF and speech assets even without a headset. Run the commands in the project folder with Python 3.9 or later.
 
 | System | Prepare the offline dashboard | Launch |
 | --- | --- | --- |
@@ -20,7 +20,9 @@ Download and extract the [entire project](https://github.com/CBaranowski1/Lumen-
 
 **For local Qwen tutoring**, add `--tutor` to the setup command and launch `Start-Desktop` with the same extension. On Linux use `--vulkan` for compatible AMD GPUs. The first launch asks before fetching the separate 35.52 GB model. Follow the [platform guide](docs/PLATFORMS.md) for installation, existing models and the optional math tools.
 
-**Already using Quest over USB?** Back up your local vault before upgrading. Keep your signed Quest app. Add `--dashboard` to the USB launcher, for example `Start-Qwen-on-Windows.cmd --dashboard`. Open a reading on Quest to sync it. Keep the launcher open and the session link private.
+**Upgrading from Lumen?** Keep Lumen installed on Quest. SolveAloud 1.2 installs alongside it with a separate library. You can keep using Lumen with the new PC tutor. The [upgrade guide](docs/PLATFORMS.md#upgrading-from-lumen) covers backups and how to copy a reading.
+
+**Already using Quest over USB?** Add `--dashboard` to the USB launcher, for example `Start-Qwen-on-Windows.cmd --dashboard`. Open a reading on Quest to sync it. Keep the launcher open and the session link private.
 
 **Other glasses** can use an exposed webcam, image export or an approved vendor SDK connected to the [reference adapter](examples/glasses_client.py). Select the glasses in system sound settings. Bluetooth audio alone does not provide camera access.
 
@@ -28,7 +30,7 @@ Download and extract the [entire project](https://github.com/CBaranowski1/Lumen-
 
 [Study tools](docs/STUDY.md) · [Answer checks](docs/VERIFICATION.md) · [Math test results](docs/MATH-CHECK.md) · [Adapter comparison](docs/STEM-RESULTS.md) · [Project announcement](docs/POST.md) · [Security](SECURITY.md)
 
-![Lumen showing an interactive Bayes’ theorem lesson with a worked example and reading controls](docs/reader.png)
+![SolveAloud showing an interactive Bayes’ theorem lesson with a worked example and reading controls](docs/reader.png)
 
 ## What you can do
 
@@ -46,13 +48,11 @@ Download and extract the [entire project](https://github.com/CBaranowski1/Lumen-
 
 Use a Quest 3, a USB data cable, a 64-bit Windows computer and 40 GB free for the model and runtime, plus 6 GB for the optional math tools. A 64 GB RAM desktop is a reasonable starting point. The launcher selects a supported GPU through Vulkan or falls back to the CPU. Actual speed depends on the graphics card, memory and drivers.
 
-1. Clone or extract the whole project. Keep the included [signed APK](Lumen-Quest.apk) beside `Setup-Lumen.cmd`. You can also [build from source](BUILD.md) with your own signing key.
+1. Clone or extract the whole project. Keep the included [signed APK](SolveAloud-Quest.apk) beside `Setup-SolveAloud.cmd`. You can also [build from source](BUILD.md) with your own signing key.
 2. Review [Get-WindowsRuntime.ps1](Get-WindowsRuntime.ps1). First setup offers to restore Python, NumPy and llama.cpp in the project folder and checks each download. If Windows blocks a downloaded script, inspect the files and use a trusted Git clone. Keep your system execution policy in place.
 3. Enable [Quest Developer Mode](https://developers.meta.com/vr/documentation/android-apps/enable-developer-mode/), connect the headset, and approve USB debugging on your own computer. Get [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) and extract the `platform-tools` folder into this directory.
-4. Run `Setup-Lumen.cmd` and approve the runtime and model downloads when ready. At the math prompt choose **A** for SymPy and Lean, **S** for SymPy alone, or **N** to skip. To download ahead of time, use `Download-Model.cmd`. The pinned [Qwen4 Q4_K_M weights](model/README.md) are 35.52 GB and come directly from Hugging Face. The launcher verifies their SHA-256.
-5. In Lumen, choose **Connect PC → Computer via USB**, enter the temporary 12-digit code and tap **Apply**. Keep the PC awake and connected. Press Enter in the server window to stop. Use `Start-Qwen-on-Windows.cmd` to reconnect later.
-
-**Already paired with Lumen 1.1?** Stop the PC tutor, update the project files in the existing folder and run [Install-Math-Checks.cmd](Install-Math-Checks.cmd). Choose **A**, then restart with [Start-Qwen-on-Windows.cmd](Start-Qwen-on-Windows.cmd). Your current signed Quest app and model file still work. The standard launcher keeps the original weights.
+4. Run `Setup-SolveAloud.cmd` and approve the runtime and model downloads when ready. At the math prompt choose **A** for SymPy and Lean, **S** for SymPy alone, or **N** to skip. To download ahead of time, use `Download-Model.cmd`. The pinned [Qwen4 Q4_K_M weights](model/README.md) are 35.52 GB and come directly from Hugging Face. The launcher verifies their SHA-256.
+5. In SolveAloud, choose **Connect PC → Computer via USB**, enter the temporary 12-digit code and tap **Apply**. Keep the PC awake and connected. Press Enter in the server window to stop. Use `Start-Qwen-on-Windows.cmd` to reconnect later.
 
 For a quick test, open the sample Bayes lesson, choose **More → My study plan** and select **Adapt to ratings**. Then ask “Why does a positive test still mean only a 15.4% chance of a defect?” Mark the reply **Still stuck** and ask for another example. Choose **More → Flashcards** to practice offline.
 
@@ -84,12 +84,12 @@ The tutor retries an unfinished STEM answer once when needed. The dashboard sepa
 
 ## Privacy and limitations
 
-The Quest camera operates during scans. Voice questions use one microphone turn at a time. Lumen cannot read other apps. When paired, the headset sends recognized text, the reading title, recent discussion and questions to the PC. The PC retrieves passages by page and keyword. It does not need a separate vector database.
+The Quest camera operates during scans. Voice questions use one microphone turn at a time. SolveAloud cannot read other apps. When paired, the headset sends recognized text, the reading title, recent discussion and questions to the PC. The PC retrieves passages by page and keyword. It does not need a separate vector database.
 
-The Windows launcher automatically protects titles and text in `%USERPROFILE%\Lumen\readings.sqlite3` with Windows user-scoped DPAPI. A first launch migrates older archives. IDs, timestamps, handset and headset copies, exports and older backups have separate privacy considerations. Stay connected when deleting a reading and look for the PC receipt. Read the [security notes](SECURITY.md) before using personal material.
+On Windows, fresh installations store the vault at `%USERPROFILE%\SolveAloud\readings.sqlite3`. The launcher protects titles and text with Windows user-scoped DPAPI and migrates older plaintext fields on first use. IDs, timestamps, handset and headset copies, exports and older backups have separate privacy considerations. Stay connected when deleting a reading and look for the PC receipt. Read the [security notes](SECURITY.md) before using personal material.
 
 The signed Quest build and Android companion have software tests. Real camera quality, Meta registration, USB behavior, speech support and speed on your GPU need hardware testing. [The math report](docs/MATH-CHECK.md) separates topic recognition, numerical answers and incomplete responses. Training is optional. The default model uses the original publisher weights.
 
 ## License
 
-Lumen is distributed under [GPL version 3](LICENSE). Third-party dependencies and the separately downloaded model retain their own terms. See [notices](NOTICES.txt) and [speech sources](speech-source/README.md).
+SolveAloud is distributed under [GPL version 3](LICENSE). Third-party dependencies and the separately downloaded model retain their own terms. See [notices](NOTICES.txt) and [speech sources](speech-source/README.md).

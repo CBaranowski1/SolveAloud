@@ -1,4 +1,4 @@
-# Reading Lumen’s benchmark dashboard
+# Reading SolveAloud’s benchmark dashboard
 
 These scores measure the tutor on fixed questions. Your reading, practice and recall history are separate. A higher benchmark score alone cannot tell you whether you learned more, whether the model was retrained or whether a proof is valid.
 
@@ -13,11 +13,11 @@ Training diagnostics in `stem/fit-report.json` measure how well the model predic
 | [STEM repeat](RERUN.md#stem) | 38/45 | All 45 answered. The baseline score repeated, but some individual answers changed. |
 | [Proof review](RERUN.md#graduate) | 2 full, 4 partial, 2 incorrect | The previously missing generalized eigenvector proof earned full credit. All eight answers were readable. |
 | [Paired STEM](STEM-RESULTS.md) | Original 38/45, adapter 39/45 | Two gains and one regression with constrained numeric output. The original remains the default. |
-| [Graduate mathematics](https://github.com/CBaranowski1/Lumen-Technologies/blob/87dbd50179ff4ea82a80eb11c3c101576de91a2d/docs/GRADUATE-RESULTS.md) | 3 full, 4 partial, 1 ungradeable | Two full-credit university solutions and one modified problem. This small rubric review cannot establish a course ceiling. |
+| [Graduate mathematics](https://github.com/CBaranowski1/SolveAloud/blob/87dbd50179ff4ea82a80eb11c3c101576de91a2d/docs/GRADUATE-RESULTS.md) | 3 full, 4 partial, 1 ungradeable | Two full-credit university solutions and one modified problem. This small rubric review cannot establish a course ceiling. |
 | [Adaptive retry](MATH-CHECK.md#retry-with-adaptive-budgets) | 2/2 | Two selected questions. Budget, prompting and parallelism changed together. |
 | [Short math screen](MATH-CHECK.md#first-run-with-short-answers) | 3 matches, 21 cut off, 8 unfinished | Only 24 of 32 requests returned a result. Treat this as an interrupted run. |
 
-The dashboard checks the bundled [rerun](rerun-results.json), [math](math-results.json) and [STEM](paired-numeric.json) records against pinned file digests. The earlier eight graduate grades and elapsed times come from the pinned [validation report](https://github.com/CBaranowski1/Lumen-Technologies/blob/87dbd50179ff4ea82a80eb11c3c101576de91a2d/docs/graduate-results.json). Opening the dashboard needs no network connection. Published measurements used hosted CPU runners. The median is per request, including waits and any recorded failures. Paired elapsed time covers both passes and startup. Neither figure measures time to first spoken audio on your device.
+The dashboard checks the bundled [rerun](rerun-results.json), [math](math-results.json) and [STEM](paired-numeric.json) records against pinned file digests. The earlier eight graduate grades and elapsed times come from the pinned [validation report](https://github.com/CBaranowski1/SolveAloud/blob/87dbd50179ff4ea82a80eb11c3c101576de91a2d/docs/graduate-results.json). Opening the dashboard needs no network connection. Published measurements used hosted CPU runners. The median is per request, including waits and any recorded failures. Paired elapsed time covers both passes and startup. Neither figure measures time to first spoken audio on your device.
 
 ## Run a local check
 
@@ -36,7 +36,7 @@ For the math screen you can select `--direct` for integer-only JSON or `--tokens
 
 ## Local history and privacy
 
-The dashboard reads `math-report.json` and `stem/report.json` under the current user's `Lumen` folder. Setting `LUMEN_HOME` to the same absolute folder for both commands and the dashboard relocates reports, history and the comparison approval. Model and trained-adapter lookup paths stay unchanged. Custom math output paths are excluded. Raw reports may include complete replies. Keep the whole data folder private.
+The dashboard reads `math-report.json` and `stem/report.json` in the [vault folder](PLATFORMS.md#upgrading-from-lumen), usually `~/SolveAloud` or `~/Lumen`. Set `SOLVEALOUD_HOME` to the same absolute folder for both commands and the dashboard to choose where they read and write reports, history and the comparison approval. Model and trained-adapter lookup paths stay unchanged. Custom math output paths are excluded. Raw reports may include complete replies. Keep the whole data folder private.
 
 On completion, each default-output check records a compact score even with the dashboard closed. Opening the benchmarks also imports current reports from older runs. Scores are recomputed from the saved answers and the local question keys. Missing files are normal. Invalid, oversized or inconsistent reports are skipped with a warning. These consistency checks cannot authenticate user-edited files or prove which hardware ran a test.
 
@@ -44,4 +44,4 @@ On completion, each default-output check records a compact score even with the d
 - Comparisons use the recorded model, questions, format, backend and settings. Math runs must also match the selected items, parallelism, token limits and recorded topic routing. Paired runs must use the same adapter, prompt and template digests. The original and candidate have separate series. A short code distinguishes otherwise similar settings.
 - The change in percentage points compares the first and latest retained scores. File modification times supply the dates. Runner versions, drivers and some prompt changes may be absent from older reports. Repeated tests on familiar questions are weak evidence of improvement on new work.
 
-The local file `benchmark-history-v1.json` holds up to 96 observations, including score counts, times, setting labels and hashes. It contains no questions, model replies or study material. A paired run uses two observations. To reset history, close Lumen and move that file and the two reports to a private backup. Leaving the current reports in place imports them again. Moving the paired report also invalidates its launch approval until a successful new comparison.
+The local file `benchmark-history-v1.json` holds up to 96 observations, including score counts, times, setting labels and hashes. It contains no questions, model replies or study material. A paired run uses two observations. To reset history, close SolveAloud and move that file and the two reports to a private backup. Leaving the current reports in place imports them again. Moving the paired report also invalidates its launch approval until a successful new comparison.

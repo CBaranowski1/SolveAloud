@@ -55,7 +55,7 @@ input::placeholder{color:var(--dim)}
 #sidebar{position:fixed;inset:0 auto 0 0;width:var(--rail);z-index:12;display:flex;flex-direction:column;border-right:1px solid var(--line);background:linear-gradient(171deg,#121420,#0e101b 60%,#10161e);padding:0 14px;overflow-y:auto;scrollbar-width:thin}
 .brand{display:flex;align-items:center;gap:10px;padding:22px 11px 14px;font-size:23px;font-weight:635;letter-spacing:-.94px}
 .brand img{filter:drop-shadow(0 3px 9px #9379ff3d)}
-.brand button{margin-left:auto}
+.brand button{margin-left:auto;flex:0 0 44px;min-height:44px}
 .eyebrow{margin:28px 13px 10px;color:var(--dim);font-size:10.5px;text-transform:uppercase;font-weight:610;letter-spacing:1.45px}
 nav .eyebrow:first-child{margin-top:22px}
 .navItem{display:flex;justify-content:flex-start;width:100%;gap:12px;min-height:40px;color:#b5b7ce;font-size:13.5px;padding:9px 13px;border-radius:9px;margin:3px 0;letter-spacing:-.15px;font-weight:475}
@@ -239,6 +239,7 @@ dialog::backdrop,#veil{background:#040511b8;backdrop-filter:blur(5px)}
 }
 @media(max-width:1240px){
   :root{--rail:202px;--gap:14px;--pad:24px}
+  .brand{font-size:21px;gap:8px}
   .panel{padding:18px}.metric{padding:14px}.metric .row{font-size:12.5px;gap:7px}
   .split{grid-template-columns:minmax(0,1.52fr) minmax(310px,1fr)}
   .ringBody{gap:12px}.keys button{font-size:12px}.donut{width:42%}
@@ -246,7 +247,8 @@ dialog::backdrop,#veil{background:#040511b8;backdrop-filter:blur(5px)}
 }
 @media(max-width:1080px){
   :root{--rail:0px}
-  #sidebar{display:none;width:230px}
+  #sidebar{display:none;width:min(250px,100vw)}
+  .brand{padding-right:0}
   .mobile{display:inline-flex!important}
   body.menu #sidebar{display:flex}
   #veil{display:block;position:fixed;inset:0;width:100%;height:100%;z-index:10}

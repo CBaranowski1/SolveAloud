@@ -1,4 +1,4 @@
-package study.lumen.glasses
+package study.solvealoud.glasses
 
 internal const val MAX_BYTES = 25 * 1024 * 1024
 private const val LONG_EDGE = 3200

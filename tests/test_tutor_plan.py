@@ -10,12 +10,12 @@ import tutor_plan
 
 class Adaptive(unittest.TestCase):
     def turn(self, q, task='ask', page='', selection=''):
-        content = 'Reading excerpts.\n'+page+'\n[[LUMEN_REQUEST]]\n'
+        content = 'Reading excerpts.\n'+page+'\n[[SOLVEALOUD_REQUEST]]\n'
         if selection:
             content+='Selected passage:\n'+selection+'\n'
         content+='Student request:\n'+q
         with patch.object(harness,'load',return_value=[page]):
-            return harness.prepare_turn({'lumen':{'task':task,'page':1},'max_tokens':999999999,
+            return harness.prepare_turn({'solvealoud':{'task':task,'page':1},'max_tokens':999999999,
                                          'messages':[{'role':'user','content':content}]})
 
     def test_budgets_follow_the_problem(self):
@@ -30,7 +30,7 @@ class Adaptive(unittest.TestCase):
                 self.assertEqual(d['max_tokens'],limit)
                 self.assertEqual(p['limit'],limit)
                 self.assertEqual(d['chat_template_kwargs']['enable_thinking'],limit>=6144)
-                self.assertNotIn('lumen_plan',d)
+                self.assertNotIn('solvealoud_plan',d)
 
     def test_reference_selection_and_isolation(self):
         data,info=self.turn('Explain this page.', 'explain',
