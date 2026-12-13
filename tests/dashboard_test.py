@@ -155,6 +155,13 @@ def check_insights(page):
 
     go(page, 'benchmarks')
     expect(page.locator('#main h1')).to_have_text('Benchmarks')
+    worked = page.locator('.run').filter(has_text='Worked math')
+    expect(worked.locator('.runScores strong')).to_have_text('21/32 · 65.6%')
+    expect(worked.locator('dl')).to_contain_text('Answered32/32')
+    expect(worked.locator('dl')).to_contain_text('First try correct19')
+    expect(worked.locator('dl')).to_contain_text('Retried2')
+    expect(worked.get_by_text('Published report')).to_have_attribute(
+        'href', 'https://github.com/CBaranowski1/Lumen-Technologies/blob/main/docs/RERUN.md#worked')
     paired = page.locator('.run').filter(has_text='Paired STEM')
     expect(paired.locator('.runScores strong')).to_have_text(['38/45 · 84.4%', '39/45 · 86.7%'])
     expect(paired.get_by_text('Worked solutions')).to_have_attribute(

@@ -4,6 +4,7 @@ These are model measurements. No reading archive, training, adapter approval,
 network requests or model inference are involved.
 """
 from datetime import datetime, timezone
+from decimal import Decimal
 import hashlib
 import json
 import os
@@ -23,6 +24,7 @@ REPO = "https://github.com/CBaranowski1/Lumen-Technologies/blob/"
 MAIN = REPO + "b50e75dbbe8c1e8c46d6653ce46fefcb494a1aab/docs/"
 GRAD = REPO + "87dbd50179ff4ea82a80eb11c3c101576de91a2d/docs/"
 PINNED = {
+    "rerun-results.json": "8e26a30ce0f6d244a1ed5f1b2a651c07641e4665a43f4d6948642eea45cb83d7",
     "math-results.json": "cb2c820719bdb1361422b617565652da156efc7b67c566bf4a39f4e7dcb7f1eb",
     "paired-numeric.json": "0401fe441338d68608037351cfbcc89c4de9c289dfad68e85b4817b81fcc6bd4",
 }
@@ -153,8 +155,100 @@ def _paired(run, report, rows, results):
     return run
 
 
+RERUNS = {
+    "worked": ("Worked math", "Concise steps", "A separate final integer and visible work were required. "
+               "Four correct integers came with incorrect steps. See the review for the details."),
+    "numeric": ("Direct math", "Integer only", "The same 32 problems were asked without formula notes or "
+                "explanations. Compare the modes in the report."),
+    "stem": ("STEM repeat", "Constrained numbers", "Original model on 45 questions. "
+             "Programming items ask for numeric results and do not execute code."),
+    "graduate": ("Proof review", "Exam solutions", "Only full credit enters the score. Partial credit "
+                 "indicates a substantive correct step with a gap in the argument.")
+}
+
+
+def _rerun(mode, data):
+    """Re-score frozen public responses. Never serialize answer text into the UI."""
+    if mode == "graduate":
+        bank = json.loads((ROOT / "stem/graduate_questions.json").read_text(encoding="utf-8"))
+        groups = {"H":"Harvard", "M":"MIT", "X":"Modified problem"}
+        questions = {q["id"]:(groups[q["id"][0]], q) for q in bank}
+    elif mode == "stem":
+        questions = {i:(q["domain"].capitalize(), q) for i, q in enumerate(evaluate.load_questions()[0], 1)}
+    else:
+        questions = {i:(q["topic"], q) for i, q in enumerate(math_check.questions(), 1)}
+    _require(data["model_sha256"] == evaluate.tutor.DIGEST and data["model"] == evaluate.tutor.MODEL
+             and data["suite"] == mode and data["count"] == len(questions) == len(data["items"])
+             and data["questions_sha256"] == _digest([q["question"] for _, q in questions.values()])
+             and data["seed"] == evaluate.SEED and data["slots"] == 8)
+    title, style, note = RERUNS[mode]
+    run = _run("rerun-"+mode, title, style, "Linux CPU", note,
+               REPO + "main/docs/RERUN.md#" + mode)
+    run.update(total=len(questions), attempted=len(questions), retried=0, correct=0,
+               first_pass_correct=0, unresolved=[])
+    times, domains = [], {}
+    first, second = {"numeric":(24,48), "stem":(24,48),
+                     "worked":(1024,2048), "graduate":(1536,2048)}[mode]
+    for item in data["items"]:
+        _require(item["suite"] == mode and type(item["id"]) is (str if mode == "graduate" else int))
+        group, q = questions.pop(item["id"])
+        domain = domains.setdefault(group, dict(name=group, total=0, correct=0, partial=0))
+        domain["total"] += 1
+        attempts = item["attempts"]
+        _require(isinstance(attempts, list) and 1 <= len(attempts) <= 2)
+        run["retried"] += int(len(attempts)>1)
+        for attempt, limit in zip(attempts, (first, second)):
+            _require(attempt["limit"] == limit)
+            if attempt["status"] != "returned":
+                _require(attempt["status"] in ("cutoff", "invalid", "http_error", "interrupted",
+                                               "unscorable", "unavailable")
+                         and "got" not in attempt and "answer" not in attempt and len(attempts)==2)
+            else:
+                _require(attempt is attempts[-1])
+        times.append(sum(_time(a["seconds"]) for a in attempts))
+        last = attempts[-1]
+        returned = last["status"] == "returned"
+        if not returned:
+            run["unresolved"].append(item["id"])
+            run["truncated" if last["status"] == "cutoff" else "invalid"] += 1
+        if mode == "graduate":
+            grade = item["grade"]
+            _require(grade in ("full", "partial", "incorrect") if returned else grade == "unanswered")
+            _require(not returned or bool(last["answer"].strip()))
+            correct = grade == "full"
+            run["partial"] += int(grade == "partial")
+            domain["partial"] += int(grade == "partial")
+        else:
+            if returned:
+                got = last["got"]
+                if mode == "stem":
+                    _require(isinstance(got, str) and re.fullmatch(r"-?[0-9]{1,10}(?:\.[0-9]{1,6})?", got))
+                else:
+                    _require(type(got) is int)
+                    if mode == "worked":
+                        _require(len(last["answer"].splitlines()) > 1 and math_check.parse(last["answer"]) == got)
+            correct = returned and Decimal(str(last["got"])) == Decimal(str(q["expected"]))
+            _require(item["correct"] is correct)
+        run["correct"] += int(correct)
+        run["first_pass_correct"] += int(correct and len(attempts) == 1)
+        domain["correct"] += int(correct)
+    _require(not questions)
+    run.update(answered=run["total"]-len(run["unresolved"]), complete=not run["unresolved"],
+               domains=list(domains.values()), median_s=round(statistics.median(times), 3))
+    _require(data["summary"] == {"suite":mode, "returned":run["answered"], "total":run["total"],
+                                 "correct":None if mode=="graduate" else run["correct"]})
+    return run
+
+
 def _published(warnings):
     runs = []
+    try:
+        data, _ = _read(DOCS / "rerun-results.json", 512 * 1024)
+        _require(set(data["suites"]) == set(RERUNS) and data["workflow"] == 49054964187)
+        verified = [_rerun(mode, data["suites"][mode]) for mode in RERUNS]
+        runs.extend(verified)
+    except BAD_REPORT:
+        warnings.append("Published rerun data could not be verified.")
     try:
         data, _ = _read(DOCS / "paired-numeric.json", 128 * 1024)
         rows, checksum = evaluate.load_questions()

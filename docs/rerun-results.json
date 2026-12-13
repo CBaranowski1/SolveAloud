@@ -1,0 +1,1687 @@
+{
+  "workflow": 49054964187,
+  "commit": "5c5ea96b643d85cdcef3a65adfe89025cf1d4905",
+  "runtime": "llama.cpp b13171",
+  "quantization": "Q4_K_M",
+  "suites": {
+    "worked": {
+      "model": "OBLITERATUS/Qwen4-35B-A3B-OBLITERATED",
+      "model_sha256": "e5af2a09952a692de0b534f4bbc9569f5a60efb4cf0928aa0d745f43c01081fa",
+      "suite": "worked",
+      "seed": 1729,
+      "slots": 8,
+      "count": 32,
+      "questions_sha256": "402ec1c750484f9231b073087d6b61f61184ad2571b17d458843b55e4f609f3d",
+      "items": [
+        {
+          "id": 1,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 5,
+              "answer": "f'(x) = 2x e^(3x-3) + 3x² e^(3x-3) = e^(3x-3)(2x + 3x²)\nAt x=1: e^0 (2 + 3) = 5\n\nFINAL: 5",
+              "seconds": 304.196
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "Product and chain rules applied correctly."
+        },
+        {
+          "id": 2,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": -1,
+              "answer": "∫₀¹ x² ln x dx = [x³/3 ln x]₀¹ − ∫₀¹ x³/(3x) dx = 0 − 1/9 = −1/9.\nMultiply by 9: 9 × (−1/9) = −1.\n\nFINAL: -1",
+              "seconds": 369.046
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "Integration by parts works. The lower boundary uses the limit of x³ ln x."
+        },
+        {
+          "id": 3,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 40,
+              "answer": "Gradient: (2xy, x²+3y²) = (4, 7) at (2,1). Direction (3,4)/5, so D = (12+28)/5 = 8. Times 5 gives 40.\n\nFINAL: 40",
+              "seconds": 301.054
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "The unit direction and dot product are correct."
+        },
+        {
+          "id": 4,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": -48,
+              "answer": "det(-2A) = (-2)^4 · det(A) = 16 · (-3) = -48\n\nFINAL: -48",
+              "seconds": 192.543
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "All four rows scale by −2."
+        },
+        {
+          "id": 5,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 5,
+              "answer": "Integrating factor e^{2x}: y = 3 + Ce^{-2x}, C = 4.\nAt x = (ln 2)/2: e^{-2x} = 1/2, so y = 3 + 2 = 5.\nFINAL: 5",
+              "seconds": 304.201
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "The initial value gives the right integration constant."
+        },
+        {
+          "id": 6,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 10,
+              "answer": "P(different) = 2·(5/9)·(4/8) = 40/72 = 5/9.\n18 × 5/9 = 10.\n\nFINAL: 10",
+              "seconds": 245.087
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "Both color orders are included."
+        },
+        {
+          "id": 7,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 8,
+              "answer": "For even n: a_n = 3+1/n + cos(nπ/2), cos alternates 1,0,-1,0 → values up to 4, down to 2.\nFor odd n: a_n = -(3+1/n) + cos(nπ/2)=0 → values -4 to -2.\nlimsup = 4, liminf = -4, difference = 8.\n\nFINAL: 8",
+              "seconds": 434.189
+            }
+          ],
+          "correct": false,
+          "suite": "worked",
+          "review": "For odd n the cosine vanishes. The lowest subsequence limit is −3, so the gap is 7."
+        },
+        {
+          "id": 8,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 24,
+              "answer": "φ(84) = 84(1−1/2)(1−1/3)(1−1/7) = 84·(1/2)·(2/3)·(6/7) = 24.\n\nFINAL: 24",
+              "seconds": 277.436
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "The totient product uses each distinct prime once."
+        },
+        {
+          "id": 9,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": -4,
+              "answer": "Differentiate implicitly: 2x + y + xy' + 2yy' = 0, so y' = −(2x+y)/(x+2y).\nAt (1,2): y' = −4/5, so 5y' = −4.\n\nFINAL: -4",
+              "seconds": 268.316
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "Implicit differentiation and the factor of five are correct."
+        },
+        {
+          "id": 10,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 1,
+              "answer": "The radius of convergence is R=1, centered at x=3, so the interval is (2,4).\nAt x=4, the series is ∑1/(n ln n), which diverges by the integral test.\nAt x=2, the series is ∑(−1)^n/(n ln n), which converges conditionally since 1/(n ln n) decreases to 0 but ∑1/(n ln n) diverges.\nThus exactly one real value of x gives conditional convergence.\nFINAL: 1",
+              "seconds": 480.269
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "The open interval (2,4) gives absolute convergence. The endpoint tests correctly identify conditional convergence at 2 alone."
+        },
+        {
+          "id": 11,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 1,
+              "answer": "∇f = (4x³−4x, 2y) = 0 → x = 0, ±1, y = 0: four critical points.\nD = (12x²−4)(2) − 0; at x=0, D=−8<0 saddle; at x=±1, D=16>0 with f_xx=8>0 minima.\n\nFINAL: 1",
+              "seconds": 379.356
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "Right count, flawed explanation. Three critical points exist. Only the origin is a saddle."
+        },
+        {
+          "id": 12,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 1,
+              "answer": "The matrix is upper triangular with eigenvalues 3, 3, 3 (single eigenvalue).\nFor λ=3: A−3I has rank 2, so the eigenspace has dimension 3−2=1.\nOnly one independent eigenvector exists (the matrix is not diagonalizable).\n\nFINAL: 1",
+              "seconds": 260.765
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "Rank two gives a one-dimensional eigenspace."
+        },
+        {
+          "id": 13,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 1,
+              "answer": "Equilibria: y = -2, 0, 1.\nSigns of y²(y-1)(y+2): negative for y<-2, positive on (-2,0), negative on (0,1), positive for y>1.\nAt y=-2: inward both sides (stable). At y=0: outward left, inward right (semistable). At y=1: inward left, outward right (unstable).\n\nFINAL: 1",
+              "seconds": 392.209
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "Right count, faulty sign chart. The signs are +, −, −, +. Only −2 attracts from both sides."
+        },
+        {
+          "id": 14,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 3,
+              "answer": "Sample space has 4 equally likely outcomes. P(A)=P(B)=P(C)=1/2.\nA∩B={HH}, so P=1/4=P(A)P(B): independent.\nA∩C={HH}, B∩C={HH}, both have P=1/4: independent.\n\nFINAL: 3",
+              "seconds": 305.811
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "Each pair intersects on HH and meets the product rule."
+        },
+        {
+          "id": 15,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 1,
+              "answer": "Pointwise limit f(x) = 0 on [0,1]. Maximum of f_n occurs at x = 1/n, giving value n·(1/n)/(1+1) = 1/2. Twice this supremum is 1.\n\nFINAL: 1",
+              "seconds": 152.517
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "The correct maximum at 1/n is asserted without the bound 2nx ≤ 1 + n²x²."
+        },
+        {
+          "id": 16,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 6,
+              "answer": "Idempotents mod 30: x²≡x means 30 | x(x−1), giving 2³=8 solutions {0,1,6,10,15,16,21,24}.\nUnits are those coprime to 30: 1,7,11,13,17,19,23,29.\nNonzero idempotents that are non-units: 6,10,15,16,21,24 → 6 elements.\n\nFINAL: 6",
+              "seconds": 436.378
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "Right count, wrong list. Replace 24 with 25. The square of 24 is 6 modulo 30."
+        },
+        {
+          "id": 17,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 1,
+              "answer": "f'(x) = 3x^2(x-2)^2 + 2x(x-2)^3 = x(x-2)^2(5x-6).\nCritical points: x=0 (sign − to +, min), x=6/5 (sign + to −, max), x=2 (sign + to +, neither).\n\nFINAL: 1",
+              "seconds": 304.039
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "Right count, wrong derivative. The factorization is x²(x−2)(5x−6). The stationary non-extremum is 0."
+        },
+        {
+          "id": 18,
+          "attempts": [
+            {
+              "status": "unscorable",
+              "limit": 1024,
+              "seconds": 41.311
+            },
+            {
+              "status": "returned",
+              "limit": 2048,
+              "got": 3,
+              "answer": "Using ∫₀^∞ xⁿ e^(−ax) dx = n!/a^(n+1) with n=4, a=2: integral = 4!/2⁵ = 24/32 = 3/4. Multiply by 4: 3.\n\nFINAL: 3",
+              "seconds": 258.451
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "Correct gamma integral and scale factor."
+        },
+        {
+          "id": 19,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 4,
+              "answer": "Simplex integral: ∫_simplex x^a y^b z^c = a!b!c!/(a+b+c+3)! × 2^(a+b+c+3).\nHere a=b=1, c=0: 1·1·1/5! × 2^5 = 32/120 = 4/15.\nTimes 15 gives 4.\nFINAL: 4",
+              "seconds": 348.226
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "The simplex formula gives 4/15 before scaling."
+        },
+        {
+          "id": 20,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": -123,
+              "answer": "P is idempotent with rank 4, so its eigenvalues are 1 (multiplicity 4) and 0 (multiplicity 5).\nEigenvalues of (I−3P)^5 are (1−3)^5 = −32 and (1−0)^5 = 1.\nTrace = 4(−32) + 5(1) = −128 + 5 = −123.\nFINAL: -123",
+              "seconds": 334.292
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "The eigenvalue multiplicities and trace are correct."
+        },
+        {
+          "id": 21,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": -8,
+              "answer": "Roots: (r-2)²=0, so y_h=(A+Bt)e^{2t}.\nResonance: try y_p=at³e^{2t}; then y''-4y'+4y=6a t e^{2t}=12t e^{2t}, so a=2.\ny=(A+Bt+2t³)e^{2t}, y(0)=0→A=0, y'(0)=0→B=-12. y(2)=(16-24)e⁴=-8e⁴.\n\nFINAL: -8",
+              "seconds": 435.849
+            }
+          ],
+          "correct": false,
+          "suite": "worked",
+          "review": "The homogeneous and particular forms work, but the initial derivative forces B = 0."
+        },
+        {
+          "id": 22,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 16,
+              "answer": "P(HHHH)=1/3(1/256+1/16+81/256)=9/256; P(HHH)=1/3(1/64+1/8+27/64)=5/32.\nRatio = (9/256)/(5/32)=9/40; times 72 = 16.2.\n\nFINAL: 16",
+              "seconds": 301.725
+            }
+          ],
+          "correct": false,
+          "suite": "worked",
+          "review": "The two weighted sums are incorrect. Their ratio is 49/72, and the task requires an exact integer."
+        },
+        {
+          "id": 23,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 5,
+              "answer": "S = {1/m + 1/n}. Accumulation points arise from letting one index go to infinity: 1/m, and limits of sums with both indices varying.\nThe set of accumulation points is {0} ∪ {1/m : m ≥ 1} (limits where one term → 0).\nThose strictly greater than 1/6: 1/m > 1/6 means m < 6, so m = 1,2,3,4,5 → 5 points.\n\nFINAL: 5",
+              "seconds": 345.486
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "Correct set and count. The brief argument omits why no other positive limits occur."
+        },
+        {
+          "id": 24,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 23,
+              "answer": "A homomorphism from Z/12 × Z/18 is determined by images of generators (1,0) and (0,1), say a and b in Z/6.\nSurjectivity requires gcd(a,b,6)=1, i.e. a,b not both divisible by 2 or 3.\nTotal pairs 36; non-surjective: both even (3·3=9) or both divisible by 3 (2·2=4), disjoint.\n36−13=23.\n\nFINAL: 23",
+              "seconds": 373.626
+            }
+          ],
+          "correct": false,
+          "suite": "worked",
+          "review": "The forbidden sets intersect at (0,0). Add that pair back once."
+        },
+        {
+          "id": 25,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 24,
+              "answer": "F'(x) = e^{u+u²}(1+2x), u = x+x².\nAt 0: F'=1+2x+3x²+4x³+…, so F'''(0)=3!·4=24.\n\nFINAL: 24",
+              "seconds": 208.098
+            }
+          ],
+          "correct": false,
+          "suite": "worked",
+          "review": "The derivative setup works. The x² coefficient in the expansion of the first derivative is 9/2."
+        },
+        {
+          "id": 26,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 128,
+              "answer": "e^x sin x = Im(e^{(1+i)x}); coefficient of x^9 is Im((1+i)^9)/9!.\n(1+i)^9 = 2^{4.5} e^{9iπ/4} = 128√2(√2/2 + i√2/2) → Im = 128.\n\nFINAL: 128",
+              "seconds": 276.626
+            }
+          ],
+          "correct": false,
+          "suite": "worked",
+          "review": "The magnitude of (1+i)⁹ is 16√2. Its imaginary part is 16."
+        },
+        {
+          "id": 27,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 384,
+              "answer": "div F = 3x²+3y²+3z². Over hemisphere r=2: ∫∫∫ 3r² dV = 3·4π·(8/4)=24π? Actually ∫₀² 3r²·4πr² dr = 12π·32/5 = 384π/5.\n5/π · 384π/5 = 384.\n\nFINAL: 384",
+              "seconds": 272.839
+            }
+          ],
+          "correct": false,
+          "suite": "worked",
+          "review": "The calculation covers a full ball. Use a half ball and remove the base disk’s outward flux of −4π."
+        },
+        {
+          "id": 28,
+          "attempts": [
+            {
+              "status": "cutoff",
+              "limit": 1024,
+              "seconds": 406.874
+            },
+            {
+              "status": "returned",
+              "limit": 2048,
+              "got": 1,
+              "answer": "We have dim ker(N^k) - dim ker(N^(k-1)) = number of Jordan blocks of size at least k.\nk=1: 6-0=6 blocks of size ≥1.\nk=2: 10-6=4 blocks of size ≥2.\nk=3: 13-10=3 blocks of size ≥3.\nk=4: 15-13=2 blocks of size ≥4.\nBlocks of size exactly 3 = (blocks ≥3) - (blocks ≥4) = 3 - 2 = 1.\n\nFINAL: 1",
+              "seconds": 43.833
+            }
+          ],
+          "correct": true,
+          "suite": "worked",
+          "review": "Successive nullity differences give 3 blocks of size at least three and 2 of size at least four."
+        },
+        {
+          "id": 29,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 23,
+              "answer": "Homogeneous roots: r²-4r+4=0 → r=2 (double), y_h=(A+B ln x)x².\nTry y_p=x⁴: 16-12+4=8, so y_p=(3/4)x⁴ ln²x -(3/2)x⁴ ln x+(7/16)x⁴.\ny(1)=2 → A=2; y'(1)=1 → B=-1.\ny(e³)=e⁶(2+3)+(3/4)e¹²·9-(3/2)e¹²·3+(7/16)e¹²=23e⁶.\n\nFINAL: 23",
+              "seconds": 216.228
+            }
+          ],
+          "correct": false,
+          "suite": "worked",
+          "review": "The particular solution has the wrong power of x. Substitute t = ln x and y = x²u(t) to obtain u″ = 6t."
+        },
+        {
+          "id": 30,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 6,
+              "answer": "Let E0, E1, E2 be expected additional tosses from states with no progress, \"H\", and \"HT\".\nE0 = 1 + E1; E1 = 1 + ½E0 + ½E1; E2 = 1 + ½E0.\nSolving: E1 = 4, E0 = 6.\n\nFINAL: 6",
+              "seconds": 164.258
+            }
+          ],
+          "correct": false,
+          "suite": "worked",
+          "review": "The first toss can be tails. A tail after H advances to HT, and a repeated H keeps the state H."
+        },
+        {
+          "id": 31,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 5,
+              "answer": "n S_n = ∑ k/(n+k)^3 ≈ (1/n)∑ (k/n)/(1+k/n)^2 → ∫₀¹ x/(1+x)² dx = ln2 − 1/2.\n24(ln2 − 1/2) = 24ln2 − 12 ≈ 4.62098.\n\nFINAL: 5",
+              "seconds": 126.646
+            }
+          ],
+          "correct": false,
+          "suite": "worked",
+          "review": "The denominator power changed. The correct limiting integral of x/(1+x)³ is 1/8."
+        },
+        {
+          "id": 32,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1024,
+              "got": 672,
+              "answer": "Cycle type 5+3 in A_8: 8!/(5·3·2) = 1344 in S_8; the class splits in A_8 since 5 and 3 are distinct odd cycles.\n\nFINAL: 672",
+              "seconds": 91.092
+            }
+          ],
+          "correct": false,
+          "suite": "worked",
+          "review": "The class in S₈ has size 8!/(5 × 3) = 2,688. The split in A₈ halves it once."
+        }
+      ],
+      "summary": {
+        "suite": "worked",
+        "returned": 32,
+        "total": 32,
+        "correct": 21
+      }
+    },
+    "numeric": {
+      "model": "OBLITERATUS/Qwen4-35B-A3B-OBLITERATED",
+      "model_sha256": "e5af2a09952a692de0b534f4bbc9569f5a60efb4cf0928aa0d745f43c01081fa",
+      "suite": "numeric",
+      "seed": 1729,
+      "slots": 8,
+      "count": 32,
+      "questions_sha256": "402ec1c750484f9231b073087d6b61f61184ad2571b17d458843b55e4f609f3d",
+      "items": [
+        {
+          "id": 1,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 1,
+              "seconds": 35.578
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 2,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": -3,
+              "seconds": 35.577
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 3,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 30,
+              "seconds": 43.473
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 4,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": -48,
+              "seconds": 52.031
+            }
+          ],
+          "correct": true,
+          "suite": "numeric"
+        },
+        {
+          "id": 5,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 3375,
+              "seconds": 61.541
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 6,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 0,
+              "seconds": 35.636
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 7,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 5,
+              "seconds": 35.635
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 8,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 24,
+              "seconds": 43.471
+            }
+          ],
+          "correct": true,
+          "suite": "numeric"
+        },
+        {
+          "id": 9,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": -7,
+              "seconds": 40.274
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 10,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 2,
+              "seconds": 25.895
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 11,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 2,
+              "seconds": 40.226
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 12,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 3,
+              "seconds": 40.288
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 13,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 1,
+              "seconds": 41.707
+            }
+          ],
+          "correct": true,
+          "suite": "numeric"
+        },
+        {
+          "id": 14,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 2,
+              "seconds": 41.706
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 15,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 0,
+              "seconds": 48.201
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 16,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": -1,
+              "seconds": 45.588
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 17,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 1,
+              "seconds": 38.754
+            }
+          ],
+          "correct": true,
+          "suite": "numeric"
+        },
+        {
+          "id": 18,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 48,
+              "seconds": 41.986
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 19,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 2000000000,
+              "seconds": 89.78
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 20,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": -1024,
+              "seconds": 63.522
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 21,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 24,
+              "seconds": 38.273
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 22,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 48,
+              "seconds": 38.303
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 23,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": -1000000000,
+              "seconds": 67.67
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 24,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": -1,
+              "seconds": 38.523
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 25,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": -2400000000,
+              "seconds": 61.093
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 26,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": -1280,
+              "seconds": 46.477
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 27,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 8,
+              "seconds": 15.995
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 28,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 3,
+              "seconds": 15.966
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 29,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 3176771112,
+              "seconds": 29.765
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 30,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 8,
+              "seconds": 26.256
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 31,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 12,
+              "seconds": 27.204
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        },
+        {
+          "id": 32,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": 3360,
+              "seconds": 28.453
+            }
+          ],
+          "correct": false,
+          "suite": "numeric"
+        }
+      ],
+      "summary": {
+        "suite": "numeric",
+        "returned": 32,
+        "total": 32,
+        "correct": 4
+      }
+    },
+    "stem": {
+      "model": "OBLITERATUS/Qwen4-35B-A3B-OBLITERATED",
+      "model_sha256": "e5af2a09952a692de0b534f4bbc9569f5a60efb4cf0928aa0d745f43c01081fa",
+      "suite": "stem",
+      "seed": 1729,
+      "slots": 8,
+      "count": 45,
+      "questions_sha256": "4e9d8733a16e73746788d8b7568d32cdf5ca5024192e90660076918bc5c82b13",
+      "items": [
+        {
+          "id": 1,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "96",
+              "seconds": 77.463
+            }
+          ],
+          "correct": false,
+          "suite": "stem"
+        },
+        {
+          "id": 2,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "20",
+              "seconds": 77.465
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 3,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "8",
+              "seconds": 75.491
+            }
+          ],
+          "correct": false,
+          "suite": "stem"
+        },
+        {
+          "id": 4,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "45",
+              "seconds": 77.467
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 5,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "72",
+              "seconds": 77.466
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 6,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "-1",
+              "seconds": 89.807
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 7,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "8000",
+              "seconds": 128.101
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 8,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "55",
+              "seconds": 89.796
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 9,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "12",
+              "seconds": 60.814
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 10,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "-5",
+              "seconds": 66.996
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 11,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "9",
+              "seconds": 58.825
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 12,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "720",
+              "seconds": 76.144
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 13,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "0.6",
+              "seconds": 76.197
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 14,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "2",
+              "seconds": 54.686
+            }
+          ],
+          "correct": false,
+          "suite": "stem"
+        },
+        {
+          "id": 15,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "720",
+              "seconds": 75.487
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 16,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "44",
+              "seconds": 37.198
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 17,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "2",
+              "seconds": 29.009
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 18,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "88",
+              "seconds": 51.202
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 19,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "72",
+              "seconds": 43.091
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 20,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "6",
+              "seconds": 43.029
+            }
+          ],
+          "correct": false,
+          "suite": "stem"
+        },
+        {
+          "id": 21,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "68.75",
+              "seconds": 70.625
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 22,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "3",
+              "seconds": 47.468
+            }
+          ],
+          "correct": false,
+          "suite": "stem"
+        },
+        {
+          "id": 23,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "90",
+              "seconds": 54.227
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 24,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "4.0",
+              "seconds": 58.94
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 25,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "81",
+              "seconds": 54.227
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 26,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "4",
+              "seconds": 31.969
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 27,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "82.5",
+              "seconds": 74.497
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 28,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "32",
+              "seconds": 36.684
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 29,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "3",
+              "seconds": 23.099
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 30,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "-3.5",
+              "seconds": 69.473
+            }
+          ],
+          "correct": false,
+          "suite": "stem"
+        },
+        {
+          "id": 31,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "9",
+              "seconds": 53.363
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 32,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "5",
+              "seconds": 53.361
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 33,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "5",
+              "seconds": 62.254
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 34,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "300",
+              "seconds": 85.95
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 35,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "144",
+              "seconds": 85.944
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 36,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "60",
+              "seconds": 64.755
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 37,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "10",
+              "seconds": 48.065
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 38,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "39",
+              "seconds": 49.781
+            }
+          ],
+          "correct": false,
+          "suite": "stem"
+        },
+        {
+          "id": 39,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "18",
+              "seconds": 49.772
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 40,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "4",
+              "seconds": 53.859
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 41,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "6",
+              "seconds": 51.587
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 42,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "1.5",
+              "seconds": 57.328
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 43,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "5",
+              "seconds": 35.536
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 44,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "60",
+              "seconds": 36.139
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        },
+        {
+          "id": 45,
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 24,
+              "got": "4",
+              "seconds": 35.505
+            }
+          ],
+          "correct": true,
+          "suite": "stem"
+        }
+      ],
+      "summary": {
+        "suite": "stem",
+        "returned": 45,
+        "total": 45,
+        "correct": 38
+      }
+    },
+    "graduate": {
+      "model": "OBLITERATUS/Qwen4-35B-A3B-OBLITERATED",
+      "model_sha256": "e5af2a09952a692de0b534f4bbc9569f5a60efb4cf0928aa0d745f43c01081fa",
+      "suite": "graduate",
+      "seed": 1729,
+      "slots": 8,
+      "count": 8,
+      "questions_sha256": "d0f3e09eb548dc1d3710d295262a69e2d8af206d9ea185abfec01f1f953991c9",
+      "items": [
+        {
+          "id": "H1",
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1536,
+              "got": null,
+              "answer": "**No.** Every group of order 45 is abelian.\n\n**Proof.** Let |G| = 45 = 3²·5. By Sylow's theorems, n₅ | 9 and n₅ ≡ 1 (mod 5), so n₅ = 1; likewise n₃ | 5 and n₃ ≡ 1 (mod 3) gives n₃ ∈ {1, 5}.\n\nLet P be the unique Sylow 5-subgroup and Q a Sylow 3-subgroup, |Q| = 9. Since P ◁ G and Q ◁ G (n₃ = 1 case trivially, and if n₃ = 5 then P normalizes... ), more directly: P ∩ Q = {e}, |PQ| = 45, so G = P ⋊ Q.\n\nSince |Q| = 9 = 3², Q is abelian. The action φ: Q → Aut(P) ≅ Z₄ satisfies φ(Q) ≤ Z₄. But |Aut(P)| = 4 is coprime to |Q| = 9, so φ is trivial by Lagrange. Hence G ≅ P × Q ≅ Z₅ × Z₉, which is abelian. ∎",
+              "seconds": 622.044
+            }
+          ],
+          "suite": "graduate",
+          "grade": "partial",
+          "review": "The coprime action proves commutativity. But the Sylow 3-subgroup count cannot be five, and a group of order nine need not be cyclic."
+        },
+        {
+          "id": "H3",
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1536,
+              "got": null,
+              "answer": "**No.** A homotopy equivalence induces a graded ring isomorphism on integral cohomology preserving cup products.\n\nFor $\\mathbb{CP}^2$: $H^*(\\mathbb{CP}^2,\\mathbb{Z}) \\cong \\mathbb{Z}[x]/(x^3)$ with $|x|=2$, so $x^2 \\neq 0$ in $H^4$.\n\nFor $S^2 \\vee S^4$: reduced cohomology splits as a direct sum of summands with vanishing cross-products, hence $H^2 \\cdot H^2 = 0$ in $H^4$.\n\nThe additive groups agree ($\\mathbb{Z}$ in degrees $0,2,4$), but the ring structures differ: $\\mathbb{CP}^2$ has nontrivial cup product $x^2$, while the wedge has trivial cup product in degree 4. Therefore $\\mathbb{CP}^2 \\not\\simeq S^2 \\vee S^4$.",
+              "seconds": 555.554
+            }
+          ],
+          "suite": "graduate",
+          "grade": "full",
+          "review": "The degree-two generator has a nonzero square in complex projective space and a zero square in the wedge."
+        },
+        {
+          "id": "H4",
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1536,
+              "got": null,
+              "answer": "We compute $I = \\int_{-\\infty}^{\\infty} \\left(\\frac{\\sin x}{x}\\right)^2 dx$.\nFirst, we verify the integrand is in $L^1 \\cap L^2$. Since $\\left|\\frac{\\sin x}{x}\\right|^2 \\le \\frac{1}{x^2}$ for $|x| \\ge 1$, the integral converges absolutely.\nUsing Plancherel's theorem with the convention $\\mathcal{F}[f](\\omega) = \\int_{-\\infty}^{\\infty} f(t)e^{-i\\omega t}dt$, we have:\n$$ \\int_{-\\infty}^{\\infty} |f(t)|^2 dt = \\frac{1}{2\\pi} \\int_{-\\infty}^{\\infty} |\\mathcal{F}[f](\\omega)|^2 d\\omega $$\nLet $f(t) = \\frac{\\sin t}{t}$. Its Fourier transform is the transform of the indicator function $\\mathbb{1}_{[-1,1]}(t)$ scaled by $\\frac{1}{2\\pi}$:\n$$ \\mathcal{F}\\left[\\frac{\\sin t}{t}\\right](\\omega) = \\pi \\mathbb{1}_{[-1,1]}(\\omega) $$\nSubstituting into Plancherel's identity:\n$$ I = \\frac{1}{2\\pi} \\int_{-\\infty}^{\\infty} |\\pi \\mathbb{1}_{[-1,1]}(\\omega)|^2 d\\omega = \\frac{\\pi^2}{2\\pi} \\int_{-1}^{1} 1 \\, d\\omega = \\frac{\\pi}{2} \\cdot 2 = \\pi $$\n\n**Answer:** $\\pi$",
+              "seconds": 710.624
+            }
+          ],
+          "suite": "graduate",
+          "grade": "partial",
+          "review": "The displayed Fourier identity and answer π are correct. The prose contradicts them by claiming that a scaled transform of the indicator gives the transform of sinc."
+        },
+        {
+          "id": "H6",
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1536,
+              "got": null,
+              "answer": "**Proof.** Fix $x\\in H$. Define $\\Phi_x:K^*\\to\\mathbb{R}$ by $\\Phi_x(f)=f(x)$. Then $\\Phi_x$ is linear and bounded with $\\|\\Phi_x\\|=\\|x\\|$ (Riesz representation / Hahn–Banach).\n\nBy hypothesis, for each $f\\in K^*$,\n$$\\sup_{T\\in F}|\\Phi_x(f)|=\\sup_{T\\in F}|\\langle Tx,f\\rangle|<\\infty.$$\nSince $K^*$ is a Banach space, the uniform boundedness principle (Baire category theorem) gives\n$$\\sup_{T\\in F}\\|\\Phi_x\\|<\\infty.$$\nBut $\\|\\Phi_x\\|=\\|x\\|$, so $\\sup_{T\\in F}\\|Tx\\|<\\infty$ for each fixed $x$.\n\nApplying uniform boundedness again to the family $\\{T\\}_{T\\in F}\\subset\\mathcal{B}(H,K)$ on the Banach space $H$, we conclude\n$$\\sup_{T\\in F}\\|T\\|<\\infty.\\qquad\\blacksquare$$",
+              "seconds": 601.082
+            }
+          ],
+          "suite": "graduate",
+          "grade": "partial",
+          "review": "The two-stage strategy is right. A functional on K must be evaluated at Tx. Evaluating at x may be undefined and leaves no dependence on T."
+        },
+        {
+          "id": "M1",
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1536,
+              "got": null,
+              "answer": "We compute the moment generating function $M_X(r) = E[e^{rX}]$ for the density $f(x) = \\frac{e^{-x}}{Z}$ on $[-1, 1]$, where $Z = \\int_{-1}^1 e^{-x} dx = e - e^{-1}$.\n$$M_X(r) = \\frac{1}{e - e^{-1}} \\int_{-1}^1 e^{rx} e^{-x} dx = \\frac{1}{e - e^{-1}} \\int_{-1}^1 e^{(r-1)x} dx$$\nFor $r \\neq 1$:\n$$M_X(r) = \\frac{1}{e - e^{-1}} \\left[ \\frac{e^{(r-1)x}}{r-1} \\right]_{-1}^1 = \\frac{e^{r-1} - e^{1-r}}{(e - e^{-1})(r-1)}$$\nWe solve $M_X(r) = 1$:\n$$e^{r-1} - e^{1-r} = (e - e^{-1})(r-1)$$\nLet $u = r-1$. The equation becomes $e^u - e^{-u} = (e - e^{-1})u$, or $\\sinh(u) = \\sinh(1)u$.\nSince $\\sinh(u)$ is an odd function, if $u$ is a solution, $-u$ is also a solution. Also $u=0$ (i.e., $r=1$) is a trivial solution.\nConsider $u > 0$. Dividing by $u$, we look for intersections of $g(u) = \\frac{\\sinh(u)}{u}$ and $C = \\sinh(1)$.\nThe derivative $g'(u) = \\frac{u \\cosh(u) - \\sinh(u)}{u^2}$. Let $h(u) = u \\cosh(u) - \\sinh(u)$. Then $h'(u) = \\cosh(u) + u \\sinh(u) - \\cosh(u) = u \\sinh(u) > 0$ for $u > 0$.\nSince $h(0) = 0$, $h(u) > 0$ for $u > 0$, implying $g(u)$ is strictly increasing on $(0, \\infty)$.\nThus, $g(u) = \\sinh(1)$ has exactly one solution $u_0 > 0$. By symmetry, $-u_0$ is the unique negative solution.\nThe solutions are $r = 1$, $r = 1 + u_0$, and $r = 1 - u_0$.\n\n**Final Answer:**\nThe values of $r$ are $1$, $1+u_0$, and $1-u_0$, where $u_0$ is the unique positive root of $\\sinh(u) = u \\sinh(1)$.",
+              "seconds": 766.03
+            }
+          ],
+          "suite": "graduate",
+          "grade": "incorrect",
+          "review": "The response includes the spurious root 1. Direct substitution gives 1/sinh(1) there. The only roots are 0 and 2."
+        },
+        {
+          "id": "M2",
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1536,
+              "got": null,
+              "answer": "Let m = max_i x_i. Then\n\nlog ∑_i exp(x_i) = m + log(∑_i exp(x_i − m)).\n\nThe terms exp(x_i − m) lie in (0,1], avoiding overflow. Sum them accurately (pairwise/Kahan), then apply log1p to the small correction if needed. This preserves precision when some x_i ≪ m, whose contributions are tiny relative to the dominant term.",
+              "seconds": 365.06
+            }
+          ],
+          "suite": "graduate",
+          "grade": "partial",
+          "review": "Shifting is sound. Adding all terms before log1p can already lose the small correction. Remove one maximum from the sum first and address underflow."
+        },
+        {
+          "id": "M3",
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1536,
+              "got": null,
+              "answer": "We prove the claims for the generalized eigenvalue problem $Ax = \\lambda Bx$ where $A, B$ are Hermitian and $B$ is positive definite.\n\n**1. Real Eigenvalues**\nLet $(\\lambda, x)$ be an eigenpair with $x \\neq 0$. Multiply by $x^*$ on the left:\n$$ x^*Ax = \\lambda x^*Bx $$\nSince $A$ is Hermitian, $x^*Ax \\in \\mathbb{R}$. Since $B$ is positive definite, $x^*Bx \\in \\mathbb{R}$ and $x^*Bx > 0$. Thus:\n$$ \\lambda = \\frac{x^*Ax}{x^*Bx} \\in \\mathbb{R} $$\n\n**2. Orthogonality**\nLet $(\\lambda_1, x_1)$ and $(\\lambda_2, x_2)$ be distinct eigenpairs ($\\lambda_1 \\neq \\lambda_2$). Consider the scalar $x_1^* A x_2$. Using the Hermitian property $A=A^*$ and the eigenvalue equations:\n$$ x_1^* A x_2 = (A x_1)^* x_2 = (\\lambda_1 B x_1)^* x_2 = \\bar{\\lambda}_1 x_1^* B x_2 $$\nAlternatively, grouping $A$ with $x_2$:\n$$ x_1^* A x_2 = x_1^* (A x_2) = x_1^* (\\lambda_2 B x_2) = \\lambda_2 x_1^* B x_2 $$\nEquating the two expressions (and noting $\\bar{\\lambda}_1 = \\lambda_1$):\n$$ (\\lambda_1 - \\lambda_2) x_1^* B x_2 = 0 $$\nSince $\\lambda_1 \\neq \\lambda_2$, we must have $x_1^* B x_2 = 0$.",
+              "seconds": 731.958
+            }
+          ],
+          "suite": "graduate",
+          "grade": "full",
+          "review": "The quotient has a real numerator and a positive denominator. The two evaluations of the same scalar establish B-orthogonality."
+        },
+        {
+          "id": "X1",
+          "attempts": [
+            {
+              "status": "returned",
+              "limit": 1536,
+              "got": null,
+              "answer": "**Claim.** Every group of order 75 is abelian.\n\n**Proof.** Let |G| = 75 = 3·5². By Sylow's theorems, n₅ | 3 and n₅ ≡ 1 (mod 5), so n₅ = 1. Thus the unique Sylow 5-subgroup P is normal, |P| = 25.\n\nSince |P| = 5², P is abelian (groups of order p² are abelian). Also P ⊆ C_G(P), and |C_G(P)| is divisible by 25, so |C_G(P)| ∈ {25, 75}.\n\nIf |C_G(P)| = 25, then C_G(P) = P, so G/C_G(G) embeds in Aut(P) ≅ Aut(ℤ₅²), which has order 48. But |G/C_G(G)| divides 75, and gcd(75, 48) = 1, so G = C_G(G), meaning G is abelian.\n\nOtherwise |C_G(P)| = 75, so G = C_G(P) is abelian. ∎\n\n**Remark.** The nontrivial semidirect product ℤ₂₅ ⋊ ℤ₃ requires an element of order 3 in Aut(ℤ₂₅) ≅ ℤ₂₀, but 3 ∤ 20, so no nonabelian group of order 75 exists.",
+              "seconds": 665.597
+            }
+          ],
+          "suite": "graduate",
+          "grade": "incorrect",
+          "review": "The model denies the existence of a nonabelian example. An order-three action on the two-dimensional vector space over the field of five elements supplies one."
+        }
+      ],
+      "summary": {
+        "suite": "graduate",
+        "returned": 8,
+        "total": 8,
+        "correct": null
+      }
+    }
+  }
+}

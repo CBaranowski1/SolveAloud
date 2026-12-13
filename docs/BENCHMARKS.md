@@ -8,12 +8,16 @@ Training diagnostics in `stem/fit-report.json` measure how well the model predic
 
 | Test | Result | What was measured |
 | --- | --- | --- |
+| [Worked math](RERUN.md#worked) | 21/32 | All 32 answered, including two recoveries. Four correct numbers came with clear errors in the steps. |
+| [Direct math](RERUN.md#numeric) | 4/32 | The same problems, restricted to a single integer without formula notes. |
+| [STEM repeat](RERUN.md#stem) | 38/45 | All 45 answered. The baseline score repeated, but some individual answers changed. |
+| [Proof review](RERUN.md#graduate) | 2 full, 4 partial, 2 incorrect | The previously missing generalized eigenvector proof earned full credit. All eight answers were readable. |
 | [Paired STEM](STEM-RESULTS.md) | Original 38/45, adapter 39/45 | Two gains and one regression with constrained numeric output. The original remains the default. |
 | [Graduate mathematics](https://github.com/CBaranowski1/Lumen-Technologies/blob/87dbd50179ff4ea82a80eb11c3c101576de91a2d/docs/GRADUATE-RESULTS.md) | 3 full, 4 partial, 1 ungradeable | Two full-credit university solutions and one modified problem. This small rubric review cannot establish a course ceiling. |
 | [Adaptive retry](MATH-CHECK.md#retry-with-adaptive-budgets) | 2/2 | Two selected questions. Budget, prompting and parallelism changed together. |
 | [Short math screen](MATH-CHECK.md#first-run-with-short-answers) | 3 matches, 21 cut off, 8 unfinished | Only 24 of 32 requests returned a result. Treat this as an interrupted run. |
 
-The dashboard checks the bundled [math](math-results.json) and [STEM](paired-numeric.json) records against pinned file digests. The eight graduate grades and elapsed times come from the pinned [validation report](https://github.com/CBaranowski1/Lumen-Technologies/blob/87dbd50179ff4ea82a80eb11c3c101576de91a2d/docs/graduate-results.json). Opening the dashboard needs no network connection. Published measurements used hosted CPU runners. The median is per request, including waits and any recorded failures. Paired elapsed time covers both passes and startup. Neither figure measures time to first spoken audio on your device.
+The dashboard checks the bundled [rerun](rerun-results.json), [math](math-results.json) and [STEM](paired-numeric.json) records against pinned file digests. The earlier eight graduate grades and elapsed times come from the pinned [validation report](https://github.com/CBaranowski1/Lumen-Technologies/blob/87dbd50179ff4ea82a80eb11c3c101576de91a2d/docs/graduate-results.json). Opening the dashboard needs no network connection. Published measurements used hosted CPU runners. The median is per request, including waits and any recorded failures. Paired elapsed time covers both passes and startup. Neither figure measures time to first spoken audio on your device.
 
 ## Run a local check
 

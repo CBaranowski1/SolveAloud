@@ -8,9 +8,11 @@ With Lumen Technologies, I can scan a page with a Meta Quest 3, check what it pi
 
 It can read a passage aloud, summarize a chapter, build flashcards and quiz me on the material. My readings stay in a local vault, and the dashboard shows me what I’ve practiced and where I’m still getting stuck.
 
-One of the most useful things I learned while building this came from a failed math test. A short response limit cut off 21 answers. I added automatic retries for unfinished responses and a way to resume an interrupted test. I’m publishing the results alongside worked solutions for all 85 problems so anyone can check the math, including the problems the model missed.
+One of the most useful things I learned while building this came from a failed math test. A short response limit cut off 21 answers. I added automatic retries for unfinished responses and a way to resume an interrupted test. On the rerun, the model answered all 32 worked math questions and got 21 final numbers right. Four of those correct answers still had mistakes in the steps. That matters when the steps are what you’re trying to learn. I published the results alongside independent solutions for all 85 math and STEM problems so anyone can check the work.
 
 The project is free and the code is public. You can find it on GitHub at https://github.com/CBaranowski1/Lumen-Technologies
+
+You can read the results at https://github.com/CBaranowski1/Lumen-Technologies/blob/main/docs/RERUN.md
 
 If you try it, send me a problem from one of your classes and tell me which step you’d want explained differently.
 

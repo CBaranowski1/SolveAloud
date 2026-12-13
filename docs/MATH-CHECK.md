@@ -1,5 +1,7 @@
 # Qwen4 math checks
 
+**[Full rerun and problem-by-problem review](RERUN.md)**. The model finished all 32 worked questions and got 21 final numbers right. Four of those explanations contained clear errors. The same questions with integer-only output scored 4/32. The separate STEM test scored 38/45, and all eight graduate answers received a review. Use the earlier runs below to understand why the test changed.
+
 Lumen uses the [Q4_K_M model](../model/README.md). The tests below used the unmodified, SHA-256 verified weights with llama.cpp b13171 on temporary Ubuntu CPU runners on December 12, 2026. They used synthetic questions and no personal readings.
 
 **These tests do not establish a highest reliable course or a half-second response time.** The [32 original questions](../stem/math_levels.json) have exact integer answers, four per subject. [An independent calculation](../tests/check_math_key.py) checked the key. The scorer requires a completed response with a final line in the requested format. It grades the final integer only. It does not assess explanations, teaching quality or proof validity.

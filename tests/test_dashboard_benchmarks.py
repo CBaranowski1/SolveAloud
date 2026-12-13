@@ -78,11 +78,22 @@ class DashboardBenchmarkTests(unittest.TestCase):
             self.assertEqual(snapshot[key], [])
         self.assertFalse(self.cache.exists())
         scores = {row["id"]: row for row in snapshot["published"]}
-        self.assertEqual(len(scores), 4)
+        self.assertEqual(len(scores), 8)
         for row in scores.values():
             self.assertTrue(row["url"].startswith(benchmarks.REPO))
             self.assertEqual(row["correct"], sum(d["correct"] for d in row["domains"]))
             self.assertEqual(row["total"], sum(d["total"] for d in row["domains"]))
+        worked = scores["rerun-worked"]
+        self.assertEqual((worked["attempted"], worked["answered"], worked["retried"],
+                          worked["first_pass_correct"], worked["correct"]), (32, 32, 2, 19, 21))
+        self.assertTrue(worked["complete"])
+        self.assertTrue(worked["guide"].endswith("/MATH-SOLUTIONS.md"))
+        self.assertEqual((scores["rerun-numeric"]["answered"], scores["rerun-stem"]["answered"]), (32, 45))
+        self.assertEqual((scores["rerun-numeric"]["correct"], scores["rerun-stem"]["correct"]), (4, 38))
+        proof = scores["rerun-graduate"]
+        self.assertEqual((proof["answered"], proof["correct"], proof["partial"]), (8, 2, 4))
+        for key in ("attempts", "question", "answer", "review"):
+            self.assertNotIn('"'+key+'":', json.dumps(snapshot))
         paired = scores["paired-numeric"]
         self.assertEqual((paired["correct"], paired["total"], paired["seconds"]), (38, 45, 624.27))
         adapter = paired["candidate"]
@@ -99,8 +110,25 @@ class DashboardBenchmarkTests(unittest.TestCase):
         with patch.object(benchmarks, "DOCS", self.home):
             self.write(self.home / "math-results.json", {"short_run": PRIVATE})
             broken = benchmarks.snapshot()
-            self.assertEqual(len(broken["warnings"]), 2)
+            self.assertEqual(len(broken["warnings"]), 3)
             self.assertNotIn(PRIVATE, json.dumps(broken))
+
+    def test_corrupt_rerun_never_becomes_a_published_score(self):
+        def suite():
+            data = json.loads((ROOT / "docs/rerun-results.json").read_text(encoding="utf-8"))
+            return data["suites"]["worked"]
+
+        for mutate in (lambda r: r["items"].pop(),
+                       lambda r: r["items"][1].update(id=1),
+                       lambda r: r["items"][0].update(correct=False),
+                       lambda r: r["items"][0]["attempts"][-1].update(got=0),
+                       lambda r: r["items"][0]["attempts"][-1].update(answer="FINAL: 5"),
+                       lambda r: r.update(questions_sha256="0"*64),
+                       lambda r: r["summary"].update(correct=32)):
+            data = suite()
+            mutate(data)
+            with self.assertRaises(benchmarks.BAD_REPORT):
+                benchmarks._rerun("worked", data)
 
     def test_partial_and_invalid_results_do_not_become_incorrect_or_finished(self):
         self.write(self.math, math_report((1, 2, 3, 4), ("right", "truncated", "invalid")))

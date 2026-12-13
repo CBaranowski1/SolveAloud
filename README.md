@@ -62,6 +62,10 @@ See [first launch and troubleshooting](START-HERE.txt) for permissions, voice pa
 
 ## Check a solution
 
+[Latest model results and reviewed answers](docs/RERUN.md) · [Recorded model responses](docs/rerun-results.json)
+
+Qwen returned answers to all 85 distinct problems in the rerun. It got 21 of 32 worked math results and 38 of 45 shorter STEM questions right. Four correct math results came with errors in the steps. Of eight graduate responses, two earned full credit, four partial credit and two were incorrect. The [tests](docs/BENCHMARKS.md) used shared CPU runners. They measure the model separately from the tutor’s local verification tools.
+
 The tutor retries an unfinished STEM answer once when needed. The dashboard separates how many questions received answers from how many were correct. A wrong number stays on the record. Look up a problem by ID in the [32 math solutions](docs/MATH-SOLUTIONS.md), [45 STEM solutions](docs/STEM-SOLUTIONS.md) or [eight graduate proofs](docs/GRADUATE-SOLUTIONS.md). These references are independent of the model’s scores.
 
 ## How the pieces fit

@@ -2,6 +2,8 @@
 
 The Windows tutor defaults to the published Qwen4 Q4_K_M model. [Train-STEM.cmd](../Train-STEM.cmd) can train an optional rank-8 update to its output projection. The transformer and original GGUF remain unchanged. [Setup and comparison instructions](../STEM-TUNING.txt) explain how to test an adapter locally.
 
+The [subsequent original-model rerun](RERUN.md#stem) again scored 38/45. Two items swapped between right and wrong. The adapter was not included in this repeat.
+
 ## Training data
 
 The [worked examples](../stem/verified_examples.py) add 72 exercises across 12 families to the 385 original examples. They cover ties in softmax, stable quadratic roots, removable singularities, dual maps, subgroup orders, weighted projections, heat modes, residues, discrete Fourier spectra, covariance, uniform convergence and square-zero matrices. Each family has six variations. [Independent tests](../tests/test_verified_examples.py) check the reference calculations and separation from the scoring questions.
