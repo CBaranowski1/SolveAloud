@@ -110,6 +110,14 @@ class WindowsInstaller(unittest.TestCase):
             self.assertEqual(calls[0], ['-d', 'get-serialno'])
             for call in calls[1:]:
                 self.assertEqual(call[:2], ['-s', SERIAL])
+                if call[2:4] == ['install', '-r']:
+                    # PowerShell can expand an 8.3 temporary path. Check file
+                    # identity while the fixture still exists, then compare commands.
+                    self.assertEqual(len(call), 5)
+                    target = Path(call[4])
+                    self.assertTrue(target.is_absolute())
+                    self.assertTrue(target.samefile(apk), (target, apk))
+                    call[4] = str(apk)
             self.assertFalse([x for x in folder.glob('SolveAloud-*') if x.is_dir()])
             return run, [args[2:] for args in calls[1:]], str(apk)
 
