@@ -37,6 +37,16 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_dashboard*.py'
           python3 -m unittest discover -s tests -p 'test_platforms.py'
           python3 -m unittest discover -s tests -p 'test_glasses_port.py'
+  launcher:
+    name: Windows standalone download
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Install the single BAT in an empty folder and study through the dashboard
+        run: python tests/windows_download.py
   desktop:
     runs-on: windows-2025
     timeout-minutes: 20
