@@ -1,0 +1,37 @@
+name: SolveAloud live Qwen4 tutor
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/solvealoud]
+    paths: [tests/live_tutor.py]
+permissions:
+  contents: read
+concurrency:
+  group: tutor-live-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  dashboard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Verify the pinned runtime and Qwen4, then exercise the desktop tutor
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/solvealoud-live.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          python3 - "$work" <<'PY'
+          import shutil, sys
+          if shutil.disk_usage(sys.argv[1]).free < 38_000_000_000:
+              sys.exit("Need 38 GB free for the pinned model and llama.cpp.")
+          PY
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 --max-time 180 \
+            -o "$work/runtime.tar.gz" https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-ubuntu-x64.tar.gz
+          echo "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b  $work/runtime.tar.gz" | sha256sum -c -
+          tar -xzf "$work/runtime.tar.gz" -C "$work"
+          python3 start_tutor.py --download-only --model "$work/solvealoud.gguf" <<< y
+          python3 -u tests/live_tutor.py --http --backend cpu \
+            --server "$work/llama-b13171/llama-server" --model "$work/solvealoud.gguf"

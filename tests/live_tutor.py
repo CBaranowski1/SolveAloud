@@ -1,14 +1,17 @@
-"""Optional local CSV-to-answer smoke test with a real llama.cpp server.
+"""Live SolveAloud smoke tests with a real llama.cpp server.
 
-Restore app assets and install Playwright with Chromium first. From the repository
-root run python3 tests/live_tutor.py [--server PATH] [--model PATH]. The normal
+Run python3 tests/live_tutor.py --http [--server PATH] [--model PATH] for an
+authenticated desktop science question using only Python's standard library.
+For Quest CSV import (default) or --dashboard, install Playwright and Chromium
+and restore app assets first. The normal
 model must pass the production SHA-256 check. For development use an *explicit*
 --test-model PATH to a different trusted local GGUF. No downloads, Quest,
 personal readings or saved pairing codes are used. The Android adapter is simulated.
 """
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 from functools import partial
+import http.client
 import json
 import os
 from pathlib import Path
@@ -18,12 +21,14 @@ import socket
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from threading import Thread
 import time
 from unittest.mock import patch
 
-from playwright.sync_api import sync_playwright
-
-from integration_test import ROOT, ADAPTER, Assets, Quest, harness, serving
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import harness
+import solvealoud_paths as paths
 import start_tutor as tutor
 
 
@@ -35,12 +40,8 @@ QUESTION = ("Using the bicycle row, calculate its average speed in meters per se
 
 
 def weights(opts):
-    locations = [ROOT / tutor.FILE, ROOT / "models" / tutor.FILE,
-                 Path.home() / "SolveAloud" / "models" / tutor.FILE]
-    chosen = opts.test_model or opts.model or os.getenv("SOLVEALOUD_MODEL")
-    path = Path(chosen).expanduser() if chosen else next((p for p in locations if p.is_file()), locations[-1])
-    if path.is_dir() and not opts.test_model:
-        path /= tutor.FILE
+    path = (Path(opts.test_model).expanduser() if opts.test_model else
+            paths.model_path(ROOT, tutor.FILE, opts.model or paths.env("MODEL")))
     if not path.is_file():
         raise tutor.Problem("Missing local GGUF. Choose an existing --model file. No downloads were started.")
     if opts.test_model:
@@ -83,6 +84,12 @@ def launch(stack, opts, path, *, desktop_key=None):
         port = probe.getsockname()[1]
     stack.enter_context(patch.object(tutor, "PORT", port))
     args = tutor.server_command(exe, path, help_text, hw, adaptive=True)
+    if opts.http:
+        # Single CPU slot, memory-mapped weights and no extra prompt cache.
+        if "--cache-ram" in args:
+            args[args.index("--cache-ram") + 1] = "0"
+        if "--no-warmup" in help_text:
+            args.append("--no-warmup")
     proc, engine_key = tutor.start_engine(args, env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     stack.callback(stop, proc)
     tutor.ready(proc, engine_key)
@@ -92,12 +99,83 @@ def launch(stack, opts, path, *, desktop_key=None):
     return code, bridge.server_port
 
 
+def dashboard_api(server, endpoint, data=None, *, authenticated=True):
+    headers = {"Origin": server.origin, "Content-Type": "application/json"}
+    if authenticated:
+        headers["Authorization"] = server.auth.decode("ascii")
+    body = json.dumps(data).encode() if data is not None else None
+    with closing(http.client.HTTPConnection(*server.server_address, timeout=420)) as client:
+        client.request("GET" if body is None else "POST", "/api/" + endpoint, body, headers)
+        with client.getresponse() as response:
+            raw = response.read(1024 * 1024)
+            if response.status != (200 if authenticated else 401):
+                raise tutor.Problem(f"Unexpected dashboard HTTP status {response.status}.")
+            if response.getheader("Cache-Control") != "no-store" or server.auth[7:] in raw:
+                raise tutor.Problem("Dashboard response failed the privacy check.")
+            return json.loads(raw)
+
+
+def check_force(reply):
+    """Grade the tutor's answer itself, never a number from the later audit."""
+    header, _, text = reply["text"].partition("\n\n")
+    draft, _, detail = text.rpartition("\n\nCross-check: ")
+    if (reply.get("partial") is not False or header != "Qwen’s second pass agreed. No formal check."
+            or not draft.strip() or not detail.strip()):
+        raise tutor.Problem("Missing complete, reviewed answer.")
+    plain = re.sub(r"\\(?:times|cdot)|[×·]", "*", draft.lower())
+    plain = re.sub(r"\\(?:text|mathrm|mathbf|boxed|,|;|!|quad)|[{}$]", "", plain)
+    forces = re.findall(r"(?<![\w.])([+\-−]?\d+(?:\.\d+)?)\s*(?:n|newtons?)\b", plain)
+    if not forces or not all(re.fullmatch(r"\+?12(?:\.0+)?", value) for value in forces):
+        raise tutor.Problem("The generated net force did not match 12 N.")
+    if not re.search(r"(?:second|2nd) law|f\s*=\s*m\s*\*?\s*a|3\s*\*\s*4|mass.{0,60}acceleration", plain):
+        raise tutor.Problem("The answer lacked a recognizable physical law or calculation.")
+
+
+def run_http(opts):
+    """Go through the authenticated dashboard and actual bridge with no local solver shortcut."""
+    import dashboard_server
+    path = weights(opts)
+    with ExitStack() as stack:
+        folder = stack.enter_context(TemporaryDirectory())
+        stack.enter_context(patch.dict(os.environ, {"SOLVEALOUD_HOME": folder}))
+        if harness.db_path().parent != Path(folder):
+            raise tutor.Problem("Temporary archive isolation failed.")
+        key = secrets.token_hex(24)
+        _, bridge = launch(stack, opts, path, desktop_key=key)
+        server = dashboard_server.Dashboard(bridge=bridge, key=key)
+        Thread(target=server.serve_forever, daemon=True).start()
+        stack.callback(server.shutdown)
+        dashboard_api(server, "overview", authenticated=False)
+        pages = ["The cart has a mass of 3 kg. Its measured acceleration is 4 meters per second squared."]
+        book = dashboard_api(server, "create", {"title": "Physics lab", "source": "text", "pages": pages})
+        print("Temporary archive and dashboard authentication checked. Asking the local tutor.", flush=True)
+        start = time.monotonic()
+        reply = dashboard_api(server, "chat", {
+            "id": book["id"], "revision": book["revision"], "task": "ask",
+            "question": ("Using only the cart measurements on this page, calculate the net force. "
+                         "Answer briefly in one plain sentence with the numerical result in N "
+                         "and the name of the law you used.")})
+        check_force(reply)
+        print("Generated and reviewed the expected 12 N answer in %.1f seconds." % (time.monotonic() - start))
+        # Read back on a fresh SQLite connection. Only the source and event
+        # metadata should persist for a question, never the private chat.
+        with harness.database() as db:
+            rows = db.execute("SELECT book,revision,origin,task,outcome,summary FROM study_event").fetchall()
+        if (rows != [(book["id"], book["revision"], "desktop", "ask", "agreed", None)]
+                or dashboard_api(server, "book/" + book["id"])["pages"] != pages):
+            raise tutor.Problem("Wrong number, provenance or contents of stored study records.")
+        dashboard_api(server, "delete", {"id": book["id"]})
+        state = dashboard_api(server, "overview")
+        if state["books"] or state["eventCount"]:
+            raise tutor.Problem("Deleting the temporary reading left study records.")
+        print("Passed live dashboard, bridge, model review, SQLite round trip and deletion.")
+
+
 def run_dashboard(opts):
     """Verify one real generated summary survives refresh and remains rateable."""
     import dashboard_server
     import dashboard_store
-    from playwright.sync_api import expect
-    from threading import Thread
+    from playwright.sync_api import expect, sync_playwright
     path = weights(opts)
     with ExitStack() as stack:
         folder = stack.enter_context(TemporaryDirectory())
@@ -143,6 +221,8 @@ def run_dashboard(opts):
 
 
 def run(opts):
+    from integration_test import ADAPTER, Assets, Quest, serving
+    from playwright.sync_api import sync_playwright
     path = weights(opts)
     with ExitStack() as stack:
         folder = stack.enter_context(TemporaryDirectory())
@@ -221,14 +301,16 @@ def run(opts):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--server", default=os.getenv("SOLVEALOUD_SERVER"), help="Local llama-server binary")
+    parser.add_argument("--server", default=paths.env("SERVER"), help="Local llama-server binary")
     parser.add_argument("--backend", choices=["auto", "cpu", "vulkan", "cuda", "metal"], default="auto")
-    parser.add_argument("--dashboard", action="store_true", help="Exercise the desktop UI instead of the Quest reader")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--http", action="store_true", help="Ask and verify a live physics question through dashboard HTTP")
+    mode.add_argument("--dashboard", action="store_true", help="Exercise the desktop UI instead of the Quest reader")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--model", help="Existing pinned Q4_K_M GGUF")
     group.add_argument("--test-model", help="Explicitly use a different trusted local GGUF for a smoke test")
     try:
         options = parser.parse_args()
-        (run_dashboard if options.dashboard else run)(options)
+        (run_http if options.http else run_dashboard if options.dashboard else run)(options)
     except (tutor.Problem, OSError, ValueError) as exc:
         sys.exit(str(exc))
