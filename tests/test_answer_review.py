@@ -30,6 +30,13 @@ def wire(*parts, finish='stop'):
 
 
 class Reviewer(unittest.TestCase):
+    def test_timing_notification_does_not_receive_content_or_reasoning(self):
+        ticks = []
+        answer = review.collect(BytesIO(wire(' ', 'first', ' ', 'second')), lambda: None,
+                                on_text=lambda: ticks.append(True))
+        self.assertEqual(answer, ('first second', False))
+        self.assertEqual(ticks, [True, True])
+
     def test_only_visible_content(self):
         response = wire('<thi','nk>hidden</thi','nk>visible ','<analysis>hidden</analysis>answer')
         self.assertEqual(review.collect(BytesIO(response),lambda:None),('visible answer',False))
@@ -200,6 +207,7 @@ class Transport(unittest.TestCase):
         self.assertIn('Unverified',self.ask(q,wire('result'),wire('bad')))
         self.assertIn('Incomplete',self.ask(q,wire('visible',finish='length')))
         self.assertEqual(self.finish,'length')
-        self.assertEqual(len(self.model.calls),1)
+        self.assertEqual(len(self.model.calls),2)
         self.assertIn('retry',self.ask(q,wire('<think>hidden')))
-        self.assertEqual(len(self.model.calls),1)
+        self.assertEqual(self.finish,'length')
+        self.assertEqual(len(self.model.calls),2)

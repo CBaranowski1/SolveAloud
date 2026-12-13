@@ -236,7 +236,9 @@ def run():
             click("apply")
 
         def ask(task, parts):
-            reviewed = task == 'verify'
+            # The cyclist exercise is a quantitative word problem. Its two
+            # explanations and explicit verification all receive a second pass.
+            reviewed = task in ('verify', 'explain')
             if reviewed:
                 parts = ['Qwen’s second pass agreed. No formal check.\n\n' + ''.join(parts)
                          + '\n\nCross-check: The units are consistent.']
@@ -306,7 +308,7 @@ def run():
         assert "5 m/s" in ask("verify", EXPLANATION)
         assert model.requests[-2]["chat_template_kwargs"]["enable_thinking"]
         ask("translate", EXPLANATION)
-        assert len(model.requests) == 9 and not quest.open_streams
+        assert len(model.requests) == 11 and not quest.open_streams
 
         click("more")
         click("cards")
@@ -318,7 +320,7 @@ def run():
         click("fc-good")
         assert page.evaluate("cardStats().due") == before - 1
         click("close")
-        assert len(model.requests) == 9 and harness.load(key) == [FIRST, SECOND]
+        assert len(model.requests) == 11 and harness.load(key) == [FIRST, SECOND]
 
         # Simple calculations must stay on the headset even when paired.
         start_count = len(quest.tasks)
@@ -326,13 +328,15 @@ def run():
         click("send")
         until("doc.chat.at(-1).label === 'Calculator · on device'")
         assert '3/4' in page.locator('.reply').last.inner_text()
-        assert len(quest.tasks) == start_count and len(model.requests) == 9
+        assert len(quest.tasks) == start_count and len(model.requests) == 11
 
-        # Make the fixture hit a length stop, then resume through the real bridge.
+        # Make both attempts hit a length stop, then resume through the real bridge.
         page.fill("#question", "Find the directional derivative of f(x,y)=xy at (2,1) toward (5,5).")
         click("send")
         until("doc.chat.at(-1).partial === true")
-        assert model.requests[-1]["max_tokens"] == 4096
+        assert model.requests[-2]["max_tokens"] == 4096
+        assert model.requests[-1]["max_tokens"] == 6144
+        assert model.requests[-2]["messages"][1] == model.requests[-1]["messages"][1]
         assert "∇f" in model.requests[-1]["messages"][0]["content"]
         page.locator(".mathPlan summary").last.click()
         assert "Calculus III" in page.locator(".mathPlan").last.inner_text()
@@ -347,7 +351,7 @@ def run():
         assert "Find the directional derivative" in model.requests[-1]["messages"][1]["content"]
         assert "computing the gradient" in model.requests[-1]["messages"][1]["content"]
         assert page.evaluate("doc.chat.at(-2).continued===true && doc.index===1")
-        assert len(model.requests)==12 and not quest.open_streams
+        assert len(model.requests)==15 and not quest.open_streams
         click("library")
         page.fill("#find", TITLE)
         page.get_by_label("Delete reading").click()

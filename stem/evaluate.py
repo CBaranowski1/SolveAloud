@@ -20,6 +20,7 @@ import time
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
+import answer_review
 import hardware
 import start_tutor as tutor
 
@@ -29,6 +30,7 @@ REPORT = STORE / "report.json"
 APPROVAL = STORE / "approval.json"
 DATA = HERE / "heldout.jsonl"
 SEED = 1729
+RETRY_MAX_TOKENS = 1024
 PROMPT = ("Solve the question with one or two brief calculation steps. "
           "Give the number in the requested units. Use a plain decimal or scientific notation. "
           "Your last line must be FINAL: followed by the signed number alone. "
@@ -72,6 +74,8 @@ def parse(text):
     """Ignore intermediate quantities. Never evaluate expressions, code or LaTeX."""
     if not isinstance(text,str) or not text.strip():
         return None
+    if text.count("FINAL:") != 1:
+        return None
     line = text.strip().splitlines()[-1].strip().replace("−","-")
     match = FINAL.fullmatch(line) if len(line) <= 96 else None
     if not match:
@@ -85,16 +89,36 @@ def payload(question):
             "messages":[{"role":"system","content":PROMPT},{"role":"user","content":question}]}
 
 
-def ask(code, question):
-    status, raw = tutor.request("/v1/chat/completions",code,payload(question),timeout=300)
+def ask(code, question, *, retry=False):
+    """Only an unambiguous, finished visible answer can enter the comparison."""
+    request = payload(question)
+    if retry:
+        request["max_tokens"] = RETRY_MAX_TOKENS
+    try:
+        status, raw = tutor.request("/v1/chat/completions", code, request, timeout=1200 if retry else 300)
+    except (OSError, http.client.HTTPException):
+        return None
+    if status in (408,429) or status >= 500:
+        return None
     if status != 200:
         raise Problem("Local chat request failed (HTTP {}). No comparison approved.".format(status))
-    choice = json.loads(raw)["choices"][0]
-    if choice["finish_reason"] == "length":
+    try:
+        response = json.loads(raw)
+        if (not isinstance(response, dict) or response.get("error") is not None
+                or response.get("truncated")):
+            return None
+        choices = response.get("choices")
+        if not isinstance(choices, list) or len(choices) != 1:
+            return None
+        choice = choices[0]
+        if not isinstance(choice, dict) or choice.get("finish_reason") != "stop":
+            return None
+        message = choice.get("message")
+        if not isinstance(message, dict) or not isinstance(message.get("content"), str):
+            return None
+        return parse(answer_review.visible(message["content"]))
+    except (ValueError, RecursionError, OverflowError):
         return None
-    if choice["finish_reason"] != "stop":
-        raise Problem("The local model stopped unexpectedly. No comparison approved.")
-    return parse(choice["message"]["content"])
 
 
 def verify_lora(code,adapter):
@@ -110,7 +134,7 @@ def verify_lora(code,adapter):
         raise Problem("The requested LoRA was not active at full scale.")
 
 
-def measure(questions,server,model,help_text,hw,env,adapter=None):
+def measure(questions,server,model,help_text,hw,env,adapter=None,*,retry_ids=None):
     label = "Candidate" if adapter else "Baseline"
     print("\n{} pass. Loading a fresh server on this computer...".format(label),flush=True)
     args = tutor.server_command(server,model,help_text,hw,adapter)
@@ -122,7 +146,15 @@ def measure(questions,server,model,help_text,hw,env,adapter=None):
         for i,row in enumerate(questions,1):
             if proc.poll() is not None:
                 raise Problem("Server exited during the comparison.")
-            values.append(ask(key,row["question"]))
+            value = ask(key,row["question"])
+            # Apply the same policy to both servers without consulting the answer key.
+            # A valid wrong number is final, even when a later attempt might improve it.
+            if value is None:
+                if retry_ids is not None:
+                    retry_ids.append(i)
+                print(f"{label} question {i} had no scorable answer. Retrying once.", flush=True)
+                value = ask(key,row["question"],retry=True)
+            values.append(value)
             print("{} {}/{}".format(label,i,len(questions)),flush=True)
         return values
     finally:
@@ -136,7 +168,7 @@ def measure(questions,server,model,help_text,hw,env,adapter=None):
 
 
 def score(rows,answers):
-    if len(rows)!=len(answers):
+    if not isinstance(answers,list) or len(rows)!=len(answers):
         raise Problem("Incomplete comparison.")
     domains = {}
     correct = 0
@@ -167,7 +199,30 @@ def compare(rows,baseline,candidate):
     lost = sorted(current - prior)
     return {"baseline":a,"candidate":b,"delta_correct":gain,"domain_deltas":changes,
             "gained_ids":sorted(prior - current),"lost_ids":lost,
-            "passed":gain>=2 and not lost}
+            "passed":None not in baseline and None not in candidate and gain>=2 and not lost}
+
+
+def validate_attempts(report):
+    """Verify that every retried slot was originally missing, in either pass."""
+    fields = {"retry_ids","first_predictions","retry_max_tokens"}
+    if fields.isdisjoint(report):
+        return  # Earlier reports have a single attempt per question.
+    if (not fields.issubset(report) or type(report["retry_max_tokens"]) is not int
+            or report["retry_max_tokens"] != RETRY_MAX_TOKENS):
+        raise Problem("Inconsistent comparison retry settings.")
+    for field in ("first_predictions","retry_ids"):
+        if not isinstance(report[field],dict) or set(report[field]) != {"baseline","candidate"}:
+            raise Problem("Missing or unexpected comparison attempt records.")
+    for name in ("baseline","candidate"):
+        first = report["first_predictions"][name]
+        retried = report["retry_ids"][name]
+        final = report["results"][name]["predictions"]
+        if (not isinstance(first,list) or not isinstance(retried,list)
+                or not isinstance(final,list) or len(first) != len(final)
+                or any(type(i) is not int for i in retried)
+                or retried != [i for i,n in enumerate(first,1) if n is None]
+                or any(a is not None and a != b for a,b in zip(first,final))):
+            raise Problem("Inconsistent comparison attempts.")
 
 
 def approval_for(identity):
@@ -177,9 +232,12 @@ def approval_for(identity):
 def check_approval(identity,questions):
     if not APPROVAL.is_file() or not REPORT.is_file():
         raise Problem("No approved comparison. Run Compare-STEM before starting this adapter.")
-    if json.loads(APPROVAL.read_text(encoding="utf-8"))!=approval_for(identity):
+    raw = REPORT.read_bytes()
+    expected = dict(identity,report_sha256=hashlib.sha256(raw).hexdigest())
+    if json.loads(APPROVAL.read_text(encoding="utf-8"))!=expected:
         raise Problem("Adapter, model, questions or report changed. Run Compare-STEM again.")
-    report = json.loads(REPORT.read_text(encoding="utf-8"))
+    report = json.loads(raw)
+    validate_attempts(report)
     if report["identity"] != identity:
         raise Problem("The evaluation record does not match the selected candidate.")
     result = report["results"]
@@ -253,18 +311,24 @@ def main():
         APPROVAL.unlink()
     snapshot = model.stat()
     started = time.monotonic()
-    base = measure(questions,server,model,help_text,hw,env)
-    candidate = measure(questions,server,model,help_text,hw,env,adapter)
+    retried = {"baseline":[],"candidate":[]}
+    base = measure(questions,server,model,help_text,hw,env,retry_ids=retried["baseline"])
+    candidate = measure(questions,server,model,help_text,hw,env,adapter,retry_ids=retried["candidate"])
     after = model.stat()
     if ((snapshot.st_ino,snapshot.st_mtime_ns,snapshot.st_size)!=(after.st_ino,after.st_mtime_ns,after.st_size)
             or digest(adapter)!=identity["adapter_sha256"] or load_questions()[1]!=questions_sha):
         raise Problem("Inputs changed during the comparison. Rerun with unchanged files.")
     result = compare(questions,base,candidate)
+    first = {name: [None if i in ids else value
+                    for i,value in enumerate(result[name]["predictions"],1)]
+             for name,ids in retried.items()}
     report = {"identity":identity,"model":tutor.MODEL,"backend":backend,"seed":SEED,"temperature":0,
               "seconds":round(time.monotonic()-started,2),"system_prompt":PROMPT,
               "scope":"A small local numeric check. It cannot establish general tutoring skill, proof quality or safety.",
-              "rule":"Exact final numeric match. Gain at least two correct answers and lose no previously correct answer.",
+              "rule":"Both passes must return every final number. Gain at least two exact answers and lose no previously correct answer.",
+              "retry_ids":retried,"retry_max_tokens":RETRY_MAX_TOKENS,"first_predictions":first,
               "results":result}
+    validate_attempts(report)
     write_json(REPORT,report)
     for d in DOMAINS:
         print("{}: {}/9 -> {}/9".format(d,result["baseline"]["domains"][d]["correct"],
@@ -274,6 +338,13 @@ def main():
     if result["lost_ids"]:
         print("Previously correct questions missed:", result["lost_ids"])
     print(report["scope"],"Report:",REPORT)
+    if None in base or None in candidate:
+        for name in retried:
+            missing = [i for i,n in enumerate(result[name]["predictions"],1) if n is None]
+            if missing:
+                print(name.capitalize(), "still needs answers for questions", missing)
+        print("Incomplete comparison. No adapter approved. Repeat Compare-STEM to retest.")
+        return 2
     if result["passed"]:
         write_json(APPROVAL,approval_for(identity))
         print("This candidate passed. Start-Tested-STEM will use the verified candidate.")

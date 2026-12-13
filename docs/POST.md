@@ -2,20 +2,16 @@
 
 Howdy,
 
-With help from Astra 6.3, I built a free study tool called Lumen Technologies. It’s available on my GitHub at [CBaranowski1/Lumen-Technologies](https://github.com/CBaranowski1/Lumen-Technologies).
+I built a free study tool with help from Astra 6.3 because I kept running into the same problem. I could follow most of a solution, but somewhere between two lines of math, the author would skip the one step I needed explained.
 
-I wanted to be able to look at a problem, point to the step that lost me, and ask someone to walk me through it. With Lumen, you can scan a printed page on a Meta Quest 3, check the transcription, and ask a question out loud. You can also open a PDF, paste a paragraph, or import a CSV or TSV dataset.
+With Lumen Technologies, I can scan a page with a Meta Quest 3, check what it picked up and ask, “How did you get from this line to the next one?” The tutor runs on my computer. I can also open a PDF, work through a dataset or study directly from a Windows, Mac or Linux desktop without a headset.
 
-The Quest can handle simple arithmetic on its own. For more involved problems, it connects to your Windows PC over USB and runs Qwen4-35B-A3B-OBLITERATED on your computer. Lumen looks for the math topic, brings in relevant formulas and their assumptions, and gives harder problems more room. You can open the formula notes to see what it picked.
+It can read a passage aloud, summarize a chapter, build flashcards and quiz me on the material. My readings stay in a local vault, and the dashboard shows me what I’ve practiced and where I’m still getting stuck.
 
-I’ve added optional checks on the PC. SymPy can catch mistakes in calculations, and Lean 4 can prove or disprove some statements about integers and finite sums. A correct final result can still come with a flawed explanation, so I’d still check the steps.
+One of the most useful things I learned while building this came from a failed math test. A short response limit cut off 21 answers. I added automatic retries for unfinished responses and a way to resume an interrupted test. I’m publishing the results alongside worked solutions for all 85 problems so anyone can check the math, including the problems the model missed.
 
-If you’re still stuck, you can say so with a tap. Turn on adaptive explanations and Lumen will use your feedback to adjust the next lesson. You can also make a study plan, listen to a section, generate flashcards, take a quiz, or ask for a step-by-step explanation. The Windows app sets up your reading vault automatically.
+The project is free and the code is public. You can find it on GitHub at https://github.com/CBaranowski1/Lumen-Technologies
 
-I’ve also included an experimental Android companion for compatible Meta smart glasses. It lets you take a photo, review it, and choose whether to transfer it. That workflow still needs testing on physical glasses.
+If you try it, send me a problem from one of your classes and tell me which step you’d want explained differently.
 
-In an early test, a short response limit cut off most of the answers. I gave Lumen more room and tried two of those problems again, one from Calculus III and one from real analysis. Qwen4 got both final answers right. They took about 10 and 16 minutes on a shared CPU. Two problems tell me where to keep testing, and I’m sharing the [math results](https://github.com/CBaranowski1/Lumen-Technologies/blob/main/docs/MATH-CHECK.md) so you can see exactly what I checked.
-
-This is an early release. Speed depends on your computer, and the tutor can make mistakes. There’s also an optional STEM training experiment for anyone who wants to compare the original model with a locally trained adapter.
-
-Let me know what you think. I’d especially like to hear which problems it explained well and where it lost you.
+#STEM #OpenSource #EducationTechnology

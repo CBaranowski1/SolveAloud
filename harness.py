@@ -26,6 +26,13 @@ ROUTE = '/v1/chat/completions'
 PORT, ENGINE = 18931, 18932
 MAX_SSE_LINE = 131072
 MAX_SSE = 8388608
+_DRAFT_ERRORS = (ValueError, RecursionError, OverflowError, http.client.HTTPException,
+                 ConnectionResetError, ConnectionAbortedError, TimeoutError)
+_RETRY = (
+    '\nGive one concise, self-contained solution. State the conclusion early, then '
+    'supply the essential steps and check. Use the required final format. If data '
+    'is missing, ask a precise clarifying question instead of guessing.'
+)
 WORD = re.compile(r"[^\W_]{3,}", re.UNICODE)
 STOP = set("your for the and which that this from with page step explain please what where this whole reading how are solution give show".split())
 GUIDANCE = {
@@ -255,6 +262,25 @@ class Handler(BaseHTTPRequestHandler):
             # Do not drop an answer or print prompts, filenames or database details.
             print('Lumen could not save this study activity. Check archive access.', file=sys.stderr)
 
+    def _retry_draft(self, data, heartbeat):
+        """Retry once from the original request. Never paste an unfinished answer into a prompt."""
+        system, user = data['messages']
+        limit = next((n for n in tutor_plan.BUDGETS if n > data['max_tokens']), data['max_tokens'])
+        call = dict(data, max_tokens=limit, temperature=0.15,
+                    chat_template_kwargs={'enable_thinking': False},
+                    messages=[dict(system, content=system['content'] + _RETRY), user])
+        self._fit(call)
+        if call['messages'][1] != user:
+            # A larger output must never remove conditions or a selected passage.
+            # Reuse the already fitted original, with its full cap now available
+            # for visible text because reasoning is disabled on the retry.
+            call.update(messages=data['messages'], max_tokens=data['max_tokens'])
+        with contextlib.closing(http.client.HTTPConnection(HOST, self.server.engine, timeout=150)) as conn:
+            with self._generate(conn, call) as res:
+                if res.status != 200:
+                    raise ValueError('Retry unavailable')
+                return answer_review.collect_draft(res, heartbeat)
+
     def _checked(self, res, data, review):
         last = time.monotonic()
 
@@ -283,15 +309,34 @@ class Handler(BaseHTTPRequestHandler):
                         raise ValueError('Incomplete review')
                     return verdict
 
-        partial = False
+        draft, partial = None, True
         try:
             with res:
-                draft, partial = answer_review.collect(res, heartbeat,
+                draft, partial = answer_review.collect_draft(res, heartbeat,
                     thinking=data['chat_template_kwargs']['enable_thinking'])
+        except _DRAFT_ERRORS:
+            pass
+
+        if partial:
+            exact = answer_review.independent_result(review)
+            if exact is not None:
+                self._record(exact, 'exact')
+                return self._send_result(exact)
+            try:
+                fresh, cut = self._retry_draft(data, heartbeat)
+                if not cut:
+                    draft, partial = fresh, False
+                elif draft is None:
+                    draft = fresh
+            except _DRAFT_ERRORS + (OSError,):
+                pass
+
+        if partial:
+            return self._send_partial(draft)
+
+        try:
             if review is None:
                 result = draft
-            elif partial:
-                result = 'Incomplete and unverified. Use Continue answer to finish.\n\n' + draft
             else:
                 result = answer_review.decide(review, draft, second_pass)
         except (ValueError, RecursionError, OverflowError, http.client.HTTPException):
@@ -301,9 +346,21 @@ class Handler(BaseHTTPRequestHandler):
                 return
             result = 'Lumen could not read a complete visible answer. Please retry or shorten the problem.'
         else:
-            if not partial:
-                self._record(result, _review_outcome(result) if review else 'none')
-        self._send_result(result, partial)
+            # Verdicts add text to an already bounded draft. Don't archive a
+            # successful turn if the desktop reader would reject the result.
+            if len(result.encode('utf-16-le')) > answer_review.MAX_VISIBLE_BYTES:
+                return self._send_partial(draft)
+            self._record(result, _review_outcome(result) if review else 'none')
+        self._send_result(result)
+
+    def _send_partial(self, draft):
+        # Return one safe fragment at most. Leave room for the warning without
+        # splitting a UTF-16 surrogate pair or recording a completed answer.
+        text = ('Incomplete and unverified. Use Continue answer to finish.\n\n' + draft if draft else
+                'Lumen could not obtain a complete answer after an automatic retry. '
+                'Check the problem and use Continue answer to try again.')
+        raw = text.encode('utf-16-le')[:answer_review.MAX_VISIBLE_BYTES]
+        self._send_result(raw.decode('utf-16-le', 'ignore'), partial=True)
 
     def _send_result(self, result, partial=False):
         # Keep each packet below the existing signed Quest client's SSE limit.
@@ -397,8 +454,19 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     return self.reply(413,'Please shorten the selected passage.')
                 plan['limit']=data['max_tokens']
-                res=self._generate(conn,data)
-                if res.status!=200:return self.reply(res.status,'Inference failed.')
+                try:
+                    res = self._generate(conn, data)
+                except (OSError, http.client.HTTPException):
+                    # Never generate a guess if the engine is unavailable.
+                    exact = answer_review.independent_result(review)
+                    if exact is None:
+                        raise
+                else:
+                    if res.status != 200:
+                        res.close()
+                        exact = answer_review.independent_result(review)
+                        if exact is None:
+                            return self.reply(res.status, 'Inference failed.')
             self.send_response(200)
             self.send_header('Content-Type','text/event-stream')
             self.send_header('Cache-Control','no-store')

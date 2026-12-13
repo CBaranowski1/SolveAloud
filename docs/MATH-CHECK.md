@@ -6,6 +6,14 @@ Lumen uses the [Q4_K_M model](../model/README.md). The tests below used the unmo
 
 These historical results predate the new [answer checks](VERIFICATION.md) and graduate formula entries. The [eight graduate responses](https://github.com/CBaranowski1/Lumen-Technologies/blob/validation/graduate-math/docs/GRADUATE-RESULTS.md) are a separate benchmark. The numerical screen in Test-Math.cmd tests the model and its prompt directly. It bypasses the PC display checks so that a local solver cannot silently improve the model's score.
 
+## Finish an interrupted test
+
+From the project folder, repeat the original command with `--resume`. If you tested all 32 questions with defaults, use `Test-Math.cmd --resume` on Windows or `python3 stem/math_check.py --resume` on Linux and macOS. Repeat any original options, such as `--items 3 7`, `--parallel 2` or `--output`. Starting without `--resume` replaces the selected report after the new server is ready.
+
+The current runner saves a checkpoint after each attempt. It prioritizes untouched problems, then gives each unanswered question one fresh attempt. It never retries a submitted integer based on its score. A response that stops midstream, reaches its cap or lacks a usable final answer stays unresolved. The report records first-attempt accuracy, final accuracy, attempt history and remaining IDs. Exit status 2 means unresolved items remain. An explicit resume gives those items another chance.
+
+The model, question order, settings, backend, runtime and runner must match the saved version. If the checkpoint is old, damaged or incompatible, keep it and start a new run with a different output file. Use the [worked solutions](MATH-SOLUTIONS.md) to check any ID, even without the model. The [STEM](STEM-SOLUTIONS.md) and [graduate](GRADUATE-SOLUTIONS.md) sets have their own guides.
+
 ## Retry with adaptive budgets
 
 **Both previously incomplete problems finished with the correct integer.** The requests took 10 minutes 15 seconds and 15 minutes 34 seconds on a shared CPU. They ran concurrently. The two results show that the model can solve these particular problems. Testing a wider range of unseen questions and grading the steps would be necessary to assess overall proficiency.

@@ -1,7 +1,7 @@
 name: Lumen app and desktop checks
 on:
   push:
-    branches: [main, validation/lumen-math, feature/verified-stem, feature/desktop-observatory]
+    branches: [main, validation/lumen-math, feature/verified-stem, feature/desktop-observatory, validation/complete-screen]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -119,6 +119,7 @@ jobs:
           python tests/computer_smoke.py "$RUNNER_TEMP/android-json.jar"
           python -m unittest discover -s tests -p 'test*.py'
           python tests/check_math_key.py
+          python tests/check_stem_key.py
           for suite in tests/{capture,dashboard,scan,ingest,ui,cards,dataset,study,integration}_test.py speech-source/test_speech.py; do
             python "$suite"
           done

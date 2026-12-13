@@ -255,16 +255,29 @@ function pairs(items) {
 const bar=(value,color)=>`<div class="track"><i style="width:${Math.min(100,Math.max(0,value))}%;--t:${color}"></i></div>`;
 function runCard(r) {
   const score=a=>a.total?`${a.correct}/${a.total} · ${(a.correct*100/a.total).toFixed(1)}%`:'—';
+  const counts=key=>r.candidate? r[key]+' / '+r.candidate[key]:String(r[key]);
+  const metrics=[
+    ['Attempted',r.attempted+'/'+r.total],
+    [r.candidate?'Answered · original / adapter':'Answered',r.candidate?counts('answered'):r.answered+'/'+r.total],
+    ...(r.first_pass_correct!=null?[[r.candidate?'First try correct · original / adapter':'First try correct',counts('first_pass_correct')],
+      [r.candidate?'Retried · original / adapter':'Retried',counts('retried')]]:[]),
+    ...(r.candidate?[['Missing · original / adapter',counts('invalid')]]:[['Partial · cut off · invalid',[r.partial,r.truncated,r.invalid].join(' · ')]]),
+    ...(r.median_s!=null?[['Median time',timing(r.median_s*1000)]]:[]),
+    ...(r.seconds!=null?[['Elapsed',timing(r.seconds*1000)]]:[])
+  ];
+  const missing=[r,r.candidate].map((result,i)=>result?.unresolved?.length?
+    `<p>${r.candidate?(i?'Adapter':'Original')+' · ':''}Unanswered questions · ${esc(result.unresolved.join(', '))}</p>`:'').join('');
   const rows=(r.domains||[]).map(d=>{
     const other=r.candidate?.domains?.find(s=>s.name===d.name);
     return `<div class="between"><span>${esc(d.name)}</span><small>${d.correct}/${d.total} ${other?'→ '+other.correct+'/'+other.total:''}</small></div>${bar(100*d.correct/d.total,palette[0])}${other?bar(100*other.correct/other.total,palette[1]):''}`;
   }).join('');
   return panel(r.title,`<small>${esc(r.format)} · ${esc(r.source)} · ${esc(r.date||'Undated')}</small>
     <div class="runScores"><div>Original<strong>${score(r)}</strong></div>${r.candidate?`<div>Adapter<strong>${score(r.candidate)}</strong></div>`:''}</div>
-    <p>${esc(r.note)}</p>${pairs([['Attempted',r.attempted+'/'+r.total],['Partial · cut off · invalid',[r.partial,r.truncated,r.invalid].join(' · ')],
-      ...(r.median_s!=null?[['Median time',timing(r.median_s*1000)]]:[]),...(r.seconds!=null?[['Elapsed',timing(r.seconds*1000)]]:[])])}
+    <p>${esc(r.note)}</p>${pairs(metrics)}${missing}
     ${rows?`<details><summary>Results by subject</summary>${rows}</details>`:''}
-    ${r.url?.startsWith('https://github.com/CBaranowski1/Lumen-Technologies/')?`<a href="${esc(r.url)}" target="_blank" rel="noreferrer">Published report ${icon('arrow-up-right',15)}</a>`:''}`,badge(r.complete?'Complete':'Incomplete',r.complete?palette[1]:palette[3]),'run');
+    <div class="between">${[['Published report',r.url],['Worked solutions',r.guide]]
+      .filter(([,url])=>url?.startsWith('https://github.com/CBaranowski1/Lumen-Technologies/'))
+      .map(([label,url])=>`<a href="${esc(url)}" target="_blank" rel="noreferrer">${label} ${icon('arrow-up-right',15)}</a>`).join('')}</div>`,badge(r.complete?'Complete':'Incomplete',r.complete?palette[1]:palette[3]),'run');
 }
 function benchmarks(data) {
   const cards=rows=>`<div class="runGrid">${rows.map(runCard).join('')}</div>`;

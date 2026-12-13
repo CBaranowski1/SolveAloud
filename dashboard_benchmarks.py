@@ -82,7 +82,8 @@ def _graduate():
                "Three full, four partial and one ungradeable response. Two of the seven "
                "university problems received full credit. The eighth was a modified problem.",
                GRAD + "GRADUATE-RESULTS.md")
-    run.update(complete=False, attempted=8, total=8, correct=3, partial=4, invalid=1,
+    run.update(complete=False, attempted=8, answered=7, unresolved=["M3"],
+               total=8, correct=3, partial=4, invalid=1,
                median_s=statistics.median([272.953, 473.119, 533.466, 429.125, 358.779,
                                            221.002, 1271.677, 525.465]),
                domains=[dict(name="Harvard", total=4, correct=2, partial=2),
@@ -91,12 +92,12 @@ def _graduate():
     return run
 
 
-def _math_score(run, ids, rows, local=False):
+def _math_score(run, ids, rows, local=False, checkpoint=False):
     bank = math_check.questions()
     _require(isinstance(ids, list) and 1 <= len(ids) <= len(bank)
              and all(type(i) is int and 1 <= i <= len(bank) for i in ids)
              and len(set(ids)) == len(ids))
-    _require(isinstance(rows, list) and 1 <= len(rows) <= len(ids))
+    _require(isinstance(rows, list) and (rows or checkpoint) and len(rows) <= len(ids))
     domains = {}
     for i in ids:
         topic = bank[i - 1]["topic"]
@@ -124,15 +125,19 @@ def _math_score(run, ids, rows, local=False):
         bucket["correct"] += int(row["correct"])
         if value is None:
             run["truncated" if finish == "length" else "invalid"] += 1
-    run.update(attempted=len(rows), total=len(ids), complete=not pending,
+    pending.update(row["id"] for row in rows if row["got"] is None)
+    run.update(attempted=len(rows), answered=len(ids)-len(pending), total=len(ids),
+               unresolved=[i for i in ids if i in pending], complete=not pending,
                correct=sum(x["correct"] for x in domains.values()), domains=list(domains.values()),
-               median_s=round(statistics.median(_time(row["total_s"]) for row in rows), 3))
+               median_s=round(statistics.median(_time(row["total_s"]) for row in rows), 3) if rows else None)
     return run
 
 
 def _paired(run, report, rows, results):
     def scores(entry):
-        return dict(total=entry["total"], correct=entry["correct"], invalid=entry["predictions"].count(None),
+        missing = [i for i, pred in enumerate(entry["predictions"], 1) if pred is None]
+        return dict(total=entry["total"], correct=entry["correct"], invalid=len(missing),
+                    answered=entry["total"]-len(missing), unresolved=missing,
                     domains=[dict(name=name.capitalize(), total=d["total"], correct=d["correct"])
                              for name, d in entry["domains"].items()])
 
@@ -144,6 +149,7 @@ def _paired(run, report, rows, results):
     run.update(scores(checked["baseline"]), attempted=len(rows), seconds=_time(report["seconds"]))
     run["candidate"] = dict(scores(checked["candidate"]), gained=len(checked["gained_ids"]),
                             lost=len(checked["lost_ids"]), passed=checked["passed"])
+    run["complete"] = not (run["invalid"] or run["candidate"]["invalid"])
     return run
 
 
@@ -188,11 +194,20 @@ def _local_math(data):
                  ((mode == "integer only" and tokens == 16)
                   or (mode == "short explanation" and tokens in (192, 384, 768, 1024))))
     run = _run("math", MODES[mode], mode, "Test-Math",
-               "Only the final integer is scored. Times are per request on this computer.")
+               "Only the final integer is scored. Times include all attempts for each problem.")
     results = data["results"]
-    _math_score(run, data["items"], results, local=True)
-    _require(data["complete"] is run["complete"]
-             and _digest(data["topics"]) == _digest(math_check.summary(results)))
+    checkpoint = "protocol" in data
+    if checkpoint:
+        math_check.validate_report(data)
+    _math_score(run, data["items"], results, local=True, checkpoint=checkpoint)
+    _require(_digest(data["topics"]) == _digest(math_check.summary(results)))
+    if checkpoint:
+        _require(data["complete"] is run["complete"])
+        run.update(first_pass_correct=data["first_pass_correct"],
+                   retried=sum(len(row["attempts"]) > 1 for row in results))
+        return run, data["settings_sha256"]
+    # Old reports used complete to mean that every slot was attempted.
+    _require(data["complete"] is (len(results) == len(data["items"])))
     settings = []
     for row in sorted(results, key=lambda r: r["id"]):
         _require(type(row["thinking"]) is bool and type(row["limit"]) is int
@@ -214,10 +229,18 @@ def _local_stem(data):
              and re.fullmatch("[a-f0-9]{64}", identity["adapter_sha256"])
              and data["system_prompt"] == evaluate.PROMPT and data["seed"] == evaluate.SEED
              and type(data["temperature"]) in (int, float) and data["temperature"] == 0)
+    evaluate.validate_attempts(data)
     run = _run("stem", "Paired STEM", "worked STEM", "Compare-STEM",
-               "The original and candidate answered the same 45 questions. Only final numbers "
+               "The original and candidate received the same 45 questions. Only final numbers "
                "are scored. Adapter approval stays with the comparison tool.")
-    return _paired(run, data, rows, data["results"]), identity
+    _paired(run, data, rows, data["results"])
+    if "retry_ids" in data:
+        for variant, score in (("baseline", run), ("candidate", run["candidate"])):
+            score["retried"] = len(data["retry_ids"][variant])
+            first = data["first_predictions"][variant]
+            score["first_pass_correct"] = evaluate.score(rows, first)["correct"]
+        return run, [identity, data["retry_max_tokens"]]
+    return run, identity
 
 
 def _points(run, data, settings):
@@ -325,4 +348,12 @@ def snapshot(home=None):
     warnings = []
     published = _published(warnings)
     local, trends = _import(Path(home or os.getenv("LUMEN_HOME") or Path.home() / "Lumen"), warnings)
+    for run in published + local:
+        if run["id"] in ("graduate-math", "rerun-graduate"):
+            subject = "GRADUATE"
+        elif run["id"] in ("stem", "paired-numeric", "rerun-stem"):
+            subject = "STEM"
+        else:
+            subject = "MATH"
+        run["guide"] = REPO + "main/docs/" + subject + "-SOLUTIONS.md"
     return dict(published=published, local=local, trends=trends, warnings=warnings)

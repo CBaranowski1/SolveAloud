@@ -34,7 +34,7 @@ The subsequent chat-format diagnostic in that run failed. None of the first 45 r
 
 ## Comparing generated answers
 
-The [paired test](../stem/quick_compare.py) loads fresh servers, checks the active adapter and asks for one number per problem. It uses the same 45 questions, fixed seed, temperature zero, eight parallel slots, a decimal grammar and a 24-token output cap for each version. A missing or incomplete result counts as incorrect. The test has no access to a grader during generation. The [normal launch comparison](../stem/evaluate.py) uses a different prompt, allows short worked steps and requires at least two additional correct answers with no regressions. Only that comparison can issue a local launch approval.
+The [paired test](../stem/quick_compare.py) loads fresh servers, checks the active adapter and asks for one number per problem. It uses the same 45 questions, fixed seed, temperature zero, eight parallel slots, a decimal grammar and a 24-token output cap for each version. A missing or incomplete result counts as incorrect. The test has no access to a grader during generation. The [normal launch comparison](../stem/evaluate.py) uses a different prompt, allows short worked steps and requires 45 scorable answers from each pass, at least two additional correct answers and no regressions. Missing numbers get one retry with a 1,024-token cap. A submitted number stands even if it is wrong. The [45 worked solutions](STEM-SOLUTIONS.md) explain the reference values. Only that comparison can issue a local launch approval.
 
 ### Results on December 12, 2026
 

@@ -56,9 +56,13 @@ Use a Quest 3, a USB data cable, a 64-bit Windows computer and 40 GB free for th
 
 For a quick test, open the sample Bayes lesson, choose **More → My study plan** and select **Adapt to ratings**. Then ask “Why does a positive test still mean only a 15.4% chance of a defect?” Mark the reply **Still stuck** and ask for another example. Choose **More → Flashcards** to practice offline.
 
-To test math on your PC, stop the tutor, then run [Test-Math.cmd](Test-Math.cmd). It works without a headset. The [math guide](docs/MATH-CHECK.md) explains the score and how to run a shorter check.
+To test math on your PC, stop the tutor, then run [Test-Math.cmd](Test-Math.cmd). It works without a headset. If interrupted, run `Test-Math.cmd --resume` with the same settings. The [math guide](docs/MATH-CHECK.md) explains the score and how to run a shorter check.
 
 See [first launch and troubleshooting](START-HERE.txt) for permissions, voice packs, alternative launchers and recovery.
+
+## Check a solution
+
+The tutor retries an unfinished STEM answer once when needed. The dashboard separates how many questions received answers from how many were correct. A wrong number stays on the record. Look up a problem by ID in the [32 math solutions](docs/MATH-SOLUTIONS.md), [45 STEM solutions](docs/STEM-SOLUTIONS.md) or [eight graduate proofs](docs/GRADUATE-SOLUTIONS.md). These references are independent of the model’s scores.
 
 ## How the pieces fit
 

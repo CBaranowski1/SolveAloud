@@ -26,8 +26,10 @@ Train on Windows
 2. Run Compare-STEM.cmd while the normal tutor is stopped. It starts a
    fresh model server for each version. Both answer the same 45 separate
    questions, nine in each domain. The last numeric answer is compared
-   with a fixed reference. Invalid, missing or truncated answers count
-   as misses. This test cannot assess proof quality or working programs.
+   with a fixed reference. Each missing or truncated answer gets one
+   retry with up to 1,024 tokens. A valid wrong answer stands. If either
+   pass still has gaps, the command lists those IDs, exits with status 2
+   and blocks approval. It cannot assess proof quality or working programs.
 
 3. Inspect %USERPROFILE%\Lumen\stem\report.json. The candidate must get
    at least two additional answers right and lose no previously correct

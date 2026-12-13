@@ -35,13 +35,13 @@ class EvaluationTests(TestCase):
 
     def test_promotion_rule(self):
         prior = self.good.copy()
-        prior[0] = None
+        prior[0] = "-123456"
         self.assertFalse(ev.compare(self.rows,prior,self.good)["passed"])
-        prior[1] = None
+        prior[1] = "-123456"
         self.assertTrue(ev.compare(self.rows,prior,self.good)["passed"])
-        prior[2] = None
+        prior[2] = "-123456"
         proposed = self.good.copy()
-        proposed[6] = None
+        proposed[6] = "-123456"
         result = ev.compare(self.rows,prior,proposed)
         self.assertEqual(result["delta_correct"],2)
         self.assertFalse(result["passed"])
@@ -49,7 +49,7 @@ class EvaluationTests(TestCase):
     def test_approval_integrity(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(ev,"APPROVAL",Path(folder)/"approval.json"), patch.object(ev,"REPORT",Path(folder)/"report.json"):
             prior = self.good.copy()
-            prior[:2] = [None]*2
+            prior[:2] = ["-123456"]*2
             identity = {"model_sha256":ev.tutor.DIGEST,"adapter_sha256":"synthetic"}
             result = ev.compare(self.rows,prior,self.good)
             ev.write_json(ev.REPORT,{"identity":identity,"results":result})

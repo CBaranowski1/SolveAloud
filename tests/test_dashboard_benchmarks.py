@@ -47,7 +47,7 @@ def paired_report(misses=(1, 2), adapter="e"):
                     prompt_sha256=prompt, template_sha256=evaluate.digest(evaluate.tutor.CHAT_TEMPLATE))
     original = [str(row["expected"]) for row in rows]
     candidate = original.copy()
-    original[:2] = [None, None]
+    original[:2] = ["-123456", "-123456"]
     for i in misses:
         candidate[i] = "-123456"
     return dict(identity=identity, model=evaluate.tutor.MODEL, backend="cpu", seed=evaluate.SEED,
@@ -138,7 +138,7 @@ class DashboardBenchmarkTests(unittest.TestCase):
         self.write(self.stem, paired_report())
         run, = benchmarks.snapshot()["local"]
         self.assertEqual(run["correct"], 43)
-        self.assertEqual(run["invalid"], 2)
+        self.assertEqual(run["invalid"], 0)
         self.assertEqual(run["candidate"]["gained"], 1)
         self.assertEqual(run["candidate"]["lost"], 1)
         self.write(self.stem, paired_report((), adapter="b"), 1750000100)
@@ -153,6 +153,27 @@ class DashboardBenchmarkTests(unittest.TestCase):
             self.assertNotIn(PRIVATE, body)
             self.assertNotIn(evaluate.load_questions()[0][0]["question"], body)
             self.assertNotIn("predictions", body)
+
+    def test_legacy_completion_flag_does_not_hide_unanswered_items(self):
+        self.write(self.math, math_report(answers=("truncated", "right")))
+        run, = benchmarks.snapshot()["local"]
+        self.assertEqual((run["complete"], run["answered"], run["unresolved"]), (False, 1, [1]))
+        self.assertFalse(self.cache.exists())
+
+    def test_missing_prediction_in_either_pass_blocks_approval_and_history(self):
+        for variant in ("baseline", "candidate"):
+            data = paired_report(())
+            report = data["results"]
+            report[variant]["predictions"][0] = None
+            data["results"] = evaluate.compare(evaluate.load_questions()[0],
+                                               report["baseline"]["predictions"],
+                                               report["candidate"]["predictions"])
+            self.write(self.stem, data)
+            run, = benchmarks.snapshot()["local"]
+            self.assertFalse(run["complete"])
+            self.assertFalse(run["candidate"]["passed"])
+            self.assertEqual((run if variant == "baseline" else run["candidate"])["unresolved"], [1])
+            self.assertFalse(self.cache.exists())
 
     def test_reject_inconsistent_math(self):
         for field, value in [("sha256", "x"), ("question_sha256", "x"), ("model", PRIVATE),

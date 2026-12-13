@@ -23,7 +23,10 @@ The dashboard checks the bundled [math](math-results.json) and [STEM](paired-num
 | --- | --- | --- |
 | Retry two adaptive questions | `Test-Math.cmd --items 3 7` | `python3 stem/math_check.py --items 3 7` |
 | All 32 adaptive questions | `Test-Math.cmd` | `python3 stem/math_check.py` |
+| Resume the default 32-question check | `Test-Math.cmd --resume` | `python3 stem/math_check.py --resume` |
 | Compare a [trained adapter](../STEM-TUNING.txt) with the original | `Compare-STEM.cmd` | `python3 stem/evaluate.py --adapter /path/to/reader-head.gguf` |
+
+**Answered** counts scorable submissions, including incorrect ones. **First try correct** counts correct submissions before recovery. **Retried** counts distinct questions with a second or later attempt. Missing IDs remain visible and incomplete runs stay out of trend lines. The [resume instructions](MATH-CHECK.md#finish-an-interrupted-test) cover custom options and older reports.
 
 For the math screen you can select `--direct` for integer-only JSON or `--tokens 192` for short explanations. Only the final number earns credit. The local paired comparison permits brief calculations and checks a final numeric line. Its prompt differs from the published constrained test. Only the comparison program can issue an adapter approval.
 
